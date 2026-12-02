@@ -1,0 +1,29 @@
+/* WERKAR V4.4: mobile-only layout corrections */
+@media(max-width:1100px){
+html,body{max-width:100%;overflow-x:clip} *,*::before,*::after{box-sizing:border-box} img,video,iframe{max-width:100%} 
+nav.nav,.navinner,.header .wrap.nav{position:relative;display:flex!important;flex-wrap:wrap!important;align-items:center;justify-content:space-between;gap:8px!important;min-width:0;max-width:100%;height:auto!important}
+nav.nav .brand,.navinner .brand,.header .wrap.nav>a:first-child{flex:1 1 100px!important;min-width:0;max-width:48%;order:0}
+nav.nav .site-logo,.navinner .brand img,.header .wrap.nav>a:first-child img{width:100%!important;max-width:180px;height:auto!important;display:block}
+.nav-tools,.navinner>.lang,.header .wrap.nav>.right{order:1;display:flex!important;flex:0 0 auto!important;align-items:center;gap:4px!important;margin-left:auto;min-width:0}
+.menu-toggle,.mobiletoggle,.wk-mobile-detail-toggle{display:block!important;order:2;flex:0 0 44px;min-height:44px;background:transparent;border:0;color:inherit;font-size:25px;cursor:pointer}
+nav.nav .menu-toggle{color:white}.nav-tools>.button,.navinner>a.btn{display:none!important}
+nav.nav .nav-links,.navinner .navlinks,.header .wrap.nav>.links{display:none!important;position:absolute!important;top:100%!important;left:0!important;right:0!important;width:100%!important;max-width:100%;margin:0!important;padding:12px!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;z-index:1100;max-height:70vh;max-height:70dvh;overflow-y:auto;overflow-x:hidden;border-radius:8px;box-shadow:0 10px 30px #0003;background:#fff;color:#18212b}
+nav.nav .nav-links{background:#111820;color:#fff} nav.nav .nav-links.open,.navinner .navlinks.open,.header .wrap.nav>.links.open{display:flex!important}
+.nav-links>a,.navlinks>a,.links>a,.wk-global-menu summary{display:block!important;white-space:normal!important;overflow-wrap:anywhere;padding:12px 8px!important;min-height:44px;text-align:left}
+.wk-global-menu{display:block!important;width:100%;min-width:0}.wk-global-menu>div{position:static!important;min-width:0!important;width:100%;box-shadow:none;padding:4px!important}.wk-global-menu:not([open])>div{display:none!important}
+.wk-picker{max-width:100%}.wk-picker .wk-picker-toggle{min-height:44px}.wk-picker-options{right:0!important;left:auto!important;max-width:calc(100vw - 24px);z-index:1200!important}.wk-picker-options a{min-height:44px}
+.wk-global-grid,.catalogue-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))!important}.wk-global-filters label{min-width:0!important;flex:1 1 180px}.wk-global-filters select{width:100%;min-width:0}.wk-global-card,.catalogue-card{min-width:0;overflow-wrap:anywhere} input,select,textarea{max-width:100%;min-width:0} .wk-mobile-quote{color:inherit;font-weight:700}
+}
+@media(min-width:1101px){.wk-mobile-detail-toggle,.wk-mobile-quote{display:none!important}}
+@media(max-width:480px){.wk-global-page{padding:24px 14px}.wk-global-hero{padding:24px 16px}.wk-global-card{padding:16px}.hero-copy h1{overflow-wrap:anywhere}.nav-tools .search{display:none!important}}
+/* Shared responsive rules, independent of language and page. */
+@media(max-width:1100px){
+.header .wrap.nav>.right>.btn{display:none!important}
+.navinner>.lang,.nav-tools,.header .wrap.nav>.right{max-width:45%}
+.navinner .navlinks,.header .wrap.nav>.links{color:#18212b}
+.navinner .navlinks a,.header .wrap.nav>.links a{color:inherit}
+.legal-header .wrap{display:flex;flex-wrap:wrap;gap:10px;min-width:0}
+.legal-header .wrap>a{min-width:0;overflow-wrap:anywhere}
+.hero-copy,.wrap,main,section{min-width:0;max-width:100%}
+.wk-picker-options[hidden]{display:none!important}
+}
