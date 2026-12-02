@@ -1,4 +1,5 @@
 (()=>{
+if(window.werkarRequestedLanguage==='fr')return;
   const choices={en:'en',tr:'tr',de:'de'};
   const selected=()=>{
     if(new URLSearchParams(location.search).get('lang')==='de')return 'de';

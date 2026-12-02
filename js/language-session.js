@@ -1,4 +1,5 @@
 (()=>{
+if(window.werkarRequestedLanguage==='fr')return;
   const isInternalHtml=(href)=>href&&/\.html(?:[?#]|$)/i.test(href)&&!/^(?:https?:|mailto:|tel:)/i.test(href);
   const storageKey='werkarLang';
   const currentHasGerman=()=>{try{return new URLSearchParams(location.search).get('lang')==='de'||localStorage.getItem(storageKey)==='de'}catch(e){return new URLSearchParams(location.search).get('lang')==='de'}};
