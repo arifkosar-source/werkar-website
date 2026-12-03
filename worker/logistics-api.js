@@ -5,7 +5,21 @@ export async function logisticsApi(request,env,actor){
  if(!actor)return json({error:"Unauthorized"},401);
  if(!env.DB)return json({error:"Database unavailable"},503);
  const table=new URL(request.url).pathname.split("/").pop();
- if(!["shipments","shipment_packages","shipment_documents","shipment_summary"].includes(table))return json({error:"Not found"},404);
+ if(!["shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events"].includes(table))return json({error:"Not found"},404);
+ if(table==="shipment_events"){
+ if(request.method==="GET"){const r=await env.DB.prepare("SELECT * FROM shipment_events ORDER BY created_at DESC LIMIT 500").all();return json({items:r.results||[]})}
+ if(request.method!=="POST")return json({error:"Method not allowed"},405);
+ let b;try{b=await request.json()}catch{return json({error:"Invalid JSON"},400)}
+ if(!b||!str(b.shipment_id,80)||!date(b.event_date)||!str(b.notes,2000))return json({error:"Invalid event"},400);
+ const transitions={planned:["production","cancelled"],production:["quality_review","cancelled"],quality_review:["production","packed"],packed:["dispatched"],dispatched:["customs"],customs:["delivered"],delivered:["closed"]};
+ const s=await env.DB.prepare("SELECT status FROM shipments WHERE id=?").bind(b.shipment_id).first();
+ if(!s||!transitions[s.status]?.includes(b.event_type))return json({error:"Invalid shipment transition"},409);
+ if(["delivered","closed"].includes(b.event_type))return json({error:"Delivery verification not enabled"},409);
+ const id=crypto.randomUUID();
+ const result=await env.DB.batch([env.DB.prepare("INSERT INTO shipment_events(id,shipment_id,event_type,event_date,notes,actor_id) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM shipments WHERE id=? AND status=?)").bind(id,b.shipment_id,b.event_type,b.event_date,b.notes.trim(),actor,b.shipment_id,s.status),env.DB.prepare("UPDATE shipments SET status=? WHERE id=? AND status=? AND EXISTS(SELECT 1 FROM shipment_events WHERE id=?)").bind(b.event_type,b.shipment_id,s.status,id)]);
+ if(!result[1].meta?.changes)return json({error:"Shipment changed"},409);
+ return json({id},201);
+ }
  if(table==="shipment_summary"){if(request.method!=="GET")return json({error:"Method not allowed"},405);const id=new URL(request.url).searchParams.get("id");if(!str(id,80))return json({error:"Invalid shipment ID"},400);const row=await env.DB.prepare("SELECT s.id,COUNT(p.id) AS package_count,COALESCE(SUM(p.gross_weight_kg),0) AS weight_kg,COALESCE(SUM(p.length_cm*p.width_cm*p.height_cm/1000000.0),0) AS volume_m3 FROM shipments s LEFT JOIN shipment_packages p ON p.shipment_id=s.id WHERE s.id=? GROUP BY s.id").bind(id).first();return row?json(row):json({error:"Shipment not found"},404)}
  if(request.method==="GET"){const r=await env.DB.prepare("SELECT * FROM "+table+" LIMIT 500").all();return json({items:r.results||[]})}
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
