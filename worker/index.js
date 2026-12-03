@@ -1,3 +1,5 @@
+import {resolveIdentity} from "./identity.js";
+import {permits} from "./access-policy.js";
 import {dashboardApi} from "./dashboard-api.js";
 import { fxApi } from "./fx-api.js";
 import { logisticsApi } from "./logistics-api.js";
@@ -96,16 +98,29 @@ async function submitInquiry(request, env) {
 }
 
 async function adminApi(request, env, pathname) {
-  if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
-  if (pathname === "/api/admin/dashboard") return dashboardApi(request, env, "shared-admin");
-  if (pathname === "/api/admin/projects") return projectApi(request, env, "shared-admin");
-  if (["/api/admin/suppliers", "/api/admin/products", "/api/admin/product_compliance"].includes(pathname)) return masterDataApi(request, env, "shared-admin");
-  if (["/api/admin/project_products","/api/admin/supplier_products"].includes(pathname)) return relationshipsApi(request, env, "shared-admin");
-  if (["/api/admin/quotations","/api/admin/quotation_totals"].includes(pathname)) return quotationsApi(request, env, "shared-admin");
-  if (["/api/admin/quotation_lines","/api/admin/quotation_costs"].includes(pathname)) return quotationItemsApi(request, env, "shared-admin");
-  if (["/api/admin/quotation_decisions","/api/admin/purchase_orders"].includes(pathname)) return purchaseApi(request, env, "shared-admin");
-  if (["/api/admin/shipments","/api/admin/shipment_packages","/api/admin/shipment_documents","/api/admin/shipment_summary","/api/admin/shipment_events"].includes(pathname)) return logisticsApi(request, env, "shared-admin");
-  if (["/api/admin/fx_rates","/api/admin/cost_entries","/api/admin/cost_conversions","/api/admin/fx_lookup","/api/admin/cost_report"].includes(pathname)) return fxApi(request, env, "shared-admin");
+  const legacyInquiry = pathname === "/api/admin/inquiries" || /^\/api\/admin\/inquiries\/[a-f0-9-]+\/status$/i.test(pathname);
+  let actor;
+  if (legacyInquiry) {
+    if (!isAdmin(request, env)) return json({error:"Unauthorized"},401);
+  } else {
+    const user=await resolveIdentity(request,env);
+    if(!user)return json({error:"Unauthorized"},401);
+    const resource=pathname.slice("/api/admin/".length);
+    const allowed=permits(user,resource,request.method);
+    if(request.method!=="GET" && request.headers.get("origin")!==new URL(request.url).origin)return json({error:"Invalid origin"},403);
+    await env.DB.prepare("INSERT INTO management_access_events(id,user_id,action,resource,outcome) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),user.id,request.method,resource.slice(0,200),allowed?"allowed":"denied").run();
+    if(!allowed)return json({error:"Forbidden"},403);
+    actor=user.id;
+  }
+  if (pathname === "/api/admin/dashboard") return dashboardApi(request, env, actor);
+  if (pathname === "/api/admin/projects") return projectApi(request, env, actor);
+  if (["/api/admin/suppliers", "/api/admin/products", "/api/admin/product_compliance"].includes(pathname)) return masterDataApi(request, env, actor);
+  if (["/api/admin/project_products","/api/admin/supplier_products"].includes(pathname)) return relationshipsApi(request, env, actor);
+  if (["/api/admin/quotations","/api/admin/quotation_totals"].includes(pathname)) return quotationsApi(request, env, actor);
+  if (["/api/admin/quotation_lines","/api/admin/quotation_costs"].includes(pathname)) return quotationItemsApi(request, env, actor);
+  if (["/api/admin/quotation_decisions","/api/admin/purchase_orders"].includes(pathname)) return purchaseApi(request, env, actor);
+  if (["/api/admin/shipments","/api/admin/shipment_packages","/api/admin/shipment_documents","/api/admin/shipment_summary","/api/admin/shipment_events"].includes(pathname)) return logisticsApi(request, env, actor);
+  if (["/api/admin/fx_rates","/api/admin/cost_entries","/api/admin/cost_conversions","/api/admin/fx_lookup","/api/admin/cost_report"].includes(pathname)) return fxApi(request, env, actor);
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
   if (request.method === "GET" && pathname === "/api/admin/inquiries") {
     const result = await env.DB.prepare(`SELECT id, name, email, phone, category, project_type,
