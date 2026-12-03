@@ -1,0 +1,9 @@
+(()=>{"use strict";
+const $=id=>document.getElementById(id);let token="";
+const message=t=>$("message").textContent=t;
+async function api(method="GET",body){const r=await fetch("/api/admin/projects",{method,headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});if(!r.headers.get("content-type")?.includes("application/json"))throw Error("Project service is not configured.");const data=await r.json();if(!r.ok)throw Error(data.error||"Request failed");return data}
+async function load(){const data=await api();const rows=$("rows");rows.replaceChildren();for(const p of data.projects){const tr=document.createElement("tr");for(const k of ["code","name","city","base_currency","status"]){const td=document.createElement("td");td.textContent=p[k]??"";tr.append(td)}rows.append(tr)}}
+$("auth").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;token=$("token").value;$("token").value="";try{await load();$("login").hidden=true;$("panel").hidden=false;message("")}catch(err){token="";message(err.message)}finally{btn.disabled=false}});
+$("project").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{await api("POST",Object.fromEntries(new FormData(e.target)));e.target.reset();message("Project saved.");try{await load()}catch{message("Project saved; list refresh failed.")}}catch(err){message(err.message)}finally{btn.disabled=false}});
+$("logout").addEventListener("click",()=>{token="";$("rows").replaceChildren();$("project").reset();$("panel").hidden=true;$("login").hidden=false;message("")});
+})();
