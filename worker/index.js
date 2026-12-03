@@ -108,6 +108,12 @@ async function adminApi(request, env, pathname) {
     if(!user)return json({error:"Unauthorized"},401);
     const resource=pathname.slice("/api/admin/".length);
     if(resource==="users")return usersApi(request,env,user);
+    if(resource==="audit"){
+      if(!user.roles.includes("administrator")&&!user.roles.includes("auditor"))return json({error:"Forbidden"},403);
+      if(request.method!=="GET")return json({error:"Method not allowed"},405);
+      const result=await env.DB.prepare("SELECT e.id,e.user_id,u.display_name,e.action,e.resource,e.outcome,e.created_at FROM management_access_events e LEFT JOIN management_users u ON u.id=e.user_id ORDER BY e.created_at DESC,e.id DESC LIMIT 200").all();
+      return json({items:result.results||[],limit:200});
+    }
     if(resource==="session"&&request.method==="GET"){
       const resources=["projects","suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
       return json({name:user.display_name,roles:user.roles,read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
