@@ -1,5 +1,5 @@
 # WERKAR Global Platform — integrated roadmap
-Status: planning baseline, 2026-12-03. Not a deployed application.
+Status: OWNER APPROVED — 2026-12-03. Approved roadmap, not a deployed application.
 
 ## Roadmap
 - Stage 1–2: preserve corporate website and global partner network.
@@ -26,4 +26,7 @@ CAD base budget; preserve original currency and amount, transaction date, rate s
 ## Architecture and security
 Public GitHub Pages website and authenticated project center share branding, responsive UI, locale and product identifiers. Private records, customer addresses, supplier quotes, costs and credentials must never be committed to public static files. Backend, database, authentication, role/project access, audit logs and backups required before real data entry. Cloudflare Workers/D1 candidate only; not verified or selected. Separate customer and supplier permissions. Preserve original manufacturer documents and obtain publication/OEM rights.
 ## Release gates
-Preserve existing files and main branch; review changes in development branch; test all four languages, mobile/desktop, links, security and data validation; verify deployment. This document records requirements, not implementation. Detailed prior roadmap not fully recovered; validate remaining decisions before implementation.
+Preserve existing files and main branch; review changes in development branch; test all four languages, mobile/desktop, links, security and data validation; verify deployment. This document records requirements, not implementation. Detailed prior roadmap not fully recovered; validate remaining technical decisions before implementation.
+
+## Governance
+Owner approved the integrated roadmap on 2026-12-03. Use this as the baseline for subsequent development. Record changes, tests, blockers and release status. Material scope changes require owner approval. Current implementation priority: Stage 3.2.3; later stages remain planned.
