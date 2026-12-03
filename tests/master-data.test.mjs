@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {masterDataApi} from "../worker/master-data-api.js";
+import {relationshipsApi} from "../worker/relationships-api.js";
+const req=(path,body)=>new Request("https://example.com/api/admin/"+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+const env={DB:{prepare(){throw Error("Invalid requests must not reach database")}}};
+test("supplier requires authorization",async()=>assert.equal((await masterDataApi(req("suppliers",{}),env,null)).status,401));
+test("supplier requires name and country",async()=>assert.equal((await masterDataApi(req("suppliers",{}),env,"admin")).status,400));
+test("product rejects unsafe catalogue URL",async()=>assert.equal((await masterDataApi(req("products",{sku:"A",name:"A",category:"A",catalogue_url:"javascript:alert(1)"}),env,"admin")).status,400));
+test("compliance rejects malformed market",async()=>assert.equal((await masterDataApi(req("product_compliance",{product_id:"1",market_country:"Canada",requirement:"test"}),env,"admin")).status,400));
+test("relationships require authorization",async()=>assert.equal((await relationshipsApi(req("project_products",{}),env,null)).status,401));
+test("project quantity must be positive",async()=>assert.equal((await relationshipsApi(req("project_products",{project_id:"1",product_id:"2",quantity:0,unit:"pcs"}),env,"admin")).status,400));
+test("supplier reference must be text",async()=>assert.equal((await relationshipsApi(req("supplier_products",{supplier_id:"1",product_id:"2",supplier_reference:42}),env,"admin")).status,400));
