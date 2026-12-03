@@ -1,0 +1,26 @@
+{
+  "name": "werkar-management-staging",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-10-18",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "werkar-management-staging",
+      "database_id": "REPLACE_WITH_STAGING_D1_DATABASE_ID",
+      "migrations_dir": "database"
+    }
+  ],
+  "vars": {
+    "ACCESS_ISSUER": "REPLACE_WITH_ACCESS_ISSUER",
+    "ACCESS_AUDIENCE": "REPLACE_WITH_STAGING_ACCESS_AUDIENCE"
+  }
+}
