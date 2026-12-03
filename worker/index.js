@@ -1,3 +1,4 @@
+import { masterDataApi } from "./master-data-api.js";
 import { projectApi } from "./project-api.js";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
@@ -90,6 +91,7 @@ async function submitInquiry(request, env) {
 async function adminApi(request, env, pathname) {
   if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
   if (pathname === "/api/admin/projects") return projectApi(request, env, "shared-admin");
+  if (["/api/admin/suppliers", "/api/admin/products"].includes(pathname)) return masterDataApi(request, env, "shared-admin");
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
   if (request.method === "GET" && pathname === "/api/admin/inquiries") {
     const result = await env.DB.prepare(`SELECT id, name, email, phone, category, project_type,
