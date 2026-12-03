@@ -1,3 +1,4 @@
+import {reviewReadiness} from "./review-readiness.js";
 import {quotationSnapshot} from "./quotation-snapshot.js";
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"content-type":"application/json","cache-control":"no-store"}});
 export async function reviewEvidenceApi(request,env,user){
@@ -8,7 +9,10 @@ export async function reviewEvidenceApi(request,env,user){
  const id=new URL(request.url).searchParams.get("quotation_id");
  if(!id||id.length>80)return json({error:"Invalid quotation"},400);
  const r=await env.DB.prepare("SELECT * FROM quotation_review_evidence WHERE quotation_id=? ORDER BY created_at DESC,id DESC LIMIT 200").bind(id).all();
- return json({items:r.results||[],limit:200});
+ const [q,l,c,e]=await env.DB.batch(["quotations","quotation_lines","quotation_costs","quotation_review_evidence"].map((t,i)=>env.DB.prepare("SELECT * FROM "+t+" WHERE "+(i?"quotation_id":"id")+"=?").bind(id)));
+ if(!q.results?.length)return json({error:"Quotation not found"},404);
+ const hash=await quotationSnapshot(q.results[0],l.results||[],c.results||[]);
+ return json({items:r.results||[],limit:200,readiness:reviewReadiness(hash,e.results||[]),snapshot:hash});
  }
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  if(request.headers.get("origin")!==new URL(request.url).origin)return json({error:"Invalid origin"},403);
