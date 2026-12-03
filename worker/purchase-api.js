@@ -15,7 +15,7 @@ export async function purchaseApi(request,env,actor){
  const checks=approvalChecks(q.results[0],l.results||[],c.results||[],new Date().toISOString().slice(0,10));
  const hash=await quotationSnapshot(q.results[0],l.results||[],c.results||[]);
  const reviews=reviewReadiness(hash,e.results||[]);
- return json({...checks,issues:[...checks.issues,...reviews.issues],reviews,approvalEnabled:false});
+ return json({...checks,issues:[...checks.issues,...reviews.issues],reviews,recordChecksPassed:checks.recordChecksPassed&&reviews.currentReviewsPassed,approvalEnabled:false});
  }
  if(request.method==="GET"){const table=path==="quotation_decisions"?"quotation_events":"purchase_orders";const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY created_at DESC LIMIT 500").all();return json({items:r.results||[]})}
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
