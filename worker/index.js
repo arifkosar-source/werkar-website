@@ -106,6 +106,10 @@ async function adminApi(request, env, pathname) {
     const user=await resolveIdentity(request,env);
     if(!user)return json({error:"Unauthorized"},401);
     const resource=pathname.slice("/api/admin/".length);
+    if(resource==="session"&&request.method==="GET"){
+      const resources=["projects","suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
+      return json({name:user.display_name,roles:user.roles,read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
+    }
     const allowed=permits(user,resource,request.method);
     if(request.method!=="GET" && request.headers.get("origin")!==new URL(request.url).origin)return json({error:"Invalid origin"},403);
     await env.DB.prepare("INSERT INTO management_access_events(id,user_id,action,resource,outcome) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),user.id,request.method,resource.slice(0,200),allowed?"allowed":"denied").run();
