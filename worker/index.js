@@ -1,3 +1,4 @@
+import {usersApi} from "./users-api.js";
 import {resolveIdentity} from "./identity.js";
 import {permits} from "./access-policy.js";
 import {dashboardApi} from "./dashboard-api.js";
@@ -106,6 +107,7 @@ async function adminApi(request, env, pathname) {
     const user=await resolveIdentity(request,env);
     if(!user)return json({error:"Unauthorized"},401);
     const resource=pathname.slice("/api/admin/".length);
+    if(resource==="users")return usersApi(request,env,user);
     if(resource==="session"&&request.method==="GET"){
       const resources=["projects","suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
       return json({name:user.display_name,roles:user.roles,read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
