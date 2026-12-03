@@ -22,3 +22,4 @@ jobs:
 
       - run: for f in worker/*.js; do node --experimental-default-type=module --check "$f" || exit 1; done
       - run: python -c "import sqlite3,pathlib; db=sqlite3.connect(\":memory:\"); db.execute(\"PRAGMA foreign_keys=ON\"); [db.executescript(p.read_text()) for p in sorted(pathlib.Path(\"database\").glob(\"*.sql\"))]; print(db.execute(\"PRAGMA integrity_check\").fetchall())"
+      - run: python tests/database_integrity.py
