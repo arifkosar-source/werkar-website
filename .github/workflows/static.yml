@@ -31,7 +31,7 @@ jobs:
         run: |
           mkdir -p _site
           cp *.html _site/
-          cp -r css js images _site/
+          cp -r css js images catalogs _site/
           cp werkar-logo.png _site/
 
       - name: Upload artifact
