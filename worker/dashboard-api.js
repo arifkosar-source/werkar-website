@@ -1,9 +1,17 @@
+import {costReport} from "./cost-report.js";
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 export async function dashboardApi(request,env,actor){
  if(!actor)return json({error:"Unauthorized"},401);
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
  if(!env.DB)return json({error:"Database unavailable"},503);
  const view=new URL(request.url).searchParams.get("view");
+ if(view==="finance"){
+ const target=new URL(request.url).searchParams.get("currency")||"CAD";
+ if(!["CAD","USD","EUR","TRY","CNY","GBP"].includes(target))return json({error:"Invalid currency"},400);
+ const [entries,rates]=await env.DB.batch([env.DB.prepare("SELECT * FROM cost_entries LIMIT 10001"),env.DB.prepare("SELECT c.cost_id,r.* FROM cost_conversions c JOIN fx_rates r ON r.id=c.fx_rate_id WHERE c.target_currency=? LIMIT 10001").bind(target)]);
+ if(entries.results.length>10000||rates.results.length>10000)return json({error:"Report capacity exceeded"},413);
+ return json({...costReport(entries.results,new Map(rates.results.map(r=>[r.cost_id,r])),target),scope:"all projects",generated_at:new Date().toISOString()});
+ }
  if(view==="performance"){
  const queries=[
  "SELECT p.id,p.code,p.name,p.status,(SELECT COUNT(*) FROM quotations q WHERE q.project_id=p.id) AS quotation_count,(SELECT COUNT(*) FROM purchase_orders o JOIN quotations q ON q.id=o.quotation_id WHERE q.project_id=p.id) AS order_count,(SELECT COUNT(*) FROM shipments s JOIN purchase_orders o ON o.id=s.purchase_order_id JOIN quotations q ON q.id=o.quotation_id WHERE q.project_id=p.id AND s.planned_arrival<date('now') AND s.status NOT IN ('delivered','closed','cancelled')) AS overdue_count FROM projects p ORDER BY p.code LIMIT 500",
