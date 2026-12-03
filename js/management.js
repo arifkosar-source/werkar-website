@@ -45,4 +45,13 @@ $("fx-lookup-form").addEventListener("input",clearReferenceRate);
 $("fx-lookup-form").addEventListener("submit",async e=>{e.preventDefault();clearReferenceRate();const current=session,btn=e.submitter,p=new URLSearchParams(new FormData(e.target));btn.disabled=true;try{const result=await api("GET",undefined,"fx_lookup?"+p.toString());if(current!==session||!token||p.toString()!==new URLSearchParams(new FormData(e.target)).toString())return;referenceRate=result;$("fx-lookup-output").textContent=[result.rate_date,result.source_currency+" / "+result.target_currency,result.rate_decimal,result.source_name].join(" · ");$("fx-copy").disabled=false}catch(err){if(current===session)$("fx-lookup-output").textContent=err.message}finally{btn.disabled=false}});
 $("fx-copy").addEventListener("click",()=>{if(!referenceRate||!token)return;const form=$("fx_rates-form");for(const k of ["rate_date","source_currency","target_currency","rate_decimal","source_name","source_reference"])form.elements.namedItem(k).value=referenceRate[k];form.scrollIntoView({block:"start"})});
 $("logout").addEventListener("click",()=>{clearReferenceRate();$("fx-lookup-form").reset()});
+
+$("cost-report-form").addEventListener("submit",async e=>{
+ e.preventDefault();const current=session,btn=e.submitter,rows=$("cost-report-rows"),out=$("cost-report-status"),params=new URLSearchParams(new FormData(e.target));rows.replaceChildren();out.textContent="";btn.disabled=true;
+ try{const report=await api("GET",undefined,"cost_report?"+params.toString());if(current!==session||!token)return;
+ for(const row of report.rows){const tr=document.createElement("tr");for(const value of [row.type,row.estimatedCount?row.estimated:"—",row.actualCount?row.actual:"—",row.variance??"—",row.missing]){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}rows.append(tr)}
+ out.textContent="Recorded subtotals ("+report.currency+"). Missing conversions: "+report.missing.length+". Report completeness has not been verified.";
+ }catch(err){if(current===session)out.textContent=err.message}finally{btn.disabled=false}
+});
+$("logout").addEventListener("click",()=>{$("cost-report-form").reset();$("cost-report-rows").replaceChildren();$("cost-report-status").textContent=""});
 })();
