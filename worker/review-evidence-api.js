@@ -21,6 +21,8 @@ export async function reviewEvidenceApi(request,env,user){
  if(q.results[0].status!=="reviewed")return json({error:"Reviewed quotation required"},409);
  const hash=await quotationSnapshot(q.results[0],l.results||[],c.results||[]);
  const id=crypto.randomUUID();
+ try{
  await env.DB.prepare("INSERT INTO quotation_review_evidence(id,quotation_id,review_type,reviewer_id,outcome,evidence_reference,notes,quotation_snapshot_hash) VALUES(?,?,?,?,?,?,?,?)").bind(id,b.quotation_id,b.review_type,user.id,b.outcome,b.evidence_reference.trim(),b.notes.trim(),hash).run();
+ }catch(e){if(String(e).includes("Independent reviewer required"))return json({error:"Independent reviewer required"},409);throw e}
  return json({id,snapshot:hash,approvalEnabled:false},201);
 }
