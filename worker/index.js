@@ -163,7 +163,7 @@ export default {
     try {
       if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
       if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname);
-      if(url.pathname==="/management.html"){
+      if(["/management.html","/management","/management/"].includes(url.pathname)){
         const user=await resolveIdentity(request,env);
         if(!user)return json({error:"Unauthorized"},401);
         const asset=await env.ASSETS.fetch(request);
