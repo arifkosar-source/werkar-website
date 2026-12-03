@@ -16,3 +16,9 @@ test("performance report separates activity from risk",async()=>{
  assert.equal(response.status,200);const b=await response.json();assert.equal(b.projects[0].overdue_count,1);assert.equal(b.expired_quotations,3);assert.equal(b.unresolved_document_records,4);
 });
 test("unknown report rejected",async()=>assert.equal((await dashboardApi(new Request("https://example.com/api/admin/dashboard?view=unknown"),{DB:{}},"admin")).status,400));
+
+test("finance reports recorded CAD costs without inventing completeness",async()=>{
+ const DB={prepare:sql=>({bind:()=>sql}),batch:async()=>[{results:[{id:"a",currency:"CAD",amount_decimal:"100",cost_basis:"estimated",cost_type:"product"},{id:"b",currency:"CAD",amount_decimal:"120",cost_basis:"actual",cost_type:"product"}]},{results:[]}]};
+ const r=await dashboardApi(new Request("https://example.com/api/admin/dashboard?view=finance"),{DB},"admin");
+ assert.equal(r.status,200);const b=await r.json();assert.equal(b.rows[0].variance,"20.00");assert.equal(b.complete,false);
+});
