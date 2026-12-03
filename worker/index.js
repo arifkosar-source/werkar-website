@@ -1,3 +1,4 @@
+import { quotationItemsApi } from "./quotation-items-api.js";
 import { quotationsApi } from "./quotations-api.js";
 import { relationshipsApi } from "./relationships-api.js";
 import { masterDataApi } from "./master-data-api.js";
@@ -96,6 +97,7 @@ async function adminApi(request, env, pathname) {
   if (["/api/admin/suppliers", "/api/admin/products", "/api/admin/product_compliance"].includes(pathname)) return masterDataApi(request, env, "shared-admin");
   if (["/api/admin/project_products","/api/admin/supplier_products"].includes(pathname)) return relationshipsApi(request, env, "shared-admin");
   if (pathname === "/api/admin/quotations") return quotationsApi(request, env, "shared-admin");
+  if (["/api/admin/quotation_lines","/api/admin/quotation_costs"].includes(pathname)) return quotationItemsApi(request, env, "shared-admin");
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
   if (request.method === "GET" && pathname === "/api/admin/inquiries") {
     const result = await env.DB.prepare(`SELECT id, name, email, phone, category, project_type,
