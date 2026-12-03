@@ -63,4 +63,15 @@ $("dashboard-refresh").addEventListener("click",async ()=>{
  }catch(err){if(current===session)out.textContent=err.message}finally{btn.disabled=false}
 });
 $("logout").addEventListener("click",()=>{$("dashboard-rows").replaceChildren();$("dashboard-status").textContent=""});
+
+function clearPerformance(){for(const id of ["performance-projects","performance-suppliers"])$(id).replaceChildren();for(const id of ["performance-status","performance-risks"])$(id).textContent=""}
+$("performance-refresh").addEventListener("click",async()=>{
+ const current=session,btn=$("performance-refresh");clearPerformance();btn.disabled=true;
+ try{const report=await api("GET",undefined,"dashboard?view=performance");if(current!==session||!token)return;
+ for(const [id,items,keys] of [["performance-projects",report.projects,["code","name","status","quotation_count","order_count","overdue_count"]],["performance-suppliers",report.suppliers,["name","country_code","quotation_count","order_count"]]])for(const item of items){const tr=document.createElement("tr");for(const k of keys){const td=document.createElement("td");td.textContent=String(item[k]??"—");tr.append(td)}$(id).append(tr)}
+ $("performance-risks").textContent="Expired quotations: "+report.expired_quotations+" · Unresolved document records: "+report.unresolved_document_records;
+ $("performance-status").textContent="Activity counts, not supplier quality ratings. Up to "+report.limit+" records per list. Date basis: "+report.date_basis;
+ }catch(err){if(current===session)$("performance-status").textContent=err.message}finally{btn.disabled=false}
+});
+$("logout").addEventListener("click",clearPerformance);
 })();
