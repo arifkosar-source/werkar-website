@@ -1,3 +1,4 @@
+import {quotationTotals} from "./quotation-totals.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const terms=new Set("EXW FCA CPT CIP DAP DPU DDP FAS FOB CFR CIF".split(" "));
 const validDate=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
@@ -5,6 +6,13 @@ const str=(s,max)=>typeof s==="string"&&s.trim().length>0&&s.length<=max;
 export async function quotationsApi(request,env,actor){
  if(!actor)return json({error:"Unauthorized"},401);
  if(!env.DB)return json({error:"Database unavailable"},503);
+ if(request.method==="GET"&&new URL(request.url).pathname.endsWith("/quotation_totals")){
+ const id=new URL(request.url).searchParams.get("id");
+ if(!str(id,80))return json({error:"Invalid quotation ID"},400);
+ const [q,l,c]=await env.DB.batch([env.DB.prepare("SELECT * FROM quotations WHERE id=?").bind(id),env.DB.prepare("SELECT * FROM quotation_lines WHERE quotation_id=?").bind(id),env.DB.prepare("SELECT * FROM quotation_costs WHERE quotation_id=?").bind(id)]);
+ if(!q.results?.length)return json({error:"Quotation not found"},404);
+ return json(quotationTotals(q.results[0],l.results||[],c.results||[]));
+ }
  if(request.method==="GET"){const r=await env.DB.prepare("SELECT * FROM quotations ORDER BY created_at DESC LIMIT 500").all();return json({items:r.results||[]})}
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  let b;try{b=await request.json()}catch{return json({error:"Invalid JSON"},400)}
