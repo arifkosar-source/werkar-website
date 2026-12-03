@@ -19,6 +19,7 @@ const records={};
 function populate(resource,items){records[resource]=items;document.querySelectorAll("select[data-source="+resource+"]").forEach(el=>{const old=el.value;el.replaceChildren(new Option("—",""));for(const p of items)el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));el.value=old})}
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
 function applyCapabilities(){
+ $("review-center").hidden=!capabilities?.roles.some(r=>["administrator","auditor","project_manager","finance"].includes(r));
  $("audit-center").hidden=!capabilities?.roles.some(r=>["administrator","auditor"].includes(r));
  $("approval-check-center").hidden=!capabilities?.read.includes("quotation_decisions");
  $("users-center").hidden=!capabilities?.roles.includes("administrator");
@@ -135,4 +136,20 @@ function renderAudit(){const rows=$("audit-rows"),q=$("audit-filter").value.toLo
 $("audit-filter").addEventListener("input",renderAudit);
 $("audit-refresh").addEventListener("click",async()=>{const current=session,btn=$("audit-refresh");btn.disabled=true;auditItems=[];renderAudit();$("audit-status").textContent="";try{const data=await api("GET",undefined,"audit");if(current!==session||!token)return;auditItems=data.items;renderAudit();$("audit-status").textContent="Latest "+data.limit+" access records; access permission does not establish successful completion."}catch(e){if(current===session&&token)$("audit-status").textContent=e.message}finally{btn.disabled=false}});
 $("logout").addEventListener("click",()=>{auditItems=[];$("audit-filter").value="";renderAudit();$("audit-status").textContent="";$("audit-center").hidden=true});
+
+let reviewId=null;
+function clearReviews(){reviewId=null;$("review-rows").replaceChildren();$("review-submit").hidden=true;$("review-status").textContent="";}
+async function loadReviews(id,current){
+ const data=await api("GET",undefined,"review_evidence?quotation_id="+encodeURIComponent(id));
+ if(current!==session||!token||id!==new FormData($("review-query")).get("quotation_id"))return;
+ reviewId=id;const rows=$("review-rows");rows.replaceChildren();
+ for(const item of data.items){const tr=document.createElement("tr");for(const k of ["review_type","outcome","reviewer_id","evidence_reference","notes","created_at","quotation_snapshot_hash"]){const td=document.createElement("td");td.textContent=String(item[k]??"");tr.append(td)}rows.append(tr)}
+ const select=$("review-submit").elements.namedItem("review_type");select.replaceChildren();
+ for(const [role,type] of [["project_manager","technical"],["finance","financial"]])if(capabilities.roles.includes(role)){const opt=document.createElement("option");opt.value=type;opt.textContent=type;select.append(opt)}
+ $("review-submit").hidden=!select.options.length;$("review-status").textContent="Review evidence only. Final approval disabled.";
+}
+$("review-query").addEventListener("change",clearReviews);
+$("review-query").addEventListener("submit",async e=>{e.preventDefault();clearReviews();const current=session,id=new FormData(e.target).get("quotation_id");e.submitter.disabled=true;try{await loadReviews(id,current)}catch(err){if(current===session&&token)$("review-status").textContent=err.message}finally{e.submitter.disabled=false}});
+$("review-submit").addEventListener("submit",async e=>{e.preventDefault();const current=session,id=reviewId;if(!id||!token)return;const body=Object.fromEntries(new FormData(e.target));e.submitter.disabled=true;try{await api("POST",{...body,quotation_id:id},"review_evidence");if(current===session&&token&&reviewId===id){e.target.reset();await loadReviews(id,current)}}catch(err){if(current===session&&token)$("review-status").textContent=err.message}finally{e.submitter.disabled=false}});
+$("logout").addEventListener("click",()=>{clearReviews();$("review-query").reset();$("review-submit").reset();$("review-center").hidden=true});
 })();
