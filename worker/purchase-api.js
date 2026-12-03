@@ -1,9 +1,17 @@
+import {approvalChecks} from "./approval-checks.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 export async function purchaseApi(request,env,actor){
  if(!actor)return json({error:"Unauthorized"},401);
  if(!env.DB)return json({error:"Database unavailable"},503);
  const path=new URL(request.url).pathname.split("/").pop();
  if(!["quotation_decisions","purchase_orders"].includes(path))return json({error:"Not found"},404);
+ if(request.method==="GET"&&path==="quotation_decisions"&&new URL(request.url).searchParams.has("check")){
+ const id=new URL(request.url).searchParams.get("check");
+ if(!id||id.length>80)return json({error:"Invalid quotation ID"},400);
+ const [q,l,c]=await env.DB.batch(["quotations","quotation_lines","quotation_costs"].map((t,i)=>env.DB.prepare("SELECT * FROM "+t+" WHERE "+(i?"quotation_id":"id")+"=?").bind(id)));
+ if(!q.results?.length)return json({error:"Quotation not found"},404);
+ return json(approvalChecks(q.results[0],l.results||[],c.results||[],new Date().toISOString().slice(0,10)));
+ }
  if(request.method==="GET"){const table=path==="quotation_decisions"?"quotation_events":"purchase_orders";const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY created_at DESC LIMIT 500").all();return json({items:r.results||[]})}
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  let b;try{b=await request.json()}catch{return json({error:"Invalid JSON"},400)}
