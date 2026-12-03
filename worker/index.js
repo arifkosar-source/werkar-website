@@ -103,7 +103,7 @@ async function adminApi(request, env, pathname) {
   if (["/api/admin/quotation_lines","/api/admin/quotation_costs"].includes(pathname)) return quotationItemsApi(request, env, "shared-admin");
   if (["/api/admin/quotation_decisions","/api/admin/purchase_orders"].includes(pathname)) return purchaseApi(request, env, "shared-admin");
   if (["/api/admin/shipments","/api/admin/shipment_packages","/api/admin/shipment_documents","/api/admin/shipment_summary","/api/admin/shipment_events"].includes(pathname)) return logisticsApi(request, env, "shared-admin");
-  if (["/api/admin/fx_rates","/api/admin/cost_entries","/api/admin/cost_conversions"].includes(pathname)) return fxApi(request, env, "shared-admin");
+  if (["/api/admin/fx_rates","/api/admin/cost_entries","/api/admin/cost_conversions","/api/admin/fx_lookup"].includes(pathname)) return fxApi(request, env, "shared-admin");
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
   if (request.method === "GET" && pathname === "/api/admin/inquiries") {
     const result = await env.DB.prepare(`SELECT id, name, email, phone, category, project_type,
