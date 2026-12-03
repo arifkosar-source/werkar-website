@@ -1,3 +1,4 @@
+import {dashboardApi} from "./dashboard-api.js";
 import { fxApi } from "./fx-api.js";
 import { logisticsApi } from "./logistics-api.js";
 import { purchaseApi } from "./purchase-api.js";
@@ -96,6 +97,7 @@ async function submitInquiry(request, env) {
 
 async function adminApi(request, env, pathname) {
   if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
+  if (pathname === "/api/admin/dashboard") return dashboardApi(request, env, "shared-admin");
   if (pathname === "/api/admin/projects") return projectApi(request, env, "shared-admin");
   if (["/api/admin/suppliers", "/api/admin/products", "/api/admin/product_compliance"].includes(pathname)) return masterDataApi(request, env, "shared-admin");
   if (["/api/admin/project_products","/api/admin/supplier_products"].includes(pathname)) return relationshipsApi(request, env, "shared-admin");
