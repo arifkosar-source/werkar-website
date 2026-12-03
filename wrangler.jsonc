@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "werkar-website",
+  "name": "werkar-management-staging",
   "main": "worker/index.js",
   "compatibility_date": "2026-10-18",
   "assets": {
@@ -16,9 +16,11 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "werkar-inquiries",
-      "database_id": "a0fc9dff-7e0d-412b-8532-45da8b6b1230",
+      "database_name": "werkar-management-staging",
+      "database_id": "cbd26e44-b965-48c8-be3c-a3e7163acd78",
       "migrations_dir": "database"
     }
-  ]
+  ],
+  "workers_dev": true,
+  "preview_urls": false
 }
