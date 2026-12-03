@@ -54,4 +54,13 @@ $("cost-report-form").addEventListener("submit",async e=>{
  }catch(err){if(current===session)out.textContent=err.message}finally{btn.disabled=false}
 });
 $("logout").addEventListener("click",()=>{$("cost-report-form").reset();$("cost-report-rows").replaceChildren();$("cost-report-status").textContent=""});
+
+$("dashboard-refresh").addEventListener("click",async ()=>{
+ const current=session,btn=$("dashboard-refresh"),rows=$("dashboard-rows"),out=$("dashboard-status");rows.replaceChildren();out.textContent="";btn.disabled=true;
+ try{const report=await api("GET",undefined,"dashboard");if(current!==session||!token)return;
+ for(const [name,items] of Object.entries(report.metrics)){for(const item of items){const tr=document.createElement("tr");for(const v of [name,item.status??"Total",item.count]){const td=document.createElement("td");td.textContent=String(v);tr.append(td)}rows.append(tr)}}
+ out.textContent="Updated: "+report.generated_at+" · Date basis: "+report.date_basis+" · Financial totals unavailable.";
+ }catch(err){if(current===session)out.textContent=err.message}finally{btn.disabled=false}
+});
+$("logout").addEventListener("click",()=>{$("dashboard-rows").replaceChildren();$("dashboard-status").textContent=""});
 })();
