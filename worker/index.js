@@ -163,6 +163,14 @@ export default {
     try {
       if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
       if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname);
+      if(url.pathname==="/management.html"){
+        const user=await resolveIdentity(request,env);
+        if(!user)return json({error:"Unauthorized"},401);
+        const asset=await env.ASSETS.fetch(request);
+        const headers=new Headers(asset.headers);
+        headers.set("cache-control","private, no-store");
+        return new Response(asset.body,{status:asset.status,headers});
+      }
       return env.ASSETS.fetch(request);
     } catch (error) {
       console.error("WERKAR request failed", error);
