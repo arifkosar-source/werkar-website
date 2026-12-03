@@ -91,7 +91,7 @@ async function submitInquiry(request, env) {
 async function adminApi(request, env, pathname) {
   if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
   if (pathname === "/api/admin/projects") return projectApi(request, env, "shared-admin");
-  if (["/api/admin/suppliers", "/api/admin/products"].includes(pathname)) return masterDataApi(request, env, "shared-admin");
+  if (["/api/admin/suppliers", "/api/admin/products", "/api/admin/product_compliance"].includes(pathname)) return masterDataApi(request, env, "shared-admin");
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
   if (request.method === "GET" && pathname === "/api/admin/inquiries") {
     const result = await env.DB.prepare(`SELECT id, name, email, phone, category, project_type,
