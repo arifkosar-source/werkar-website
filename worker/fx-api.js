@@ -1,3 +1,4 @@
+import {costReport} from "./cost-report.js";
 import {lookupCadRate} from "./boc-rates.js";
 import {convertCost} from "./fx-calculator.js";
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"content-type":"application/json","cache-control":"no-store"}});
@@ -9,6 +10,14 @@ export async function fxApi(request,env,actor){
  if(!actor)return json({error:"Unauthorized"},401);
  if(!env.DB)return json({error:"Database unavailable"},503);
  const table=new URL(request.url).pathname.split("/").pop();
+ if(table==="cost_report"){
+ if(request.method!=="GET")return json({error:"Method not allowed"},405);
+ const p=new URL(request.url).searchParams,id=p.get("project_id"),target=p.get("currency");
+ if(!str(id,80)||!currency(target))return json({error:"Invalid report parameters"},400);
+ const [project,entries,rates]=await env.DB.batch([env.DB.prepare("SELECT id FROM projects WHERE id=?").bind(id),env.DB.prepare("SELECT * FROM cost_entries WHERE project_id=?").bind(id),env.DB.prepare("SELECT c.cost_id,r.* FROM cost_conversions c JOIN fx_rates r ON r.id=c.fx_rate_id JOIN cost_entries e ON e.id=c.cost_id WHERE e.project_id=? AND c.target_currency=?").bind(id,target)]);
+ if(!project.results?.length)return json({error:"Project not found"},404);
+ return json(costReport(entries.results||[],new Map((rates.results||[]).map(r=>[r.cost_id,r])),target));
+ }
  if(table==="fx_lookup"){
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
  const p=new URL(request.url).searchParams,c=p.get("currency"),d=p.get("date");
