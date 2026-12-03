@@ -1,3 +1,4 @@
+import {finalApprovalApi} from "./final-approval-api.js";
 import {reviewEvidenceApi} from "./review-evidence-api.js";
 import {usersApi} from "./users-api.js";
 import {resolveIdentity} from "./identity.js";
@@ -109,6 +110,7 @@ async function adminApi(request, env, pathname) {
     if(!user)return json({error:"Unauthorized"},401);
     const resource=pathname.slice("/api/admin/".length);
     if(resource==="users")return usersApi(request,env,user);
+    if(resource==="final_approval")return finalApprovalApi(request,env,user);
     if(resource==="review_evidence")return reviewEvidenceApi(request,env,user);
     if(resource==="audit"){
       if(!user.roles.includes("administrator")&&!user.roles.includes("auditor"))return json({error:"Forbidden"},403);
