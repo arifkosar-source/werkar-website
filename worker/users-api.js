@@ -10,6 +10,20 @@ export async function usersApi(request,env,user){
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  if(request.headers.get("origin")!==new URL(request.url).origin)return json({error:"Invalid origin"},403);
  let b;try{b=await request.json()}catch{return json({error:"Invalid JSON"},400)}
+ if(b?.action==="set_roles"){
+ if(typeof b.id!=="string"||!b.id||b.id.length>80||b.id===user.id||!Array.isArray(b.roles)||!b.roles.length||b.roles.some(r=>!roles.has(r)||r==="administrator"))return json({error:"Invalid role change"},400);
+ const target=await env.DB.prepare("SELECT id,status FROM management_users WHERE id=?").bind(b.id).first();
+ if(!target)return json({error:"Account not found"},404);
+ const assigned=[...new Set(b.roles)];
+ const guard="EXISTS(SELECT 1 FROM management_users WHERE id=? AND status='disabled') AND NOT EXISTS(SELECT 1 FROM management_user_roles WHERE user_id=? AND role='administrator')";
+ const result=await env.DB.batch([
+ env.DB.prepare("DELETE FROM management_user_roles WHERE user_id=? AND "+guard).bind(b.id,b.id,b.id),
+ ...assigned.map(role=>env.DB.prepare("INSERT INTO management_user_roles(user_id,role) SELECT ?,? WHERE "+guard).bind(b.id,role,b.id,b.id)),
+ env.DB.prepare("INSERT INTO management_access_events(id,user_id,action,resource,outcome) SELECT ?,?,?,?,'allowed' WHERE changes()=1").bind(crypto.randomUUID(),user.id,"set_roles:"+assigned.join(","),b.id)
+ ]);
+ if(result[1].meta?.changes!==1)return json({error:"Disable normal account before changing roles"},409);
+ return json({id:b.id,roles:assigned,status:"disabled"});
+ }
  if(b?.action==="set_status"){
  if(typeof b.id!=="string"||b.id.length>80||!["active","disabled"].includes(b.status)||b.id===user.id)return json({error:"Invalid status change"},400);
  const target=await env.DB.prepare("SELECT id FROM management_users WHERE id=?").bind(b.id).first();
