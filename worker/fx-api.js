@@ -1,3 +1,4 @@
+import {lookupCadRate} from "./boc-rates.js";
 import {convertCost} from "./fx-calculator.js";
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"content-type":"application/json","cache-control":"no-store"}});
 const str=(v,n)=>typeof v==="string"&&v.trim().length>0&&v.length<=n;
@@ -8,6 +9,12 @@ export async function fxApi(request,env,actor){
  if(!actor)return json({error:"Unauthorized"},401);
  if(!env.DB)return json({error:"Database unavailable"},503);
  const table=new URL(request.url).pathname.split("/").pop();
+ if(table==="fx_lookup"){
+ if(request.method!=="GET")return json({error:"Method not allowed"},405);
+ const p=new URL(request.url).searchParams,c=p.get("currency"),d=p.get("date");
+ if(!currency(c)||c==="CAD"||!date(d))return json({error:"Invalid currency or date"},400);
+ try{const rate=await lookupCadRate(c,d);return rate?json(rate):json({error:"No published rate for requested date"},404)}catch{return json({error:"Reference provider unavailable"},502)}
+ }
  if(!["fx_rates","cost_entries","cost_conversions"].includes(table))return json({error:"Not found"},404);
  if(request.method==="GET"){const r=await env.DB.prepare("SELECT * FROM "+table+" LIMIT 500").all();return json({items:r.results||[]})}
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
