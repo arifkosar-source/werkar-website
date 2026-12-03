@@ -19,6 +19,7 @@ const records={};
 function populate(resource,items){records[resource]=items;document.querySelectorAll("select[data-source="+resource+"]").forEach(el=>{const old=el.value;el.replaceChildren(new Option("—",""));for(const p of items)el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));el.value=old})}
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
 function applyCapabilities(){
+ $("approval-check-center").hidden=!capabilities?.read.includes("quotation_decisions");
  $("users-center").hidden=!capabilities?.roles.includes("administrator");
  const canRead=r=>capabilities?.read.includes(r),canWrite=r=>capabilities?.write.includes(r);
  for(const resource of Object.keys(masterFields)){
@@ -116,4 +117,15 @@ async function loadUsers(){
 $("users-refresh").addEventListener("click",async()=>{try{await loadUsers()}catch(e){if(token)$("users-status").textContent=e.message}});
 $("users-create").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter,f=new FormData(e.target);btn.disabled=true;try{await api("POST",{identity_subject:f.get("identity_subject"),display_name:f.get("display_name"),roles:f.getAll("roles")},"users");if(current!==session||!token)return;e.target.reset();$("users-status").textContent="Account created (disabled).";await loadUsers()}catch(err){if(current===session&&token)$("users-status").textContent=err.message}finally{btn.disabled=false}});
 $("logout").addEventListener("click",()=>{$("users-center").hidden=true;$("users-rows").replaceChildren();$("users-create").reset();$("users-status").textContent=""});
+
+function clearApproval(){ $("approval-check-issues").replaceChildren();$("approval-check-status").textContent=""; }
+$("approval-check-form").addEventListener("change",clearApproval);
+$("approval-check-form").addEventListener("submit",async e=>{
+ e.preventDefault();clearApproval();const current=session,id=new FormData(e.target).get("quotation_id"),btn=e.submitter;btn.disabled=true;
+ try{const report=await api("GET",undefined,"quotation_decisions?check="+encodeURIComponent(id));if(current!==session||!token||id!==new FormData(e.target).get("quotation_id"))return;
+ for(const issue of report.issues){const li=document.createElement("li");li.textContent=issue;$("approval-check-issues").append(li)}
+ $("approval-check-status").textContent=(report.recordChecksPassed?"Record checks passed.":"Missing or invalid records.")+" Final approval remains disabled.";
+ }catch(err){if(current===session&&token)$("approval-check-status").textContent=err.message}finally{btn.disabled=false}
+});
+$("logout").addEventListener("click",()=>{clearApproval();$("approval-check-form").reset();$("approval-check-center").hidden=true});
 })();
