@@ -38,4 +38,11 @@ $("logout").addEventListener("click",()=>{$("compare-rows").replaceChildren();$(
 
 $("shipment-summary-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter,out=$("shipment-summary-output");out.textContent="";btn.disabled=true;try{const id=new FormData(e.target).get("shipment_id"),s=await api("GET",undefined,"shipment_summary?id="+encodeURIComponent(id));if(current!==session||!token)return;out.textContent=s.package_count+" packages · "+Number(s.volume_m3).toFixed(3)+" m³ · "+Number(s.weight_kg).toFixed(2)+" kg"}catch(err){if(current===session)out.textContent=err.message}finally{btn.disabled=false}});
 $("logout").addEventListener("click",()=>{$("shipment-summary-form").reset();$("shipment-summary-output").textContent=""});
+
+let referenceRate=null;
+function clearReferenceRate(){referenceRate=null;$("fx-copy").disabled=true;$("fx-lookup-output").textContent=""}
+$("fx-lookup-form").addEventListener("input",clearReferenceRate);
+$("fx-lookup-form").addEventListener("submit",async e=>{e.preventDefault();clearReferenceRate();const current=session,btn=e.submitter,p=new URLSearchParams(new FormData(e.target));btn.disabled=true;try{const result=await api("GET",undefined,"fx_lookup?"+p.toString());if(current!==session||!token||p.toString()!==new URLSearchParams(new FormData(e.target)).toString())return;referenceRate=result;$("fx-lookup-output").textContent=[result.rate_date,result.source_currency+" / "+result.target_currency,result.rate_decimal,result.source_name].join(" · ");$("fx-copy").disabled=false}catch(err){if(current===session)$("fx-lookup-output").textContent=err.message}finally{btn.disabled=false}});
+$("fx-copy").addEventListener("click",()=>{if(!referenceRate||!token)return;const form=$("fx_rates-form");for(const k of ["rate_date","source_currency","target_currency","rate_decimal","source_name","source_reference"])form.elements.namedItem(k).value=referenceRate[k];form.scrollIntoView({block:"start"})});
+$("logout").addEventListener("click",()=>{clearReferenceRate();$("fx-lookup-form").reset()});
 })();
