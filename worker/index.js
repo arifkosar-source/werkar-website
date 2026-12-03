@@ -1,3 +1,4 @@
+import { relationshipsApi } from "./relationships-api.js";
 import { masterDataApi } from "./master-data-api.js";
 import { projectApi } from "./project-api.js";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
@@ -92,6 +93,7 @@ async function adminApi(request, env, pathname) {
   if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
   if (pathname === "/api/admin/projects") return projectApi(request, env, "shared-admin");
   if (["/api/admin/suppliers", "/api/admin/products", "/api/admin/product_compliance"].includes(pathname)) return masterDataApi(request, env, "shared-admin");
+  if (["/api/admin/project_products","/api/admin/supplier_products"].includes(pathname)) return relationshipsApi(request, env, "shared-admin");
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
   if (request.method === "GET" && pathname === "/api/admin/inquiries") {
     const result = await env.DB.prepare(`SELECT id, name, email, phone, category, project_type,
