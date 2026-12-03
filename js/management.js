@@ -146,7 +146,7 @@ async function loadReviews(id,current){
  for(const item of data.items){const tr=document.createElement("tr");for(const k of ["review_type","outcome","reviewer_id","evidence_reference","notes","created_at","quotation_snapshot_hash"]){const td=document.createElement("td");td.textContent=String(item[k]??"");tr.append(td)}rows.append(tr)}
  const select=$("review-submit").elements.namedItem("review_type");select.replaceChildren();
  for(const [role,type] of [["project_manager","technical"],["finance","financial"]])if(capabilities.roles.includes(role)){const opt=document.createElement("option");opt.value=type;opt.textContent=type;select.append(opt)}
- $("review-submit").hidden=!select.options.length;$("review-status").textContent="Review evidence only. Final approval disabled.";
+ $("review-submit").hidden=!select.options.length;$("review-status").textContent=(data.readiness.currentReviewsPassed?"Current reviews passed.":data.readiness.issues.join(" · "))+" | Stale reviews: "+data.readiness.staleCount+" | Final approval disabled.";
 }
 $("review-query").addEventListener("change",clearReviews);
 $("review-query").addEventListener("submit",async e=>{e.preventDefault();clearReviews();const current=session,id=new FormData(e.target).get("quotation_id");e.submitter.disabled=true;try{await loadReviews(id,current)}catch(err){if(current===session&&token)$("review-status").textContent=err.message}finally{e.submitter.disabled=false}});
