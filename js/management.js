@@ -74,4 +74,22 @@ $("performance-refresh").addEventListener("click",async()=>{
  }catch(err){if(current===session)$("performance-status").textContent=err.message}finally{btn.disabled=false}
 });
 $("logout").addEventListener("click",clearPerformance);
+
+let financeReport=null;
+function clearFinance(){financeReport=null;$("finance-export").disabled=true;$("finance-rows").replaceChildren();$("finance-status").textContent=""}
+$("finance-form").addEventListener("change",clearFinance);
+$("finance-form").addEventListener("submit",async e=>{
+ e.preventDefault();clearFinance();const current=session,btn=e.submitter,p=new URLSearchParams(new FormData(e.target));btn.disabled=true;
+ try{const report=await api("GET",undefined,"dashboard?view=finance&"+p.toString());if(current!==session||!token||p.toString()!==new URLSearchParams(new FormData(e.target)).toString())return;
+ financeReport=report;for(const row of report.rows){const tr=document.createElement("tr");for(const v of [row.type,row.estimatedCount?row.estimated:"—",row.actualCount?row.actual:"—",row.variance??"—",row.missing]){const td=document.createElement("td");td.textContent=String(v);tr.append(td)}$("finance-rows").append(tr)}
+ $("finance-status").textContent="Recorded subtotals ("+report.currency+"). Missing conversions: "+report.missing.length+". Completeness not verified.";$("finance-export").disabled=false;
+ }catch(err){if(current===session)$("finance-status").textContent=err.message}finally{btn.disabled=false}
+});
+$("finance-export").addEventListener("click",()=>{
+ if(!token||!financeReport)return;const r=financeReport;
+ const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const lines=[["Currency",r.currency],["Generated",r.generated_at],["Completeness","Not verified"],["Missing conversions",r.missing.length],["Cost type","Estimated","Actual","Variance","Missing conversions"],...r.rows.map(x=>[x.type,x.estimatedCount?x.estimated:"",x.actualCount?x.actual:"",x.variance,x.missing])];
+ const url=URL.createObjectURL(new Blob(["\uFEFF"+lines.map(l=>l.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="werkar-finance-"+r.currency+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$("logout").addEventListener("click",()=>{clearFinance();$("finance-form").reset()});
 })();
