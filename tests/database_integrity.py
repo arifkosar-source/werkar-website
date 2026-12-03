@@ -14,3 +14,18 @@ for table, message in [("purchase_orders","Purchase order release locked"),("quo
     else:
         raise AssertionError(f"Release lock missing: {table}")
 print("Migration integrity and release locks verified")
+
+# Verify orphan records are rejected independently of API validation.
+for sql in [
+    "INSERT INTO quotations(id,project_id,supplier_id,reference,quote_date,currency,incoterm,named_place) VALUES('test-q','missing-project','missing-supplier','TEST','2026-12-04','CAD','DDP','Vancouver')",
+    "INSERT INTO quotation_lines(id,quotation_id,product_id,quantity_decimal,unit,unit_price_decimal) VALUES('test-l','missing-quote','missing-product','1','each','100')",
+    "INSERT INTO shipments(id,purchase_order_id,reference,origin_country,destination_country,destination_place,transport_mode) VALUES('test-s','missing-order','TEST','TR','CA','Vancouver','sea')",
+    "INSERT INTO shipment_packages(id,shipment_id,package_reference,length_cm,width_cm,height_cm,gross_weight_kg) VALUES('test-p','missing-shipment','TEST',1,1,1,1)"
+]:
+    try:
+        db.execute(sql)
+    except sqlite3.IntegrityError as exc:
+        assert "FOREIGN KEY constraint failed" in str(exc), str(exc)
+    else:
+        raise AssertionError("Orphan record accepted")
+print("Cross-module foreign key rejection verified")
