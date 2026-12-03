@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {permits} from "../worker/access-policy.js";
+import {resolveIdentity} from "../worker/identity.js";
+const user=(role,status="active")=>({status,roles:[role]});
+test("unknown resources denied even to administrator",()=>assert.equal(permits(user("administrator"),"unknown","GET"),false));
+test("disabled users denied",()=>assert.equal(permits(user("administrator","disabled"),"projects","GET"),false));
+test("auditor read only",()=>{assert.equal(permits(user("auditor"),"projects","GET"),true);assert.equal(permits(user("auditor"),"projects","POST"),false)});
+test("finance cannot change shipments",()=>assert.equal(permits(user("finance"),"shipments","POST"),false));
+test("purchase order creation remains locked",()=>assert.equal(permits(user("administrator"),"purchase_orders","POST"),false));
+test("missing identity configuration fails closed",async()=>assert.equal(await resolveIdentity(new Request("https://example.com"),{}),null));
+test("unsigned identity header cannot authenticate",async()=>assert.equal(await resolveIdentity(new Request("https://example.com",{headers:{"Cf-Access-Authenticated-User-Email":"admin@example.com"}}),{ACCESS_ISSUER:"https://example.cloudflareaccess.com",ACCESS_AUDIENCE:"test",DB:{}}),null));
