@@ -12,3 +12,12 @@ wrangler.jsonc.example
 image-manager.html
 image-manager-server.js
 image-manager-server.py
+/.git/
+/.github/
+/worker/
+/database/
+/tests/
+/node_modules/
+/.env*
+/.dev.vars*
+/.wrangler/
