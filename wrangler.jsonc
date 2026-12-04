@@ -17,7 +17,7 @@
     {
       "binding": "DB",
       "database_name": "werkar-management-staging",
-      "database_id": "cbd26e44-b965-48c8-be3c-a3e7163acd78",
+      "database_id": "e54154b3-f3d0-4b86-8761-c1579933ff01",
       "migrations_dir": "database"
     }
   ],
