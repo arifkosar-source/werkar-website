@@ -31,3 +31,9 @@ Tarih: 2026-12-04
 https://arifkosar-source.github.io/werkar-website/1-index.html
 
 Bu belge kaynak incelemesi kaydıdır; canlı tarayıcı testlerinin tamamlandığı anlamına gelmez. Bu oturumda uygulama kodu değiştirilmemiştir.
+
+## Stage 3.2.3 — Panorama pilot (2026-12-04)
+- Commit `72c6e3d619fbe1c75bdcd52aeefc696665b5b80a`: footer EN/FR/DE/TR buttons synchronized with existing selector and active language state.
+- Embedded catalogue image strings unchanged in pre-commit comparison.
+- Live browser interaction and deployment verification pending; do not mark Stage 3.2.3 complete.
+- Next: verify Panorama in four languages, then inspect and adapt remaining readers.
