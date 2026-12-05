@@ -38,5 +38,7 @@ test("final approval readiness is restricted to active administrators and remain
     assert.equal(response.status, 403);
   }
   const allowed = await finalApprovalApi(request("final_approval"), {}, user("administrator"));
-  assert.equal(allowed.status, 400);\n  const response = await finalApprovalApi(request("final_approval", "POST"), {}, user("administrator"));\n  assert.equal(response.status, 405);
+  assert.equal(allowed.status, 400);
+  const response = await finalApprovalApi(request("final_approval", "POST"), {}, user("administrator"));
+  assert.equal(response.status, 405);
 });
