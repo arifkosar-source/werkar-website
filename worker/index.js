@@ -2,6 +2,11 @@ import {finalApprovalApi} from "./final-approval-api.js";
 import {reviewEvidenceApi} from "./review-evidence-api.js";
 import {usersApi} from "./users-api.js";
 import {resolveIdentity} from "./identity.js";
+import {googleAuthRoute, resolveGoogleIdentity} from "./google-identity.js";
+
+const googleAuthPaths = new Set(["/auth/google/start", "/auth/google/callback", "/auth/google/logout"]);
+const managementIdentity = (request, env) => env.AUTH_PROVIDER === "google"
+  ? resolveGoogleIdentity(request, env) : resolveIdentity(request, env);
 import {permits} from "./access-policy.js";
 import {dashboardApi} from "./dashboard-api.js";
 import { fxApi } from "./fx-api.js";
@@ -106,7 +111,7 @@ async function adminApi(request, env, pathname) {
   if (legacyInquiry) {
     if (!isAdmin(request, env)) return json({error:"Unauthorized"},401);
   } else {
-    const user=await resolveIdentity(request,env);
+    const user=await managementIdentity(request,env);
     if(!user)return json({error:"Unauthorized"},401);
     const resource=pathname.slice("/api/admin/".length);
     if(resource==="users")return usersApi(request,env,user);
@@ -120,7 +125,7 @@ async function adminApi(request, env, pathname) {
     }
     if(resource==="session"&&request.method==="GET"){
       const resources=["projects","suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
-      return json({name:user.display_name,roles:user.roles,read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
+      return json({name:user.display_name,roles:user.roles,auth_provider:env.AUTH_PROVIDER==="google"?"google":"cloudflare_access",read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
     }
     const allowed=permits(user,resource,request.method);
     if(request.method!=="GET" && request.headers.get("origin")!==new URL(request.url).origin)return json({error:"Invalid origin"},403);
@@ -161,10 +166,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (googleAuthPaths.has(url.pathname)) return await googleAuthRoute(request, env);
       if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
       if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname);
       if(["/management.html","/management","/management/"].includes(url.pathname)){
-        const user=await resolveIdentity(request,env);
+        const user=await managementIdentity(request,env);
+        if(!user && env.AUTH_PROVIDER==="google" && request.method==="GET"){
+          return new Response(null,{status:303,headers:{location:"/auth/google/start","cache-control":"no-store"}});
+        }
         if(!user)return json({error:"Unauthorized"},401);
         const asset=await env.ASSETS.fetch(request);
         const headers=new Headers(asset.headers);
