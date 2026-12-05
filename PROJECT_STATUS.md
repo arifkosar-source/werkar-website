@@ -37,3 +37,10 @@ Updated: 2026-12-05
 Live Worker deployment, remote D1 migration state, real identity-provider configuration and role assignments, end-to-end browser workflows, and production readiness. No claim of live readiness is made.
 
 See `docs/private-project-onboarding.md` for private data handling.
+
+## Maintenance verification — 2026-12-05
+- Removed the unused, byte-identical `images/werkar-logo.png` copy from `main` through PR #5. The root `werkar-logo.png` required by the static deployment workflow remains. Main deployment run #14 succeeded: https://github.com/arifkosar-source/werkar-website/actions/runs/47519631373.
+- Audited exact duplicate blobs. Remaining duplicate SVG logo aliases and the two Windows image paths are retained because they may serve distinct theme/page references; no speculative deletion.
+- On the active Stage 4 branch, excluded `wrangler.staging.jsonc.example` from Worker static assets and added a deployment-config regression assertion.
+- Latest Stage 4 CI run #187 passed all automated tests, JavaScript/Worker syntax checks, all 14 SQL migrations in SQLite, and database integrity checks: https://github.com/arifkosar-source/werkar-website/actions/runs/47519682039.
+- Still not verified: live Cloudflare Worker deployment, remote D1 migration state, Cloudflare Access issuer/audience configuration, real user-role assignments, and end-to-end browser workflow. Do not enter real customer or financial data until these gates pass.
