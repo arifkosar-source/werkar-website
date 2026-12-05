@@ -10,3 +10,13 @@ Google OpenID Connect can authenticate management users without Cloudflare Acces
 6. Verify the allowed and denied sign-in paths, project permissions, logout and account deactivation with synthetic records. Obtain approval before publishing production changes.
 
 Keep the previous Access configuration available for rollback. When `AUTH_PROVIDER=google`, only the Google-backed management session is accepted by the Worker. Otherwise the existing Access integration applies. If an Access policy already protects the same staging URL, it will still run before the Worker. Use a separate staging hostname to test Google login independently before making changes to that policy.
+
+
+## Deploy from the staging branch
+
+Use the existing Cloudflare account with the staging D1 database. The staging-only script checks the Worker name, D1 binding and Git branch, then packages the Worker before applying migrations and deploying. It does not need the Cloudflare Git build integration.
+
+- Register `https://werkar-management-staging.arifkosar.workers.dev/auth/google/callback` on the staging Google OAuth client.
+- Run `node worker/deploy-staging.mjs --check` to package locally without deploying.
+- In your authorized Wrangler session, provide `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` through the local environment. For the first staging login, also set `GOOGLE_BOOTSTRAP_ADMIN_EMAIL` to the approved Gmail address. Run `node worker/deploy-staging.mjs --deploy`.
+- After the first administrator signs in, redeploy with `GOOGLE_BOOTSTRAP_ADMIN_EMAIL` unset to remove it. Verify staging login and authorization before requesting any production release.
