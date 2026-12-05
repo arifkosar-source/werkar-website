@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,8 +40,15 @@ if (extra.length || !['--check', '--deploy'].includes(mode)) {
 
 const temp = mkdtempSync(join(tmpdir(), 'werkar-staging-'));
 try {
+  // Package only the assets used by the private management panel.
+  const assets = join(temp, 'assets');
+  mkdirSync(join(assets, 'js'), { recursive: true });
+  copyFileSync(join(root, 'management.html'), join(assets, 'management.html'));
+  copyFileSync(join(root, 'js', 'management.js'), join(assets, 'js', 'management.js'));
+  const stagedAssets = ['--assets', assets];
+
   if (mode === '--check') {
-    runWrangler(['deploy', '--dry-run', '--outdir', join(temp, 'bundle')]);
+    runWrangler(['deploy', ...stagedAssets, '--dry-run', '--outdir', join(temp, 'bundle')]);
   } else {
     const git = spawnSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' });
     if (git.status !== 0 || git.stdout.trim() !== branch) throw new Error('Check out the staging branch first.');
@@ -58,9 +65,9 @@ try {
 
     const secrets = join(temp, 'worker-secrets.json');
     writeFileSync(secrets, JSON.stringify({ GOOGLE_CLIENT_SECRET }), { mode: 0o600 });
-    runWrangler(['deploy', '--dry-run', '--outdir', join(temp, 'bundle'), ...vars]);
+    runWrangler(['deploy', ...stagedAssets, '--dry-run', '--outdir', join(temp, 'bundle'), ...vars]);
     runWrangler(['d1', 'migrations', 'apply', worker, '--remote']);
-    runWrangler(['deploy', ...vars, '--secrets-file', secrets]);
+    runWrangler(['deploy', ...stagedAssets, ...vars, '--secrets-file', secrets]);
   }
 } finally {
   rmSync(temp, { recursive: true, force: true });

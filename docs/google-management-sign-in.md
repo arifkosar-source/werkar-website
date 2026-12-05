@@ -14,7 +14,7 @@ Keep the previous Access configuration available for rollback. When `AUTH_PROVID
 
 ## Deploy from the staging branch
 
-Use the existing Cloudflare account with the staging D1 database. The staging-only script checks the Worker name, D1 binding and Git branch, then packages the Worker before applying migrations and deploying. It does not need the Cloudflare Git build integration.
+Use the existing Cloudflare account with the staging D1 database. The staging-only script checks the Worker name, D1 binding and Git branch, then packages the Worker before applying migrations and deploying. It does not need the Cloudflare Git build integration. The staging package serves only the management HTML and its JavaScript. Run from a clean checkout.
 
 - Register `https://werkar-management-staging.arifkosar.workers.dev/auth/google/callback` on the staging Google OAuth client.
 - Run `node worker/deploy-staging.mjs --check` to package locally without deploying.
