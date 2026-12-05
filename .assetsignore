@@ -21,3 +21,4 @@ image-manager-server.py
 /.env*
 /.dev.vars*
 /.wrangler/
+wrangler.staging.jsonc.example
