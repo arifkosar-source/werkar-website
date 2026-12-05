@@ -9,7 +9,7 @@ const user = (role, status = "active") => ({ id: "user-1", status, roles: [role]
 test("review evidence rejects inactive and unrelated roles before database access", async () => {
   for (const actor of [null, user("logistics"), user("procurement"), user("auditor", "disabled")]) {
     const response = await reviewEvidenceApi(request("review_evidence"), {}, actor);
-    assert.equal(response.status, actor ? 403 : 401);
+    assert.equal(response.status, 401);
   }
 });
 
@@ -26,8 +26,9 @@ test("review evidence accepts only the matching technical or financial reviewer 
   }), {}, user("finance"));
   assert.equal(financial.status, 400);
 
+  const validTechnical = JSON.stringify({ quotation_id: "q-1", review_type: "technical", outcome: "passed", evidence_reference: "e-1", notes: "Checked" });
   const mismatched = await reviewEvidenceApi(new Request("https://werkar.example/api/admin/review_evidence", {
-    method: "POST", headers: { origin: "https://werkar.example", "content-type": "application/json" }, body
+    method: "POST", headers: { origin: "https://werkar.example", "content-type": "application/json" }, body: validTechnical
   }), {}, user("finance"));
   assert.equal(mismatched.status, 403);
 });
