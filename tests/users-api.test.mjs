@@ -7,3 +7,10 @@ test("non-admin cannot provision",async()=>assert.equal((await usersApi(req({}),
 test("cross-origin changes rejected",async()=>assert.equal((await usersApi(req({},"https://other.example"),{DB:{}},admin)).status,403));
 test("administrator role cannot be provisioned",async()=>assert.equal((await usersApi(req({identity_subject:"subject",display_name:"Test",roles:["administrator"]}),{DB:{}},admin)).status,400));
 test("administrator cannot disable own account",async()=>assert.equal((await usersApi(req({action:"set_status",id:"admin",status:"disabled"}),{DB:{}},admin)).status,400));
+
+test("single-user mode blocks account provisioning and role changes",async()=>{
+ const db={prepare(){throw new Error("database mutation must not run")}};
+ const response=await usersApi(req({identity_subject:"another-user",display_name:"Other",roles:["finance"]}),{DB:db},admin);
+ assert.equal(response.status,403);
+ assert.match((await response.json()).error,/Single-user access/);
+});
