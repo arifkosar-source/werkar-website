@@ -7,9 +7,13 @@ const request = (path, method = "GET") => new Request("https://werkar.example/ap
 const user = (role, status = "active") => ({ id: "user-1", status, roles: [role] });
 
 test("review evidence rejects inactive and unrelated roles before database access", async () => {
-  for (const actor of [null, user("logistics"), user("procurement"), user("auditor", "disabled")]) {
+  for (const actor of [null, user("auditor", "disabled")]) {
     const response = await reviewEvidenceApi(request("review_evidence"), {}, actor);
     assert.equal(response.status, 401);
+  }
+  for (const actor of [user("logistics"), user("procurement")]) {
+    const response = await reviewEvidenceApi(request("review_evidence"), {}, actor);
+    assert.equal(response.status, 403);
   }
 });
 
