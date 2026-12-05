@@ -8,6 +8,9 @@ export async function usersApi(request,env,user){
  return json({items:r.results||[]});
  }
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
+ return json({error:"Single-user access is enabled; account provisioning and role changes are disabled."},403);
+ /* Multi-user administration is retained for a future entitlement, but is not active in single-user mode.
+
  if(request.headers.get("origin")!==new URL(request.url).origin)return json({error:"Invalid origin"},403);
  let b;try{b=await request.json()}catch{return json({error:"Invalid JSON"},400)}
  if(b?.action==="set_roles"){
@@ -39,4 +42,5 @@ export async function usersApi(request,env,user){
  const id=crypto.randomUUID();
  try{await env.DB.batch([env.DB.prepare("INSERT INTO management_users(id,identity_subject,display_name,status) VALUES(?,?,?,'disabled')").bind(id,b.identity_subject.trim(),b.display_name.trim()),...[...new Set(b.roles)].map(r=>env.DB.prepare("INSERT INTO management_user_roles(user_id,role) VALUES(?,?)").bind(id,r)),env.DB.prepare("INSERT INTO management_access_events(id,user_id,action,resource,outcome) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),user.id,"provision",id,"allowed")])}catch(e){if(String(e).includes("UNIQUE constraint failed"))return json({error:"Account already exists"},409);throw e}
  return json({id,status:"disabled"},201);
+ */
 }
