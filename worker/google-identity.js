@@ -142,6 +142,7 @@ export async function googleAuthRoute(request, env, fetcher = fetch) {
   }
 
   let claims;
+  let stage = 'token_exchange';
   try {
     const result = await fetcher('https://oauth2.googleapis.com/token', {
       method: 'POST', redirect: 'error', body: new URLSearchParams({
@@ -149,8 +150,14 @@ export async function googleAuthRoute(request, env, fetcher = fetch) {
         client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: redirectUri, grant_type: 'authorization_code',
       }),
     });
-    if (result.ok) claims = await verifyGoogleToken((await result.json()).id_token, env.GOOGLE_CLIENT_ID, nonce, fetcher);
+    if (result.ok) {
+      stage = 'id_token_verification';
+      claims = await verifyGoogleToken((await result.json()).id_token, env.GOOGLE_CLIENT_ID, nonce, fetcher);
+    } else {
+      console.warn('WERKAR Google OAuth: token exchange rejected', { status: result.status });
+    }
   } catch {
+    console.warn('WERKAR Google OAuth: callback failed', { stage });
     return respond(502, 'Google sign-in is temporarily unavailable.', { cookies: [clearLogin] });
   }
   if (!claims) return respond(401, 'Google sign-in could not be verified.', { cookies: [clearLogin] });
