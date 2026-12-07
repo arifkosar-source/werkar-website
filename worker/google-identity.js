@@ -59,8 +59,11 @@ async function verifyGoogleToken(token, clientId, nonce, fetcher) {
       !Number.isFinite(claims.iat) || claims.iat > now + 60 ||
       typeof claims.sub !== 'string' || !/^[A-Za-z0-9_-]{1,255}$/.test(claims.sub)) return null;
 
-  const response = await fetcher('https://www.googleapis.com/oauth2/v3/certs', { redirect: 'error' });
-  if (!response.ok) return null;
+  const response = await fetcher('https://www.googleapis.com/oauth2/v3/certs', { redirect: 'manual' });
+  if (!response.ok) {
+    console.warn('WERKAR Google OAuth: signing keys request rejected', { status: response.status });
+    return null;
+  }
   const jwk = (await response.json()).keys?.find(key => key.kty === 'RSA' && key.kid === kid);
   if (!jwk) return null;
   const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
@@ -157,7 +160,7 @@ export async function googleAuthRoute(request, env, fetcher = (input, init) => f
   let stage = 'token_exchange';
   try {
     const result = await fetcher('https://oauth2.googleapis.com/token', {
-      method: 'POST', redirect: 'error',
+      method: 'POST', redirect: 'manual',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         code, code_verifier: verifier, client_id: env.GOOGLE_CLIENT_ID,
@@ -167,8 +170,13 @@ export async function googleAuthRoute(request, env, fetcher = (input, init) => f
     if (result.ok) {
       stage = 'id_token_verification';
       claims = await verifyGoogleToken((await result.json()).id_token, env.GOOGLE_CLIENT_ID, nonce, fetcher);
+      if (!claims) console.warn('WERKAR Google OAuth: ID token verification rejected');
     } else {
-      console.warn('WERKAR Google OAuth: token exchange rejected', { status: result.status });
+      // Log standard error identifiers only. Never log response bodies, tokens or credentials.
+      const failure = result.status >= 400 ? await result.json().catch(() => null) : null;
+      const knownErrors = ['invalid_client', 'invalid_grant', 'invalid_request', 'unauthorized_client'];
+      const reason = knownErrors.includes(failure?.error) ? failure.error : 'other';
+      console.warn('WERKAR Google OAuth: token exchange rejected', { status: result.status, reason });
     }
   } catch (error) {
     const cause = error instanceof TypeError ? 'TypeError'
