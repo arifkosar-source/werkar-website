@@ -8,7 +8,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const branch = 'stage-4-project-management';
 const worker = 'werkar-management-staging';
 const databaseId = 'e54154b3-f3d0-4b86-8761-c1579933ff01';
-const config = JSON.parse(readFileSync(join(root, 'wrangler.jsonc'), 'utf8'));
+const configPath = join(root, 'wrangler.staging.jsonc');
+const config = JSON.parse(readFileSync(configPath, 'utf8'));
 const db = config.d1_databases?.find(binding => binding.binding === 'DB');
 const callback = 'https://werkar-management-staging.arifkosar.workers.dev/auth/google/callback';
 
@@ -25,7 +26,10 @@ function runWrangler(args) {
   const npmCli = process.platform === 'win32'
     ? [join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js')]
     : [];
-  const command = [...npmCli, 'exec', '--yes', '--package=wrangler@4', '--', 'wrangler', ...args];
+  const command = [
+    ...npmCli, 'exec', '--yes', '--package=wrangler@4', '--', 'wrangler',
+    '--config', configPath, ...args,
+  ];
   const result = spawnSync(npm, command, {
     cwd: root, stdio: 'inherit', env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
   });
