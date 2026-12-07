@@ -16,7 +16,7 @@ export async function resolveIdentity(request,env,fetcher=(input,init)=>fetch(in
  stage="signing_keys";
  let keys;
  try {
-  const response=await fetcher(issuer+"/cdn-cgi/access/certs",{redirect:"error"});
+  const response=await fetcher(issuer+"/cdn-cgi/access/certs",{redirect:"manual"});
   if(!response.ok)return null;
   keys=(await response.json()).keys;
  } catch (error) {
