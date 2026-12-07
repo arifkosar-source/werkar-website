@@ -149,6 +149,9 @@ const uiTranslations={"Compliance":["Uygunluk belgeleri","Konformität","Conform
 const translate=s=>uiTranslations[s]?.[["tr","de","fr"].indexOf(lang)]||s;
 for(const el of document.querySelectorAll("h2,label,button,th,h3,legend,p,option")){for(const n of el.childNodes){if(n.nodeType===3&&n.textContent.trim()){if(el.tagName==="OPTION"&&!el.hasAttribute("value"))el.value=el.textContent; n.textContent=translate(n.textContent.trim())}}}
 document.title = "WERKAR | " + document.querySelector('[data-t="title"]').textContent;
+const languageGroup = document.querySelector(".management-language");
+const languageLabel = { en: "Language", fr: "Langue", de: "Sprache", tr: "Dil" };
+languageGroup?.setAttribute("aria-label", languageLabel[lang]);
 const $=id=>document.getElementById(id);let token="",capabilities=null;
 const message=t=>$("message").textContent=translate(t);
 async function api(method="GET",body,resource="projects"){const r=await fetch("/api/admin/"+resource,{method,headers:{"content-type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});if(!r.headers.get("content-type")?.includes("application/json"))throw Error(translate("Project service is not configured."));const data=await r.json();if(!r.ok)throw Error(translate(data.error||"Request failed"));return data}
