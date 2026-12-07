@@ -40,11 +40,18 @@ if (extra.length || !['--check', '--deploy'].includes(mode)) {
 
 const temp = mkdtempSync(join(tmpdir(), 'werkar-staging-'));
 try {
-  // Package only the assets used by the private management panel.
+  // Include every local dependency referenced by management.html; never publish the private
+  // management entry point through the public GitHub Pages workflow.
   const assets = join(temp, 'assets');
   mkdirSync(join(assets, 'js'), { recursive: true });
+  mkdirSync(join(assets, 'images', 'flags'), { recursive: true });
   copyFileSync(join(root, 'management.html'), join(assets, 'management.html'));
-  copyFileSync(join(root, 'js', 'management.js'), join(assets, 'js', 'management.js'));
+  for (const file of ['management.js', 'language-picker.js', 'language-picker.css']) {
+    copyFileSync(join(root, 'js', file), join(assets, 'js', file));
+  }
+  for (const file of ['canada.svg', 'france.svg', 'germany.svg', 'turkey.svg']) {
+    copyFileSync(join(root, 'images', 'flags', file), join(assets, 'images', 'flags', file));
+  }
   const stagedAssets = ['--assets', assets];
 
   if (mode === '--check') {
