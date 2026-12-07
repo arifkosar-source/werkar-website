@@ -129,16 +129,28 @@ export async function googleAuthRoute(request, env, fetcher = (input, init) => f
     }).toString();
     return respond(303, null, {
       location: authorization.href,
-      cookies: [cookie(loginCookie, [state, nonce, verifier].join('.'), loginSeconds)],
+      cookies: [cookie(loginCookie + '-' + state, [state, nonce, verifier].join('.'), loginSeconds)],
     });
   }
 
-  const clearLogin = cookie(loginCookie, '', 0);
-  const [state, nonce, verifier, extra] = readCookie(request, loginCookie).split('.');
+  const returnedState = url.searchParams.get('state') || '';
+  const attemptCookie = tokenPattern.test(returnedState) ? loginCookie + '-' + returnedState : '';
+  const attempt = attemptCookie ? readCookie(request, attemptCookie) : '';
+  const legacy = readCookie(request, loginCookie);
+  const cookieName = attempt ? attemptCookie
+    : attemptCookie && legacy.startsWith(returnedState + '.') ? loginCookie : attemptCookie;
+  const clearLogin = cookieName ? cookie(cookieName, '', 0) : null;
+  const [state, nonce, verifier, extra] = (attempt || (cookieName === loginCookie ? legacy : '')).split('.');
   const code = url.searchParams.get('code');
-  if (extra !== undefined || ![state, nonce, verifier].every(value => tokenPattern.test(value)) ||
-      state !== url.searchParams.get('state') || !code || code.length > 4096) {
-    return respond(400, 'Sign-in expired or was cancelled. Open the management panel to try again.', { cookies: [clearLogin] });
+  const failure = !attemptCookie ? 'invalid_state'
+    : !state ? 'missing_attempt_cookie'
+    : extra !== undefined || state !== returnedState ||
+      ![nonce, verifier].every(value => tokenPattern.test(value)) ? 'invalid_attempt_cookie'
+    : !code || code.length > 4096 ? 'missing_or_invalid_code' : null;
+  if (failure) {
+    console.warn('WERKAR Google OAuth: callback rejected', { reason: failure });
+    return respond(400, 'Sign-in expired or was cancelled. Open the management panel to try again.',
+      { cookies: clearLogin ? [clearLogin] : [] });
   }
 
   let claims;
