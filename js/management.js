@@ -187,7 +187,27 @@ async function loadMaster(resource){if(!token||!capabilities?.read.includes(reso
 for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resource+"-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(resource==="project_products")payload.quantity=Number(payload.quantity);if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);await api("POST",payload,resource);if(current!==session)return;e.target.reset();message("Record saved.");try{await loadMaster(resource);if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
 $("auth").addEventListener("submit",()=>{session++});
 $("logout").addEventListener("click",()=>{session++;for(const source of ["projects","products","suppliers","quotations","purchase_orders","shipments","fx_rates","cost_entries","cost_conversions"])populate(source,[]);for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
-new MutationObserver(()=>{if(!$("panel").hidden&&token){Promise.all(["suppliers","products"].map(loadMaster)).then(()=>Promise.all(["product_compliance","project_products","supplier_products","quotations"].map(loadMaster))).then(()=>Promise.all(["quotation_lines","quotation_costs","quotation_decisions","purchase_orders"].map(loadMaster))).then(()=>loadMaster("shipments")).then(()=>Promise.all(["shipment_packages","shipment_documents","shipment_events"].map(loadMaster))).then(()=>Promise.all(["fx_rates","cost_entries"].map(loadMaster))).then(()=>loadMaster("cost_conversions")).catch(err=>{if(token)message(err.message)})}}).observe($("panel"),{attributes:true,attributeFilter:["hidden"]});
+const masterLoadGroups = [
+  ["suppliers", "products"],
+  ["product_compliance", "project_products", "supplier_products", "quotations"],
+  ["quotation_lines", "quotation_costs", "quotation_decisions", "purchase_orders"],
+  ["shipments"],
+  ["shipment_packages", "shipment_documents", "shipment_events"],
+  ["fx_rates", "cost_entries"],
+  ["cost_conversions"],
+];
+
+new MutationObserver(async () => {
+  if ($("panel").hidden || !token) return;
+  const current = session;
+  let firstFailure;
+  for (const resources of masterLoadGroups) {
+    const results = await Promise.allSettled(resources.map(loadMaster));
+    if (current !== session || !token || $("panel").hidden) return;
+    firstFailure ??= results.find(result => result.status === "rejected");
+  }
+  if (firstFailure) message(firstFailure.reason.message);
+}).observe($("panel"), { attributes: true, attributeFilter: ["hidden"] });
 
 $("compare-form").addEventListener("submit",async e=>{
  e.preventDefault();const current=session,btn=e.submitter,ids=Object.fromEntries(new FormData(e.target)),rows=$("compare-rows"),warning=$("compare-warning");rows.replaceChildren();warning.textContent="";
