@@ -38,8 +38,8 @@ function runWrangler(args) {
 }
 
 const [mode, ...extra] = process.argv.slice(2);
-if (extra.length || !['--check', '--deploy'].includes(mode)) {
-  throw new Error('Choose --check for local packaging or --deploy for the staging Worker.');
+if (extra.length || !['--check', '--deploy', '--deploy-build'].includes(mode)) {
+  throw new Error('Choose --check, --deploy, or --deploy-build for Cloudflare Workers Builds.');
 }
 
 const temp = mkdtempSync(join(tmpdir(), 'werkar-staging-'));
@@ -60,6 +60,9 @@ try {
 
   if (mode === '--check') {
     runWrangler(['deploy', ...stagedAssets, '--dry-run', '--outdir', join(temp, 'bundle')]);
+  } else if (mode === '--deploy-build') {
+    // Use the existing staging runtime bindings and secrets. D1 migrations are managed separately.
+    runWrangler(['deploy', ...stagedAssets, '--keep-vars', '--var', 'AUTH_PROVIDER:google']);
   } else {
     const git = spawnSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' });
     if (git.status !== 0 || git.stdout.trim() !== branch) throw new Error('Check out the staging branch first.');
