@@ -27,12 +27,20 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Prepare website
+      - name: Prepare public website
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p _site
-          cp *.html _site/
-          cp -r css js images catalogs _site/
+          while IFS= read -r -d '' file; do
+            cp --parents "$file" _site/
+          done < <(find . -maxdepth 1 -type f -name '*.html' ! -name 'management.html' ! -name 'image-manager.html' -print0)
+          for directory in css js images catalogs; do
+            if [ -d "$directory" ]; then cp -R "$directory" _site/; fi
+          done
           cp werkar-logo.png _site/
+          test ! -e _site/management.html
+          test ! -e _site/image-manager.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
