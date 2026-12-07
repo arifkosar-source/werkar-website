@@ -37,3 +37,39 @@ Bu belge kaynak incelemesi kaydıdır; canlı tarayıcı testlerinin tamamlandı
 - Embedded catalogue image strings unchanged in pre-commit comparison.
 - Live browser interaction and deployment verification pending; do not mark Stage 3.2.3 complete.
 - Next: verify Panorama in four languages, then inspect and adapt remaining readers.
+
+
+## Güncelleme — 2026-12-07 (GitHub doğrulaması)
+
+### Yayın ve erişim
+- Depo: `arifkosar-source/werkar-website`, varsayılan dal: `main`.
+- GitHub bağlantısında `admin/maintain/pull/push` izinleri doğrulandı.
+- Son kaynak commit'i: `9f583f5c47edbe0b7fc7c90c34188cda5f660b2f` — `fix: publish only public website assets`.
+- GitHub Actions run `47893225482`, 2026-12-07 18:39–18:40 UTC: `success`. Deploy job içindeki Checkout, Setup Pages, Prepare public website, Upload artifact ve Deploy to GitHub Pages adımlarının tamamı başarılı.
+- Bu kayıt GitHub Pages iş akışının başarılı olduğunu kanıtlar; gerçek kullanıcı tarayıcısında tüm sayfaların ve etkileşimlerin test edildiğini tek başına kanıtlamaz.
+
+### Yayın güvenliği
+- `.github/workflows/static.yml` artık yalnızca genel web varlıklarını `_site` içine kopyalıyor.
+- `management.html`, `image-manager.html`, `inquiries.html`, `js/management.js` ve `js/inquiries-admin.js` yayın çıktısına alınmıyor; bunlar için açık dışlama kontrolleri var.
+- Katalog okuyucu dosyaları `catalogs/` altında, katalog görselleri `images/catalogue-covers/` altında bulunuyor; iş akışı bu dizinleri yayın paketine dahil ediyor.
+- Kaynak dosyalar korunmuştur; bu kontrolde yönetim paneli veya veri dosyaları silinmemiştir.
+
+### Kaynak incelemesi
+- Dört ana dil dosyası mevcut: TR `1-index.html`, EN `index.html`, DE `de-index.html`, FR `fr-index.html`.
+- `catalogues.html` içinde dört katalog bağlantısı ve dört katalog kapak görseli mevcut.
+- `resource-center.html`, `css/resource-center.css`, `js/resource-center-data.js` ve `js/resource-center.js` kaynakları mevcut.
+- Ana sayfalar ve Resource Center için yapılan statik yerel dosya referansı taramasında eksik dosya bulunmadı. Katalog sayfasındaki dil bazlı logo yolu dinamik oluşturulduğundan ayrıca dört dil logo dosyası doğrulandı.
+- Katalog sayfasının başlık ve meta açıklaması yanlışlıkla “About Werkar / Vancouver” içeriğini gösteriyordu. Bu güncellemede katalog kütüphanesine uygun başlık ve açıklama düzeltildi.
+
+### Hâlâ doğrulanması gerekenler
+1. Stage 3.2.3: Panorama ve diğer katalog okuyucularında dört dilde gerçek tarayıcı etkileşim testi; bu nedenle aşama henüz tamamlandı sayılmaz.
+2. Stage 3.3 Resource Center: arama, ülke/üretici/kategori filtreleri ve mobil kullanımın canlı testleri.
+3. Cloudflare Worker: `wrangler.jsonc` içinde D1 veritabanı kimliği ve `database/0001_create_inquiries.sql` migration dosyası mevcut; ancak migration'ın uzak D1'e uygulandığı, Worker'ın dağıtıldığı ve gerekli gizli değişkenlerin ayarlandığı bu GitHub Pages run'ından doğrulanamaz.
+4. İletişim telefon numarası örnek değer konusu kullanıcı teyidi bekliyor.
+
+### Sıradaki işlem sırası
+1. Bu metadata düzeltmesinin yayınını doğrula.
+2. Stage 3.2.3 katalog/flipbook testlerini sürdür.
+3. Stage 3.3 Resource Center testlerini tamamla.
+4. Cloudflare Worker + D1 + e-posta bildirimini ayrı bir dağıtım ve API testiyle doğrula.
+5. Sonuçları bu ortak proje kaydına ekle.
