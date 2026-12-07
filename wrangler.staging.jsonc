@@ -3,6 +3,7 @@
   "name": "werkar-management-staging",
   "main": "worker/index.js",
   "compatibility_date": "2026-10-18",
+  "compatibility_flags": ["fetch_redirect_error"],
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
