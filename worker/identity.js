@@ -14,9 +14,19 @@ export async function resolveIdentity(request,env,fetcher=(input,init)=>fetch(in
  const [h,p,s]=parts,header=parse(h),claims=parse(p),now=Math.floor(Date.now()/1000);
  if(header.alg!=="RS256"||typeof header.kid!=="string"||claims.iss!==issuer||!Array.isArray(claims.aud)||!claims.aud.includes(audience)||!Number.isFinite(claims.exp)||claims.exp<=now||!Number.isFinite(claims.iat)||claims.iat>now+60||(claims.nbf!==undefined&&(!Number.isFinite(claims.nbf)||claims.nbf>now))||typeof claims.sub!=="string"||!claims.sub)return null;
  stage="signing_keys";
- const response=await fetcher(issuer+"/cdn-cgi/access/certs",{redirect:"error"});
- if(!response.ok)return null;
- const jwk=(await response.json()).keys?.find(k=>k.kid===header.kid&&k.kty==="RSA");
+ let keys;
+ try {
+  const response=await fetcher(issuer+"/cdn-cgi/access/certs",{redirect:"error"});
+  if(!response.ok)return null;
+  keys=(await response.json()).keys;
+ } catch (error) {
+  const backup=JSON.parse(env.ACCESS_SIGNING_KEYS_BACKUP || "null");
+  const secondsRemaining=backup?.expires_at-now;
+  if(backup?.issuer!==issuer || !Number.isFinite(secondsRemaining) ||
+     secondsRemaining<=0 || secondsRemaining>600 || !Array.isArray(backup.keys)) throw error;
+  keys=backup.keys;
+ }
+ const jwk=keys?.find(k=>k.kid===header.kid&&k.kty==="RSA");
  if(!jwk)return null;
  stage="signature";
  const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
