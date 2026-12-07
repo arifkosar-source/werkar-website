@@ -66,8 +66,10 @@ async function complete(flow, claims = {}) {
   const fetcher = async (url, options) => {
     if (url === 'https://www.googleapis.com/oauth2/v3/certs') return Response.json({ keys: [jwk] });
     assert.equal(url, 'https://oauth2.googleapis.com/token');
-    assert.equal(options.body.get('redirect_uri'), env.GOOGLE_REDIRECT_URI);
-    const challenge = await crypto.subtle.digest('SHA-256', Buffer.from(options.body.get('code_verifier')));
+    assert.equal(options.headers['content-type'], 'application/x-www-form-urlencoded');
+    const form = new URLSearchParams(options.body);
+    assert.equal(form.get('redirect_uri'), env.GOOGLE_REDIRECT_URI);
+    const challenge = await crypto.subtle.digest('SHA-256', Buffer.from(form.get('code_verifier')));
     assert.equal(params.get('code_challenge'), Buffer.from(challenge).toString('base64url'));
     const now = Math.floor(Date.now() / 1000);
     const payload = encode({ iss: 'https://accounts.google.com', aud: clientId, sub: 'owner-test',
