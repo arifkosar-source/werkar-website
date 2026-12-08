@@ -209,17 +209,27 @@ new MutationObserver(async () => {
   if (firstFailure) message(firstFailure.reason.message);
 }).observe($("panel"), { attributes: true, attributeFilter: ["hidden"] });
 
+let comparisonRevision = 0;
+function clearComparison() {
+  comparisonRevision++;
+  $("compare-rows").replaceChildren();
+  $("compare-warning").textContent = "";
+}
+$("compare-form").addEventListener("change", clearComparison);
 $("compare-form").addEventListener("submit",async e=>{
- e.preventDefault();const current=session,btn=e.submitter,ids=Object.fromEntries(new FormData(e.target)),rows=$("compare-rows"),warning=$("compare-warning");rows.replaceChildren();warning.textContent="";
+ e.preventDefault();
+ clearComparison();
+ const current=session, revision=comparisonRevision, btn=e.submitter;
+ const ids=Object.fromEntries(new FormData(e.target)), rows=$("compare-rows"), warning=$("compare-warning");
  const a=records.quotations?.find(x=>x.id===ids.first),b=records.quotations?.find(x=>x.id===ids.second);
  if(!a||!b||a.id===b.id||a.project_id!==b.project_id){warning.textContent="Select two different quotations for the same project.";return}
  btn.disabled=true;
- try{const [x,y]=await Promise.all([a,b].map(q=>api("GET",undefined,"quotation_totals?id="+encodeURIComponent(q.id))));if(current!==session||!token)return;
+ try{const [x,y]=await Promise.all([a,b].map(q=>api("GET",undefined,"quotation_totals?id="+encodeURIComponent(q.id))));if(current!==session||revision!==comparisonRevision||!token)return;
  for(const c of new Set([...Object.keys(x.amounts),...Object.keys(y.amounts)])){const tr=document.createElement("tr");for(const v of [c,x.amounts[c]??"—",y.amounts[c]??"—"]){const td=document.createElement("td");td.textContent=v;tr.append(td)}rows.append(tr)}
  warning.textContent="Recorded subtotals only; missing costs, quantities, delivery terms and exchange rates must be checked before selection. "+a.incoterm+" / "+b.incoterm;
- }catch(err){if(current===session)warning.textContent=err.message}finally{btn.disabled=false}
+ }catch(err){if(current===session&&revision===comparisonRevision)warning.textContent=err.message}finally{btn.disabled=false}
 });
-$("logout").addEventListener("click",()=>{$("compare-rows").replaceChildren();$("compare-warning").textContent="";$("compare-form").reset()});
+$("logout").addEventListener("click",()=>{clearComparison();$("compare-form").reset()});
 
 $("shipment-summary-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter,out=$("shipment-summary-output");out.textContent="";btn.disabled=true;try{const id=new FormData(e.target).get("shipment_id"),s=await api("GET",undefined,"shipment_summary?id="+encodeURIComponent(id));if(current!==session||!token)return;out.textContent=s.package_count+" packages · "+Number(s.volume_m3).toFixed(3)+" m³ · "+Number(s.weight_kg).toFixed(2)+" kg"}catch(err){if(current===session)out.textContent=err.message}finally{btn.disabled=false}});
 $("logout").addEventListener("click",()=>{$("shipment-summary-form").reset();$("shipment-summary-output").textContent=""});
