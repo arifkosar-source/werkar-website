@@ -23,3 +23,6 @@ js/inquiries-admin.js
 /.env*
 /.dev.vars*
 /.wrangler/
+
+/.werkar-demo/
+/scripts/seed-management-demo.mjs
