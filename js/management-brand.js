@@ -34,6 +34,7 @@
     for (const label of document.querySelectorAll("[data-brand-name]")) label.textContent = brand.brand_name;
     for (const logo of document.querySelectorAll("[data-brand-logo]")) {
       logo.src = brand.images[logo.dataset.brandLogo];
+      if (logo.hasAttribute("data-brand-logo-label")) logo.alt = brand.brand_name;
       logo.hidden = false;
     }
     document.title = brand.brand_name + " | " + document.querySelector('[data-t="title"]').textContent;
