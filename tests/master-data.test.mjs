@@ -11,3 +11,37 @@ test("compliance rejects malformed market",async()=>assert.equal((await masterDa
 test("relationships require authorization",async()=>assert.equal((await relationshipsApi(req("project_products",{}),env,null)).status,401));
 test("project quantity must be positive",async()=>assert.equal((await relationshipsApi(req("project_products",{project_id:"1",product_id:"2",quantity:0,unit:"pcs"}),env,"admin")).status,400));
 test("supplier reference must be text",async()=>assert.equal((await relationshipsApi(req("supplier_products",{supplier_id:"1",product_id:"2",supplier_reference:42}),env,"admin")).status,400));
+
+test('product and selected certificate requirements are created in one unverified batch',async()=>{
+ const prepare=sql=>({bind:(...args)=>({sql,args})});
+ let statements;
+ const DB={prepare,batch:async rows=>{statements=rows}};
+ const request=new Request('https://example.com/api/admin/products',{method:'POST',body:JSON.stringify({
+  sku:'TEST-W',name:'Test window',category:'PVC Fenestration Systems',certificate_market:'CA',
+  certificate_requirements:JSON.stringify([{name:'NAFS'},{name:'Customer test',description:'Synthetic scope'}])
+ })});
+ const result=await masterDataApi(request,{DB},'synthetic');
+ assert.equal(result.status,201);
+ const {id}=await result.json();
+ assert.equal(statements.length,3);
+ assert.match(statements[0].sql,/INSERT INTO products/);
+ assert.deepEqual(statements[1].args.slice(1),[id,'CA','NAFS',null]);
+ assert.deepEqual(statements[2].args.slice(1),[id,'CA','Customer test — Synthetic scope',null]);
+ assert.doesNotMatch(statements[1].sql,/status|verified/i);
+});
+
+test('compliance multi-select rejects malformed selections and retains a separate requirement',async()=>{
+ let statements;
+ const DB={prepare:sql=>({bind:(...args)=>({sql,args,first:async()=>({id:'test-product'})})}),batch:async rows=>{statements=rows}};
+ const request=(value)=>new Request('https://example.com/api/admin/product_compliance',{method:'POST',body:JSON.stringify({
+  product_id:'test-product',market_country:'EU',requirement:'Customer specification',
+  certificate_requirements:value
+ })});
+ assert.equal((await masterDataApi(request('[null]'),{DB},'synthetic')).status,400);
+ const result=await masterDataApi(request('[{"name":"CE — EN 14351-1"}]'),{DB},'synthetic');
+ assert.equal(result.status,201);
+ assert.deepEqual(statements.map(x=>x.args.slice(1)),[
+  ['test-product','EU','CE — EN 14351-1',null],
+  ['test-product','EU','Customer specification',null]
+ ]);
+});

@@ -13,3 +13,10 @@
 .management-nav button[aria-current="page"] { background: #142b3b; color: #fff; }
 .fx-reference { align-self: end; }
 .fx-reference p { margin: .35rem 0 0; overflow-wrap: anywhere; }
+.certificate-panel { grid-column: 1 / -1; min-width: 0; border: 1px solid #a8b5c4; border-radius: .4rem; padding: .75rem; }
+.certificate-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .35rem .7rem; }
+.certificate-choice { display: flex; align-items: start; gap: .45rem; position: relative; }
+.certificate-choice label { display: inline-flex; align-items: center; gap: .35rem; }
+.certificate-choice summary { cursor: pointer; color: #254966; list-style: none; }
+.certificate-choice details p { margin: .25rem 0; white-space: pre-line; background: #eef4f9; padding: .5rem; border-radius: .3rem; }
+.certificate-panel textarea { width: 100%; font: inherit; padding: .5rem; box-sizing: border-box; }

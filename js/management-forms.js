@@ -292,6 +292,10 @@
   const category = field("products-form", "category");
   const categories = divisions.map(([code, english, ...names]) =>
     option(code + " - " + english, code + " - " + tr(english, ...names)));
+  categories.push(
+    option("PVC Fenestration Systems",tr("PVC Fenestration Systems","PVC Doğrama Sistemleri","Systèmes de menuiserie PVC","PVC-Fenstersysteme")),
+    option("Aluminium Façade & Fenestration",tr("Aluminium Façade & Fenestration","Alüminyum Cephe ve Doğrama","Façades et menuiserie aluminium","Aluminiumfassaden und Fenster"))
+  );
   const categoryPicker = combo(category, categories,
     tr("Add new group", "Yeni grup ekle", "Ajouter un groupe", "Neue Gruppe hinzufügen"));
   document.addEventListener("werkar:products", event => {
@@ -323,6 +327,184 @@
   market.addEventListener("change", updateStandards);
   market.form.addEventListener("reset", () => queueMicrotask(updateStandards));
   updateStandards();
+
+  const productForm = byId("products-form");
+  const productMarket = document.createElement("input");
+  productMarket.name = "certificate_market";
+  productMarket.defaultValue = "CA";
+  const productMarketLabel = document.createElement("label");
+  productMarketLabel.textContent = tr("Certification market", "Sertifika pazarı", "Marché de certification", "Zertifizierungsmarkt");
+  productMarketLabel.append(productMarket);
+  productForm.insertBefore(productMarketLabel, productForm.querySelector("button"));
+  combo(productMarket, [...countryOptions, option("EU", "EU - " + regions.of("EU"))]);
+
+  const catalogs = [];
+  let certificates = [];
+  let catalogUnavailable = false;
+  let productGroups = new Map();
+  let nextCertificate = 0;
+  const langIndex = { tr: 1, fr: 2, de: 3 }[locale] || 0;
+  const normalizeMarket = code => europeanUnion.has(code) ? "EU" : code;
+  function groupFor(value) {
+    const name = fold(value || "");
+    if (name.includes("pvc") || name.includes("upvc")) return "pvc";
+    if (/alumini?um|aluminyum/.test(name)) return "aluminium";
+    if (/^08\b|\b(?:openings|doors?|windows?|pencere|kapi|fenetres?|portes?|fenster|turen?)\b/.test(name)) return "openings";
+    return "";
+  }
+  function certificationPanel(form, getGroup, getMarket, dependencies) {
+    const panel = document.createElement("fieldset");
+    panel.className = "certificate-panel";
+    const legend = document.createElement("legend");
+    legend.textContent = tr("Certification requirements", "Sertifika gereklilikleri", "Exigences de certification", "Zertifizierungsanforderungen");
+    const guidance = document.createElement("p");
+    guidance.textContent = tr("Selections are requirements to verify.", "Seçimler doğrulanacak gerekliliklerdir.",
+      "Les choix sont des exigences à vérifier.", "Die Auswahl enthält zu prüfende Anforderungen.");
+    const list = document.createElement("div");
+    list.className = "certificate-options";
+    const empty = document.createElement("p");
+    const notesLabel = document.createElement("label");
+    notesLabel.textContent = tr("Selected certificates / technical notes", "Seçilen sertifikalar / teknik notlar",
+      "Certificats sélectionnés / notes techniques", "Ausgewählte Zertifikate / technische Hinweise");
+    const notes = document.createElement("textarea");
+    notes.readOnly = true;
+    notes.rows = 4;
+    notesLabel.append(notes);
+    const payload = document.createElement("input");
+    payload.type = "hidden";
+    payload.name = "certificate_requirements";
+    const custom = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = tr("Add custom certificate", "Özel sertifika ekle", "Ajouter un certificat personnalisé", "Eigenes Zertifikat hinzufügen");
+    const customName = document.createElement("input");
+    customName.maxLength = 120;
+    const customNotes = document.createElement("textarea");
+    customNotes.maxLength = 350;
+    customNotes.rows = 2;
+    const add = document.createElement("button");
+    add.type = "button";
+    add.textContent = tr("Add to selection", "Seçime ekle", "Ajouter à la sélection", "Auswahl hinzufügen");
+    function labeled(text, control) {
+      const label = document.createElement("label");
+      label.textContent = text;
+      label.append(control);
+      return label;
+    }
+    custom.append(summary, labeled(tr("Certificate name", "Belge adı", "Nom du certificat", "Zertifikatsname"), customName),
+      labeled(tr("Description", "Açıklama", "Description", "Beschreibung"), customNotes), add);
+    panel.append(legend, guidance, list, empty, custom, notesLabel, payload);
+    form.insertBefore(panel, form.querySelector("button"));
+    let selected = new Set();
+    let entries = [];
+    let extras = [];
+    function writeSelection() {
+      const chosen = entries.filter(item => selected.has(item.id));
+      notes.value = chosen.map(item => item.name + " — " + item.notes).join("\n\n");
+      payload.value = chosen.length ? JSON.stringify(chosen.map(item => ({
+        name: item.name, ...(item.custom ? {description:item.notes} : {})
+      }))) : "";
+    }
+    function render() {
+      const code = normalizeMarket(getMarket());
+      const group = getGroup();
+      entries = [
+        ...certificates.filter(item => code && item.groups.includes(group) &&
+          (item.markets.includes(code) || item.markets.includes("*"))).map(item => ({
+          id: item.id, name: item.name, fullName: item.fullName, scope: item.scope[langIndex],
+          summary: item.summary[langIndex], notes: item.notes[langIndex]
+        })),
+        ...extras
+      ];
+      list.replaceChildren(...entries.map(item => {
+        const row = document.createElement("div");
+        row.className = "certificate-choice";
+        const label = document.createElement("label");
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = selected.has(item.id);
+        check.addEventListener("change", () => {
+          if (check.checked) selected.add(item.id);
+          else selected.delete(item.id);
+          writeSelection();
+        });
+        const description = [item.fullName, item.scope, item.summary].filter(Boolean).join("\n");
+        label.title = description;
+        label.append(check, item.name);
+        const info = document.createElement("details");
+        const toggle = document.createElement("summary");
+        toggle.textContent = "ⓘ";
+        toggle.setAttribute("aria-label", item.name + " — " + tr("Information", "Bilgi", "Informations", "Information"));
+        const popup = document.createElement("p");
+        popup.textContent = description;
+        info.append(toggle, popup);
+        row.append(label, info);
+        return row;
+      }));
+      empty.hidden = entries.length > 0;
+      empty.textContent = catalogUnavailable
+        ? tr("Catalog unavailable. You can add a custom requirement.", "Katalog yüklenemedi. Özel gereklilik ekleyebilirsiniz.",
+          "Catalogue indisponible. Ajoutez une exigence personnalisée.", "Katalog nicht verfügbar. Eigene Anforderung möglich.")
+        : tr("Select a relevant product group and market to see suggestions.", "Öneriler için ilgili ürün grubunu ve pazarı seçin.",
+          "Choisissez un groupe et un marché pour voir les suggestions.", "Produktgruppe und Markt für Vorschläge auswählen.");
+      writeSelection();
+    }
+    function reset() {
+      selected = new Set();
+      extras = [];
+      custom.open = false;
+      customName.value = "";
+      customNotes.value = "";
+      customName.setCustomValidity("");
+      customNotes.setCustomValidity("");
+      render();
+    }
+    add.addEventListener("click", () => {
+      const name = customName.value.trim(), description = customNotes.value.trim();
+      if (!name || !description) {
+        const missing = name ? customNotes : customName;
+        missing.setCustomValidity(tr("Complete this field.", "Bu alanı doldurun.", "Complétez ce champ.", "Dieses Feld ausfüllen."));
+        missing.reportValidity();
+        missing.setCustomValidity("");
+        return;
+      }
+      if (entries.some(item => fold(item.name) === fold(name)) || extras.length >= 10) {
+        customName.setCustomValidity(tr("Use a unique name. Up to 10 custom certificates.", "Benzersiz ad kullanın. En fazla 10 özel sertifika eklenebilir.",
+          "Utilisez un nom unique. 10 certificats personnalisés maximum.", "Eindeutigen Namen verwenden. Maximal 10 eigene Zertifikate."));
+        customName.reportValidity();
+        customName.setCustomValidity("");
+        return;
+      }
+      const id = "custom-" + ++nextCertificate;
+      extras.push({id, name, fullName:name, summary:description, notes:description, custom:true});
+      selected.add(id);
+      customName.value = "";
+      customNotes.value = "";
+      custom.open = false;
+      render();
+    });
+    for (const input of dependencies) input.addEventListener("change", reset);
+    form.addEventListener("reset", () => queueMicrotask(reset));
+    catalogs.push(render);
+    render();
+  }
+  certificationPanel(productForm, () => groupFor(category.value), () => productMarket.value, [category, productMarket]);
+  const complianceProduct = field("product_compliance-form", "product_id");
+  certificationPanel(market.form, () => groupFor(productGroups.get(complianceProduct.value)), () => market.value, [complianceProduct, market]);
+  document.addEventListener("werkar:products", event => {
+    productGroups = new Map(event.detail.map(product => [product.id, product.category]));
+    catalogs.forEach(render => render());
+  });
+  fetch("/js/management-form-certifications.json").then(response => {
+    if (!response.ok) throw new Error("Certification catalog unavailable");
+    return response.json();
+  }).then(data => {
+    if (data.schemaVersion !== 1 || !Array.isArray(data.certificates)) throw new Error("Invalid certification catalog");
+    certificates = data.certificates;
+    catalogs.forEach(render => render());
+  }).catch(() => {
+    catalogUnavailable = true;
+    catalogs.forEach(render => render());
+  });
 
   for (const [form, name, hint] of [
     ["suppliers-form", "name", "organization"], ["suppliers-form", "website", "url"],

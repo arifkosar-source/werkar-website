@@ -52,7 +52,7 @@ try {
   copyFileSync(join(root, 'management.html'), join(assets, 'management.html'));
   const panelAssets = [
     'management.js', 'management-forms.js', 'management-forms.css',
-    'management-form-data.js', 'management-form-phone.js', 'management-form-data.LICENSE.txt',
+    'management-form-data.js', 'management-form-certifications.json', 'management-form-phone.js', 'management-form-data.LICENSE.txt',
     'language-picker.js', 'language-picker.css',
   ];
   for (const file of panelAssets) {
