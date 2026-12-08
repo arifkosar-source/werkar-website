@@ -4,6 +4,8 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-10-18",
   "compatibility_flags": ["fetch_redirect_error"],
+  "vars": { "JOB_QUEUE_ENABLED": "true" },
+  "triggers": { "crons": ["* * * * *"] },
   "workers_dev": true,
   "preview_urls": false,
   "assets": {

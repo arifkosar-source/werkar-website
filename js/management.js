@@ -164,6 +164,21 @@ Object.assign(uiTranslations,{
 Object.assign(uiTranslations,{
  "Invalid certificate selection":["Geçersiz sertifika seçimi.","Ungültige Zertifikatsauswahl.","Sélection de certificats invalide."]
 });
+Object.assign(uiTranslations,{
+ "Job queue":["İş kuyruğu","Auftragswarteschlange","File des tâches"],
+ "Job number":["İş numarası","Auftragsnummer","Numéro de tâche"],
+ "Module":["Modül","Modul","Module"],
+ "Details":["Ayrıntılar","Details","Détails"],
+ "Refresh jobs":["İşleri yenile","Aufträge aktualisieren","Actualiser les tâches"],
+ "Run next request after job number":["Sonraki talebi şu işten sonra çalıştır","Nächste Anfrage nach Auftragsnummer ausführen","Exécuter la demande après cette tâche"],
+ "Job queued":["İş sıraya alındı","Auftrag eingereiht","Tâche mise en file"],
+ "Queued":["Sırada bekliyor","In Warteschlange","En attente"],
+ "In progress":["İşleniyor","In Bearbeitung","En cours"],
+ "Completed":["Tamamlandı","Abgeschlossen","Terminée"],
+ "Retrying":["Tekrar denenecek","Erneuter Versuch","Nouvelle tentative"],
+ "Failed":["Başarısız","Fehlgeschlagen","Échec"],
+ "User definitions":["Kullanıcı tanımları","Benutzerverwaltung","Gestion des utilisateurs"]
+});
 const translate=s=>uiTranslations[s]?.[["tr","de","fr"].indexOf(lang)]||s;
 for(const el of document.querySelectorAll("h2,label,button,th,h3,legend,p,option")){for(const n of el.childNodes){if(n.nodeType===3&&n.textContent.trim()){if(el.tagName==="OPTION"&&!el.hasAttribute("value"))el.value=el.textContent; n.textContent=translate(n.textContent.trim())}}}
 document.title = "WERKAR | " + document.querySelector('[data-t="title"]').textContent;
@@ -175,12 +190,105 @@ const $=id=>document.getElementById(id);let token="",capabilities=null;
 const message=t=>$("message").textContent=translate(t);
 async function api(method="GET",body,resource="projects"){const r=await fetch("/api/admin/"+resource,{method,headers:{"content-type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});if(!r.headers.get("content-type")?.includes("application/json"))throw Error(translate("Project service is not configured."));const data=await r.json();if(!r.ok)throw Error(translate(data.error||"Request failed"));return data}
 async function load(){const data=await api();populate("projects",data.projects);const rows=$("rows");rows.replaceChildren();for(const p of data.projects){const tr=document.createElement("tr");for(const k of ["code","name","city","base_currency","status"]){const td=document.createElement("td");td.textContent=p[k]??"";tr.append(td)}rows.append(tr)}}
-$("auth").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{capabilities=await api("GET",undefined,"session");token="active";applyCapabilities();$("identity-info").textContent=capabilities.name+" · "+capabilities.roles.join(", ");if(capabilities.read.includes("projects"))await load();$("login").hidden=true;$("panel").hidden=false;message("")}catch(err){token="";message(err.message)}finally{btn.disabled=false}});
-$("project").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{await api("POST",Object.fromEntries(new FormData(e.target)));e.target.reset();message("Project saved.");try{await load()}catch{message("Project saved; list refresh failed.")}}catch(err){message(err.message)}finally{btn.disabled=false}});
+$("auth").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{capabilities=await api("GET",undefined,"session");token="active";applyCapabilities();$("identity-info").textContent=capabilities.name+" · "+capabilities.roles.join(", ");if(capabilities.read.includes("projects"))await load();$("login").hidden=true;$("panel").hidden=false;message("");startJobs()}catch(err){token="";message(err.message)}finally{btn.disabled=false}});
+$("project").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(capabilities?.job_queue){const job=await queueJob("projects",payload);if(token){e.target.reset();queuedMessage(job.sequence)}return}await api("POST",payload);e.target.reset();message("Project saved.");try{await load()}catch{message("Project saved; list refresh failed.")}}catch(err){message(err.message)}finally{btn.disabled=false}});
 $("logout").addEventListener("click",async()=>{const provider=capabilities?.auth_provider;token="";capabilities=null;$("identity-info").textContent="";$("rows").replaceChildren();$("project").reset();$("panel").hidden=true;$("login").hidden=false;message("");if(provider!=="google"){location.assign("/cdn-cgi/access/logout");return}
  try{const response=await fetch("/auth/google/logout",{method:"POST",credentials:"same-origin"});if(!response.ok)throw Error("Sign-out failed.");location.assign("/auth/google/start")}catch(error){message(error.message)}});
 
 let session=0;
+const queuedMasterForms = new Set(["suppliers","products","product_compliance","fx_rates"]);
+let jobTimer;
+let jobPolling = false;
+const activeJobs = new Map();
+const knownJobs = new Set();
+const jobLabels = {queued:"Queued",running:"In progress",completed:"Completed",retrying:"Retrying",failed:"Failed"};
+const jobModules = {projects:"New project",suppliers:"Suppliers",products:"Products",compliance:"Compliance",
+ exchange:"Exchange rates",orders:"Create purchase order",users:"User definitions"};
+async function queueJob(resource, payload) {
+ const dependency = $("job-dependency");
+ const after = dependency.value ? Number(dependency.value) : null;
+ if (after !== null && (!Number.isSafeInteger(after) || after < 1)) throw Error(translate("Invalid job number"));
+ const result = await api("POST",{resource,payload,key:crypto.randomUUID(),after},"jobs");
+ if (after !== null && Number(dependency.value) === after) dependency.value="";
+ activeJobs.set(result.sequence,resource);
+ void refreshJobs();
+ return result;
+}
+function queuedMessage(sequence) {
+ message(translate("Job queued")+" #"+sequence);
+}
+function jobDetails(job) {
+ if(job.message)return translate(job.message);
+ if(job.resource==="fx_lookup"&&job.result)return job.result.source_currency+" / "+job.result.target_currency+
+  " · "+job.result.rate_decimal+" · "+job.result.rate_date;
+ if(job.resource==="purchase_order_preview"&&job.result)return translate(job.result.quotationAccepted
+  ?"Order details checked.":"An accepted quotation is required.")+" "+
+  translate("Purchase order creation is disabled pending final approval controls.");
+ return job.depends_on ? "#"+job.depends_on : "";
+}
+async function refreshJobs() {
+ if (!token || !capabilities?.job_queue || jobPolling || document.hidden) return;
+ const current = session;
+ jobPolling = true;
+ try {
+   const {items} = await api("GET",undefined,"jobs");
+   if(current!==session||!token)return;
+   const rows = $("jobs-rows");
+   rows.replaceChildren(...items.map(job=>{
+     const tr=document.createElement("tr");
+     for(const value of ["#"+job.sequence,translate(jobModules[job.module]||job.module),translate(jobLabels[job.status]||job.status),
+       new Date(job.finished_at||job.updated_at).toLocaleString(lang),jobDetails(job)]){
+       const td=document.createElement("td");td.textContent=value;tr.append(td);
+     }
+     return tr;
+   }));
+   $("jobs-status").textContent="";
+   for(const job of items){
+     if(job.status==="failed"){activeJobs.delete(job.sequence);continue;}
+     if(job.status!=="completed"||knownJobs.has(job.sequence))continue;
+     knownJobs.add(job.sequence);
+     if(!activeJobs.delete(job.sequence))continue;
+     try{
+       if(job.resource==="projects"&&capabilities.read.includes("projects"))await load();
+       if(queuedMasterForms.has(job.resource))await loadMaster(job.resource);
+       if(job.resource==="products")await loadMaster("product_compliance");
+       if(job.resource==="users")await loadUsers();
+     }catch{if(current===session&&token)$("jobs-status").textContent=translate("Record saved; list refresh failed.");}
+     if(current!==session||!token)return;
+   }
+ } catch(error) {
+   if(current===session&&token)$("jobs-status").textContent=error.message;
+ } finally { jobPolling = false; }
+}
+function startJobs(){
+ clearInterval(jobTimer);
+ $("jobs-center").hidden=!capabilities?.job_queue;
+ if(!capabilities?.job_queue)return;
+ void refreshJobs();
+ jobTimer=setInterval(refreshJobs,10000);
+}
+$("jobs-refresh").addEventListener("click",refreshJobs);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refreshJobs();});
+$("logout").addEventListener("click",()=>{
+ clearInterval(jobTimer);activeJobs.clear();knownJobs.clear();$("jobs-rows").replaceChildren();
+ $("jobs-status").textContent="";$("job-dependency").value="";$("jobs-center").hidden=true;
+});
+window.werkarJobs = {
+ enabled:()=>Boolean(token&&capabilities?.job_queue),
+ async rate(payload,signal){
+   const {sequence}=await queueJob("fx_lookup",payload);
+   for(let i=0;i<50;i++){
+     if(signal.aborted)throw signal.reason;
+     const {items}=await api("GET",undefined,"jobs?sequence="+sequence);
+     const job=items[0];
+     if(job?.status==="completed")return job.result;
+     if(job?.status==="failed"||job?.status==="retrying")throw Error(job.message||"Reference provider unavailable");
+     await new Promise(resolve=>setTimeout(resolve,1200));
+   }
+   throw Error("Reference provider unavailable");
+ }
+};
+
 const records={};
 function populate(resource,items){records[resource]=items;if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));document.querySelectorAll("select[data-source="+resource+"]").forEach(el=>{const old=el.value;el.replaceChildren(new Option("—",""));for(const p of items)el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));el.value=old})}
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
@@ -216,7 +324,7 @@ function applyCapabilities(){
  }
 }
 async function loadMaster(resource){if(!token||!capabilities?.read.includes(resource))return;const current=session;const data=await api("GET",undefined,resource);if(current!==session||!token)return;populate(resource,data.items);const rows=$(resource+"-rows");rows.replaceChildren();for(const p of data.items){const tr=document.createElement("tr");for(const k of masterFields[resource]){const td=document.createElement("td");const source={product_id:"products",project_id:"projects",supplier_id:"suppliers",quotation_id:"quotations",purchase_order_id:"purchase_orders",shipment_id:"shipments",cost_id:"cost_entries",fx_rate_id:"fx_rates"}[k];td.textContent=source?(records[source]?.find(x=>x.id===p[k])?.name||records[source]?.find(x=>x.id===p[k])?.reference||records[source]?.find(x=>x.id===p[k])?.order_number||records[source]?.find(x=>x.id===p[k])?.rate_date||p[k]):(k==="volume_m3"?(p.length_cm*p.width_cm*p.height_cm/1000000).toFixed(3):(p[k]??""));tr.append(td)}rows.append(tr)}}
-for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resource+"-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(resource==="project_products")payload.quantity=Number(payload.quantity);if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);await api("POST",payload,resource);if(current!==session)return;e.target.reset();message("Record saved.");try{await loadMaster(resource);if(resource==="products"&&payload.certificate_requirements)await loadMaster("product_compliance");if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
+for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resource+"-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(resource==="project_products")payload.quantity=Number(payload.quantity);if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);if(capabilities?.job_queue&&queuedMasterForms.has(resource)){const job=await queueJob(resource,payload);if(current===session&&token){e.target.reset();queuedMessage(job.sequence)}return}await api("POST",payload,resource);if(current!==session)return;e.target.reset();message("Record saved.");try{await loadMaster(resource);if(resource==="products"&&payload.certificate_requirements)await loadMaster("product_compliance");if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
 $("auth").addEventListener("submit",()=>{session++});
 $("logout").addEventListener("click",()=>{session++;for(const source of ["projects","products","suppliers","quotations","purchase_orders","shipments","fx_rates","cost_entries","cost_conversions"])populate(source,[]);for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
 const masterLoadGroups = [
@@ -340,7 +448,13 @@ orderForm.addEventListener("submit",async event=>{
  const isCurrent=()=>current===session&&revision===orderRevision&&token;
  button.disabled=true;
  try {
-   const result=await api("POST",Object.fromEntries(new FormData(orderForm)),"purchase_order_preview");
+   const payload=Object.fromEntries(new FormData(orderForm));
+   if(capabilities?.job_queue){
+     const job=await queueJob("purchase_order_preview",payload);
+     if(isCurrent())orderStatus.textContent=translate("Job queued")+" #"+job.sequence;
+     return;
+   }
+   const result=await api("POST",payload,"purchase_order_preview");
    if (isCurrent()) orderStatus.textContent=translate(result.quotationAccepted
      ?"Order details checked.":"An accepted quotation is required.")+" "+
      translate("Purchase order creation is disabled pending final approval controls.");
@@ -364,7 +478,7 @@ async function loadUsers(){
  const td=document.createElement("td"),btn=document.createElement("button");btn.type="button";btn.textContent=translate(u.status==="active"?"Disable":"Activate");btn.disabled=(u.roles||"").split(",").includes("administrator");btn.addEventListener("click",async()=>{btn.disabled=true;try{await api("POST",{action:"set_status",id:u.id,status:u.status==="active"?"disabled":"active"},"users");if(current===session&&token)await loadUsers()}catch(e){if(current===session&&token)$("users-status").textContent=e.message}finally{btn.disabled=false}});td.append(btn);if(u.status==="disabled"&&!btn.disabled){const select=document.createElement("select");select.multiple=true;select.setAttribute("aria-label","Account roles");for(const role of ["project_manager","procurement","logistics","finance","auditor"]){const opt=document.createElement("option");opt.value=role;opt.textContent=translate(role);opt.selected=(u.roles||"").split(",").includes(role);select.append(opt)}const save=document.createElement("button");save.type="button";save.textContent=translate("Save roles");save.addEventListener("click",async()=>{save.disabled=true;try{await api("POST",{action:"set_roles",id:u.id,roles:Array.from(select.selectedOptions,o=>o.value)},"users");if(current===session&&token)await loadUsers()}catch(e){if(current===session&&token)$("users-status").textContent=e.message}finally{save.disabled=false}});td.append(select,save)}tr.append(td);rows.append(tr)}
 }
 $("users-refresh").addEventListener("click",async()=>{try{await loadUsers()}catch(e){if(token)$("users-status").textContent=e.message}});
-$("users-create").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter,f=new FormData(e.target);btn.disabled=true;try{await api("POST",{identity_subject:f.get("identity_subject"),display_name:f.get("display_name"),roles:f.getAll("roles")},"users");if(current!==session||!token)return;e.target.reset();$("users-status").textContent=translate("Account created (disabled).");await loadUsers()}catch(err){if(current===session&&token)$("users-status").textContent=err.message}finally{btn.disabled=false}});
+$("users-create").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter,f=new FormData(e.target);btn.disabled=true;try{const payload={identity_subject:f.get("identity_subject"),display_name:f.get("display_name"),roles:f.getAll("roles")};if(capabilities?.job_queue){const job=await queueJob("users",payload);if(current===session&&token){e.target.reset();$("users-status").textContent=translate("Job queued")+" #"+job.sequence}return}await api("POST",payload,"users");if(current!==session||!token)return;e.target.reset();$("users-status").textContent=translate("Account created (disabled).");await loadUsers()}catch(err){if(current===session&&token)$("users-status").textContent=err.message}finally{btn.disabled=false}});
 $("logout").addEventListener("click",()=>{$("users-center").hidden=true;$("users-rows").replaceChildren();$("users-create").reset();$("users-status").textContent=""});
 
 function clearApproval(){ $("approval-check-issues").replaceChildren();$("approval-check-status").textContent=""; }
