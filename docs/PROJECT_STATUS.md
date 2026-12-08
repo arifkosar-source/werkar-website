@@ -37,3 +37,18 @@ Bu belge kaynak incelemesi kaydıdır; canlı tarayıcı testlerinin tamamlandı
 - Embedded catalogue image strings unchanged in pre-commit comparison.
 - Live browser interaction and deployment verification pending; do not mark Stage 3.2.3 complete.
 - Next: verify Panorama in four languages, then inspect and adapt remaining readers.
+
+## Katalog dil envanteri — 2026-12-08
+
+| Okuyucu | EN, FR, DE ve TR arayüzü | Dil parametresi verilmezse | Gömülü görsel başvurusu |
+|---|---|---|---:|
+| Enderpen 2027 | Kaynakta var | İngilizce | 68 |
+| Kleidco Icon 75 D | Kaynakta var | Kayıtlı dil veya İngilizce | 4 |
+| Kleidco 2026 | Kaynakta var | İngilizce | 73 |
+| Kleidco Panorama | Kaynakta var | Kayıtlı dil veya İngilizce | 4 |
+| Archiline V3.0 | Kaynakta var | Kayıtlı dil veya İngilizce | 70 |
+| Archiline V2.3 (eski sürüm) | Dört dilli seçim kaynağı bulunamadı | Türkçe sayfa | 70 |
+
+- Beş güncel katalog bağlantısının hedef dosyası mevcut. Dil değişince bağlantıların çalışma anında nasıl güncellendiği bu kaynak incelemesinde test edilmedi.
+- Gömülü görseller için dile özel belge sürümü saptanmadı. Görsel başvurusu sayısı teknik envanterdir. PDF ve üretici içeriği çevirisi mevcut karar uyarınca beklemede.
+- Sonraki kontrol, katalog listesinden beş güncel okuyucuya dil aktarımı ve Kaynak Merkezi kapsamıdır.
