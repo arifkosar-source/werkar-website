@@ -314,11 +314,13 @@ const operationalLinks=[...document.querySelectorAll("[data-operational-link]")]
 const operationalSections=[...document.querySelectorAll("[data-operational-page]")];
 const routeSections={
  "new-project":"project","suppliers":"suppliers-form","products":"products-form",
- "compliance":"product_compliance-form","exchange-rates":"fx_rates-form"
+ "compliance":"product_compliance-form","exchange-rates":"fx_rates-form","costs":"export-expense-form"
 };
 for(const link of operationalLinks){
  const form=$(routeSections[link.dataset.operationalLink]);
- link.textContent=form.closest("section").querySelector("h2").textContent;
+ link.textContent=link.dataset.operationalLink==="costs"
+   ? {tr:"Maliyetler ve Masraflar",fr:"Coûts et dépenses",de:"Kosten und Ausgaben",en:"Costs and expenses"}[lang]
+   : form.closest("section").querySelector("h2").textContent;
 }
 function showPanelPage(page,operation="",writeUrl=true) {
  if (!panelPages.some(button => button.dataset.panelPage === page && !button.hidden)) return;
@@ -377,7 +379,7 @@ window.werkarCockpit = {
  },
  open(formId,projectId,productId,quotationId) {
    if(!this.canOpen(formId))return;
-   showPanelPage(formId==="order-preview-form"?"orders-center":"entry-center",Object.keys(routeSections).find(key=>routeSections[key]===formId)||"");
+   showPanelPage(formId==="order-preview-form"?"orders-center":"entry-center",$(formId).closest("section").dataset.operationalPage||"");
    const target=$(formId);
    const choose=(name,value)=>{
      const select=target.elements?.namedItem(name);
