@@ -363,8 +363,35 @@ $("review-submit").addEventListener("submit",async e=>{
 });
 $("logout").addEventListener("click",()=>{clearReviews();$("review-query").reset();$("review-submit").reset();$("review-center").hidden=true});
 
-function clearFinalApproval(){$("final-approval-status").textContent="";$("final-approval-issues").replaceChildren()}
+let finalApprovalRevision = 0;
+function clearFinalApproval() {
+ finalApprovalRevision++;
+ $("final-approval-status").textContent="";
+ $("final-approval-issues").replaceChildren();
+}
 $("final-approval-query").addEventListener("change",clearFinalApproval);
-$("final-approval-query").addEventListener("submit",async e=>{e.preventDefault();clearFinalApproval();const current=session,id=new FormData(e.target).get("quotation_id"),btn=e.submitter;btn.disabled=true;try{const data=await api("GET",undefined,"final_approval?quotation_id="+encodeURIComponent(id));if(current!==session||!token||id!==new FormData(e.target).get("quotation_id"))return;for(const issue of data.issues){const li=document.createElement("li");li.textContent=issue;$("final-approval-issues").append(li)}$("final-approval-status").textContent=translate(data.eligible?"Eligibility checks passed.":"Eligibility checks failed.")+" "+translate("Final approval unavailable.")}catch(err){if(current===session&&token)$("final-approval-status").textContent=err.message}finally{btn.disabled=false}});
+$("final-approval-query").addEventListener("submit",async e=>{
+ e.preventDefault();
+ clearFinalApproval();
+ const current=session, revision=finalApprovalRevision, id=new FormData(e.target).get("quotation_id");
+ const btn=e.submitter;
+ const isCurrent=()=>current===session && revision===finalApprovalRevision && token &&
+   id===new FormData(e.target).get("quotation_id");
+ btn.disabled=true;
+ try {
+   const data=await api("GET",undefined,"final_approval?quotation_id="+encodeURIComponent(id));
+   if (!isCurrent()) return;
+   for (const issue of data.issues) {
+     const li=document.createElement("li");
+     li.textContent=issue;
+     $("final-approval-issues").append(li);
+   }
+   $("final-approval-status").textContent=translate(data.eligible?"Eligibility checks passed.":"Eligibility checks failed.")+" "+translate("Final approval unavailable.");
+ } catch (err) {
+   if (isCurrent()) $("final-approval-status").textContent=err.message;
+ } finally {
+   btn.disabled=false;
+ }
+});
 $("logout").addEventListener("click",()=>{clearFinalApproval();$("final-approval-query").reset();$("final-approval-center").hidden=true});
 })();
