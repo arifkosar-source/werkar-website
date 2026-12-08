@@ -30,6 +30,12 @@ Updated: 2026-12-08
 - The owner confirmed the staging Google administrator sign-in and all four interface languages.
 - The verified application commit includes fixes for independent module loading and for stale responses in quotation comparisons, review evidence and final approval eligibility.
 
+## Stage 4 pilot evidence — 2026-12-08
+
+- Commit `1af0431`: the Maple Leaf Residence local fixture passed DAP/DDP totals, certificate evidence visibility, independent technical and financial review, stale review invalidation after a price edit, and a purchase preview that created zero orders.
+- Local Chromium with synthetic API responses: the supplier catalogue opened through its direct route at 1280 px (administrator), 390 px (procurement), and 360 px (auditor), without horizontal page overflow. Administrators and procurement could select the pilot project and calculate an estimate. The auditor could see the catalogue without the simulator. The branding tab appeared only for the administrator.
+- Authenticated staging browser interactions and catalogue writes against staging D1 still require verification. None of these local checks exercised a Google session or wrote to staging D1.
+
 ## Next verification gates
 1. Verify the quotation comparison, technical and financial review, and final eligibility flows in an authenticated staging browser using synthetic records only.
 2. Verify desktop/mobile usability and role separation for the supported workflows.
