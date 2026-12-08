@@ -21,7 +21,7 @@
   let opener;
 
   function visibleToRole(section) {
-    if (["users-center","orders-center","cockpit-center","brand-center"].includes(section.id)) {
+    if (["users-center","orders-center","cockpit-center","brand-center","supplier-catalogue-center"].includes(section.id)) {
       return !menu.querySelector('[data-panel-page="'+section.id+'"]')?.hidden;
     }
     return !section.hidden;

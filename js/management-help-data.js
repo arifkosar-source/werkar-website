@@ -1,6 +1,11 @@
 // Entries follow the stable form or section IDs in management.html.
 // Columns are purpose, ordered actions, and an operating rule, in English and Turkish.
 window.werkarHelpGuides = {
+  "supplier-catalogue-center":[
+    ["Compare supplier products and estimate a selling price for an open project.","Filter the catalogue; select products; choose project and delivery terms; check pricing and rates; transfer the draft.","Fixed expenses use the project currency. Use quantity allocation only with matching units."],
+    ["Tedarikçilerin ürünlerini karşılaştırın ve açık bir proje için satış fiyatı tahmini hazırlayın.","Kataloğu filtreleyin; ürünleri seçin; proje ve teslim şeklini belirleyin; fiyatları ve kurları kontrol edin; taslağı aktarın.","Sabit giderleri proje para biriminde girin. Miktara göre dağıtımda birimler aynı olmalıdır."],
+    ["project","orders-center","export-expense-form"]
+  ],
   "brand-form":[
     ["Manage the identity displayed at sign-in, in the panel and on documents for {{brand_name}}.","Confirm your company details; choose the primary color; upload PNG or SVG logos; save the settings.","Contact information is included in branded document output."],
     ["{{brand_name}} için girişte, panelde ve belgelerde görünen kurumsal kimliği yönetin.","Firma bilgilerini kontrol edin; kurumsal rengi seçin; PNG veya SVG logoları yükleyin; ayarları kaydedin.","İletişim bilgileri belge antetinde gösterilir."],

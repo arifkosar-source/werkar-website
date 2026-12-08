@@ -59,6 +59,8 @@ for (const [key,sku,name,model,specs,qty,price] of products) {
     [id(key),sku,name,"08 - Openings - Doors & Windows",model,specs]);
   insert("project_products",["project_id","product_id","quantity","unit"],[projectId,id(key),qty,"adet"],"project_id,product_id");
   insert("supplier_products",["supplier_id","product_id","supplier_reference"],[supplierId,id(key),sku],"supplier_id,product_id");
+  insert("supplier_catalogue",["supplier_id","product_id","origin_country","unit_price","currency","unit"],
+    [supplierId,id(key),"TR",price,"USD","each"],"supplier_id,product_id");
   for (const cert of required) {
     insert("product_compliance",["id","product_id","market_country","requirement","status"],
       [id(key+"-"+cert.id),id(key),"CA",cert.name,"unverified"]);
