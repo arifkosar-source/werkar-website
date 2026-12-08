@@ -73,8 +73,9 @@ label > .help-icon { justify-self: start; }
 #management-nav button[aria-current="page"], main form button[type="submit"], #brand-form button {
   background:var(--brand-primary,#142b3b); color:var(--brand-on-primary,#fff);
 }
-.management-nav .help-menu-anchor { align-self:end; height:0; position:relative; top:-2.3rem; right:.2rem; }
-#management-nav button[data-panel-page], #management-nav button[data-operational-link] { padding-inline-end:2.35rem; }
+#management-nav .help-menu-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25rem; align-items:center; }
+#management-nav .help-menu-anchor { margin:0; }
+[data-operational-page] { scroll-margin-top:1rem; }
 .panel-content { min-width:0; }
 #brand-print { width:min(650px, calc(100% - 2rem)); border:1px solid #aab8c0; border-radius:.75rem; }
 .brand-print-tools { display:flex; gap:.75rem; justify-content:flex-end; }
@@ -87,7 +88,6 @@ label > .help-icon { justify-self: start; }
 @media (max-width:760px) {
   #panel { grid-template-columns:1fr; }
   #management-nav { position:static; flex-direction:row; flex-wrap:wrap; }
-  .management-nav .help-menu-anchor { display:none; }
 }
 @media print {
   body:has(#brand-print[open]) > :not(#brand-print) { display:none!important; }

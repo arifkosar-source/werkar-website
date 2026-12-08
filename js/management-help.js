@@ -116,7 +116,7 @@
       place();
       button.setAttribute("aria-expanded","true");
     }
-    button.addEventListener("pointerenter",()=>show(false));
+    if(!anchor.classList.contains("help-menu-anchor"))button.addEventListener("pointerenter",()=>show(false));
     button.addEventListener("pointerleave",hideSoon);
     button.addEventListener("blur",hideSoon);
     button.addEventListener("click",event=>{
@@ -147,10 +147,13 @@
       known.add(item);
       const wrapper=element("span");
       wrapper.className="help-menu-anchor";
-      item.after(wrapper);
+      const row=element("div");
+      row.className="help-menu-row";
+      item.before(row);
+      row.append(item,wrapper);
       icon(wrapper,key,item.textContent.trim());
     }
-    for(const anchor of menu.querySelectorAll(".help-menu-anchor"))anchor.hidden=anchor.previousElementSibling.hidden;
+    for(const anchor of menu.querySelectorAll(".help-menu-anchor"))anchor.parentElement.hidden=anchor.previousElementSibling.hidden;
   }
   function sectionText(title,value){
     const group=element("section");

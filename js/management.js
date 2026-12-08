@@ -341,7 +341,15 @@ function showPanelPage(page,operation="",writeUrl=true) {
  if(page==="brand-center")document.dispatchEvent(new Event("werkar:brand-open"));
 }
 for (const button of panelPages) button.addEventListener("click",()=>showPanelPage(button.dataset.panelPage));
-for(const link of operationalLinks) link.addEventListener("click",()=>showPanelPage("entry-center",link.dataset.operationalLink));
+for(const link of operationalLinks) link.addEventListener("click",()=>{
+ const operation=link.dataset.operationalLink;
+ showPanelPage("entry-center",operation);
+ const section=$(routeSections[operation]).closest("section");
+ const heading=section.querySelector("h2");
+ heading.tabIndex=-1;
+ heading.focus({preventScroll:true});
+ section.scrollIntoView({block:"start"});
+});
 function openPanelRoute(){
  if(!capabilities)return;
  const route=location.hash.slice(1)||"entry-center";
