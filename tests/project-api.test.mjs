@@ -20,3 +20,16 @@ test('detailed project classification remains compatible with the legacy project
   assert.deepEqual(JSON.parse(batch[1].args[4]), details);
   assert.equal((await projectApi(req({ ...valid, ...details, project_type: 'other' }), { DB }, 'test')).status, 400);
 });
+
+test('panel creates distinct project IDs and codes and stores a separate owner reference',async()=>{
+ const DB={prepare:sql=>({bind:(...args)=>({sql,args})}),batch:async rows=>{batches.push(rows)}};
+ const batches=[];
+ const {code,...data}=valid;
+ const first=await (await projectApi(req({...data,owner_reference:" CLIENT-01 "}),{DB},'test')).json();
+ const second=await (await projectApi(req(data),{DB},'test')).json();
+ assert.match(first.code,/^WRK-[0-9A-F]{32}$/);
+ assert.notEqual(first.id,second.id);
+ assert.notEqual(first.code,second.code);
+ assert.equal(batches[0][0].args[1],first.code);
+ assert.equal(JSON.parse(batches[0][1].args[4]).owner_reference,"CLIENT-01");
+});
