@@ -113,3 +113,9 @@ label > .help-icon { justify-self: start; }
 .quotation-document-split { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:1rem; margin-block:1rem; }
 #quotation-document-frame { width:100%; min-height:65vh; border:1px solid #dce2e6; }
 @media (max-width:760px) { .quotation-document-split { grid-template-columns:1fr; } #quotation-document-frame { min-height:48vh; } }
+
+#suppliers-rows .supplier-detail-link { border:0; background:transparent; color:#20547c; text-decoration:underline; padding:.25rem; text-align:start; }
+#supplier-details { width:min(92vw,36rem); max-height:90vh; overflow:auto; border:1px solid #dce2e6; border-radius:.75rem; padding:1.25rem; }
+#supplier-details-fields { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:.65rem; }
+#supplier-details-fields dt { font-weight:600; }
+#supplier-details-fields dd { margin:0; overflow-wrap:anywhere; }
