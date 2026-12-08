@@ -20,3 +20,7 @@
 .certificate-choice summary { cursor: pointer; color: #254966; list-style: none; }
 .certificate-choice details p { margin: .25rem 0; white-space: pre-line; background: #eef4f9; padding: .5rem; border-radius: .3rem; }
 .certificate-panel textarea { width: 100%; font: inherit; padding: .5rem; box-sizing: border-box; }
+.certificate-questions { display: grid; gap: .35rem; margin-bottom: .6rem; }
+.certificate-questions label { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.certificate-required { background: #eef4f9; border-radius: .25rem; padding: .12rem .3rem; }
+.certificate-choice label { flex-wrap: wrap; }

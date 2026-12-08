@@ -45,3 +45,21 @@ test('compliance multi-select rejects malformed selections and retains a separat
   ['test-product','EU','Customer specification',null]
  ]);
 });
+
+test('certificate market is derived from the saved project', async () => {
+ let inserted;
+ const DB={prepare(sql){return {bind(...args){
+  if(sql.startsWith("SELECT country_code")){
+   assert.deepEqual(args,["project-test"]);
+   return { first:async()=>({country_code:"CA"}) };
+  }
+  if(sql.startsWith("SELECT id FROM products"))return {first:async()=>({id:"p"})};
+  return {sql,args};
+ }}},batch:async rows=>{inserted=rows}};
+ const response=await masterDataApi(req("product_compliance",{
+  product_id:"p",market_country:"US",certificate_project_id:"project-test",
+  certificate_requirements:JSON.stringify([{name:"NAFS"}])
+ }),{DB},"test");
+ assert.equal(response.status,201);
+ assert.equal(inserted[0].args[2],"CA");
+});

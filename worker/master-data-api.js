@@ -39,8 +39,17 @@ export async function masterDataApi(request,env,actor){
  const certificates=table==="products"||table==="product_compliance"
   ? parseCertificateRequirements(b.certificate_requirements):[];
  if(!certificates)return json({error:"Invalid certificate selection"},400);
+ let certificateMarket=b.certificate_market;
+ const projectId=b.certificate_project_id;
+ if((table==="product_compliance"||(table==="products"&&certificates.length))&&projectId){
+  if(typeof projectId!=="string"||projectId.length>80)return json({error:"Invalid project ID"},400);
+  const project=await env.DB.prepare("SELECT country_code FROM projects WHERE id=?").bind(projectId).first();
+  if(!project)return json({error:"Project not found"},404);
+  certificateMarket=project.country_code;
+  if(table==="product_compliance")b.market_country=certificateMarket;
+ }
  if(table==="products"&&certificates.length&&
-   (typeof b.certificate_market!=="string"||!/^[A-Z]{2}$/.test(b.certificate_market)))
+   (typeof certificateMarket!=="string"||!/^[A-Z]{2}$/.test(certificateMarket)))
   return json({error:"Invalid country code"},400);
  const schema=schemas[table],fields={...schema.required,...schema.optional},row={};
  for(const [key,max] of Object.entries(fields)){const value=b[key];if(value!=null&&typeof value!=="string")return json({error:"Invalid "+key},400);const s=(value||"").trim();if(s.length>max||(Object.hasOwn(schema.required,key)&&!s&&!(table==="product_compliance"&&key==="requirement"&&certificates.length)))return json({error:"Invalid "+key},400);row[key]=s||null}
@@ -58,7 +67,7 @@ export async function masterDataApi(request,env,actor){
   }
   const insert=env.DB.prepare("INSERT INTO "+table+" (id,"+keys.join(",")+") VALUES ("+Array(keys.length+1).fill("?").join(",")+")").bind(id,...Object.values(row));
   if(table==="products"&&certificates.length){
-   await env.DB.batch([insert,...certificates.map(requirement=>certificateInsert(env.DB,id,b.certificate_market,requirement))]);
+   await env.DB.batch([insert,...certificates.map(requirement=>certificateInsert(env.DB,id,certificateMarket,requirement))]);
   }else await insert.run();
  }catch(e){if(String(e).includes("UNIQUE constraint failed"))return json({error:"Duplicate record"},409);throw e}
  return json({id},201);
