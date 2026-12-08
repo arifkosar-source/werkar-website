@@ -5,6 +5,10 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { latestFxRate } from "../worker/latest-fx-rate.js";
 import { convertCost } from "../worker/fx-calculator.js";
+import { finalApprovalApi } from "../worker/final-approval-api.js";
+import { purchaseApi } from "../worker/purchase-api.js";
+import { quotationsApi } from "../worker/quotations-api.js";
+import { reviewEvidenceApi } from "../worker/review-evidence-api.js";
 import { exportExpensesApi } from "../worker/export-expenses-api.js";
 import { projectCockpitApi } from "../worker/project-cockpit-api.js";
 import certificates from "../js/management-form-certifications.json" with {type:"json"};
@@ -114,9 +118,14 @@ try {
   function prepare(sql, values = []) {
     const query = db.prepare(sql);
     return {bind:(...args)=>prepare(sql,args),all:async()=>({results:query.all(...values)}),
-      first:async()=>query.get(...values)};
+      first:async()=>query.get(...values),run:async()=>({meta:query.run(...values)}),
+      read:query.columns().length>0};
   }
-  const env = { DB:{prepare,batch:statements=>Promise.all(statements.map(statement=>statement.all()))} };
+  const env = { DB:{prepare,batch:async statements=>{
+    const results=[];
+    for(const statement of statements)results.push(await (statement.read?statement.all():statement.run()));
+    return results;
+  }} };
   const user = {id:actor,roles:["administrator"],status:"active"};
   const root = "https://local.invalid/api/admin/";
   const exportResult = await exportExpensesApi(new Request(root+"export_expenses?project_id="+projectId),env,user);
@@ -133,9 +142,66 @@ try {
   if (usd) assert.deepEqual(usd.converted,convertCost(
     {transaction_date:usd.date,currency:"USD",amount_decimal:usd.amount},
     {id:usd.converted.rateId,source_currency:"USD",target_currency:"CAD",rate_date:usd.date,rate_decimal:usd.rate},"CAD"));
+  // Exercise the quote lifecycle without leaving approval evidence or user records in the seed.
+  db.exec("SAVEPOINT pilot");
+  try {
+    const identities = [
+      ["buyer",["procurement"]],["tech",["project_manager","finance"]],
+      ["finance",["finance"]],["admin",["administrator"]]
+    ].map(([name,roles])=>({id:id(name),roles,status:"active"}));
+    const [buyer,tech,finance,admin]=identities;
+    const addUser=db.prepare("INSERT INTO management_users(id,identity_subject,display_name,status) VALUES(?,?,?,'active')");
+    for(const identity of identities)addUser.run(identity.id,identity.id,identity.id);
+    db.prepare(`UPDATE product_compliance SET status='verified',evidence_url=?,verified_at=?,verified_by=?
+      WHERE id=?`).run("https://example.invalid/demo-nafs",today,tech.id,id("alu-nafs"));
+    const withEvidence=await projectCockpitApi(new Request(root+"project_cockpit"),env,user);
+    assert.equal((await withEvidence.json()).projects.find(project=>project.id===projectId).missing.length,3);
+    const quote=id("ddp");
+    const request=(route,body)=>new Request(root+route,body?{
+      method:"POST",headers:{origin:new URL(root).origin,"content-type":"application/json"},body:JSON.stringify(body)
+    }:{});
+    const review=(who,review_type)=>reviewEvidenceApi(request("review_evidence",{
+      quotation_id:quote,review_type,outcome:"passed",evidence_reference:"DEMO-EVIDENCE",notes:"Synthetic evidence only"
+    }),env,who);
+    const readiness=async who=>finalApprovalApi(request("final_approval?quotation_id="+quote),env,who);
+    const lineCost=db.prepare(`INSERT INTO quotation_costs(id,quotation_id,cost_type,amount_decimal,currency,included_in_price)
+      VALUES (?,?,?,?,'USD',?)`);
+    for(const [index,type] of ["packing","insurance","freight","customs","tax","local_delivery"].entries())
+      lineCost.run(id("pilot-"+type),quote,type,"100",index===0?1:0);
+    const dap=await quotationsApi(request("quotation_totals?id="+id("dap")),env,buyer.id);
+    const ddp=await quotationsApi(request("quotation_totals?id="+quote),env,buyer.id);
+    assert.equal((await dap.json()).amounts.USD,"28800.00");
+    const ddpTotals=await ddp.json();
+    assert.equal(ddpTotals.amounts.USD,"29300.00");
+    assert.equal(ddpTotals.includedCosts.USD,"100.00");
+    assert.equal((await review(tech,"technical")).status,409);
+    assert.equal((await purchaseApi(request("quotation_decisions",{
+      quotation_id:quote,status:"reviewed",reason:"Synthetic pilot"
+    }),env,buyer.id)).status,201);
+    assert.equal((await review(tech,"technical")).status,201);
+    assert.equal((await review(tech,"financial")).status,409);
+    assert.equal((await review(finance,"financial")).status,201);
+    assert.equal((await readiness(buyer)).status,403);
+    const decision=await (await readiness(admin)).json();
+    assert.equal(decision.eligible,true);
+    assert.equal(decision.approvalEnabled,false);
+    const preview=await purchaseApi(request("purchase_order_preview",{quotation_id:quote,order_number:"DEMO-PREVIEW"}),env,buyer.id);
+    assert.deepEqual(await preview.json(),{quotationAccepted:false,releaseEnabled:false});
+    assert.equal(db.prepare("SELECT count(*) AS n FROM purchase_orders").get().n,0);
+    db.prepare("UPDATE quotation_lines SET unit_price_decimal='1200' WHERE id=?").run(id("ddp-alu"));
+    const edited=await (await readiness(admin)).json();
+    assert.equal(edited.eligible,false);
+    assert.ok(edited.issues.includes("CURRENT_REVIEWS_REQUIRED"));
+  } finally {
+    db.exec("ROLLBACK TO pilot; RELEASE pilot");
+  }
+  assert.equal(db.prepare("SELECT count(*) AS n FROM management_users").get().n,0);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM quotation_review_evidence").get().n,0);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM product_compliance WHERE status='verified'").get().n,0);
   db.exec("COMMIT");
   ready = true;
   console.log(JSON.stringify({database:fileURLToPath(dbPath),project:cockpit.code,expenses:ledger.items.length,
+    pilot_quote_flow:"verified",
     missing_conversions:cockpit.finance.missing_costs,estimated_cad:cockpit.finance.estimated,
     rates:[...rates.entries()].map(([source,rate])=>[source,rate.rate_date,rate.source_name])},null,2));
 } finally {
