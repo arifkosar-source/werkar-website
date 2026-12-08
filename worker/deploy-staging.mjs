@@ -52,7 +52,7 @@ try {
   mkdirSync(join(assets, 'images', 'flags'), { recursive: true });
   copyFileSync(join(root, 'management.html'), join(assets, 'management.html'));
   const panelAssets = [
-    'management.js', 'management-help.js', 'management-help-data.js', 'management-cockpit.js', 'management-brand.js', 'management-supplier-catalogue.js', 'management-simulator.js', 'management-catalogue-import.js', 'management-excel-worker.js', 'management-sheetjs.js', 'management-sheetjs.LICENSE.txt', 'management-export-expenses.js', 'management-export-costs.json', 'management-forms.js', 'management-forms.css',
+    'management.js', 'management-help.js', 'management-help-data.js', 'management-cockpit.js', 'management-brand.js', 'management-quotation-documents.js', 'management-supplier-catalogue.js', 'management-simulator.js', 'management-catalogue-import.js', 'management-excel-worker.js', 'management-sheetjs.js', 'management-sheetjs.LICENSE.txt', 'management-export-expenses.js', 'management-export-costs.json', 'management-forms.js', 'management-forms.css',
     'management-form-data.js', 'management-form-certifications.json', 'management-form-phone.js', 'management-form-data.LICENSE.txt',
     'language-picker.js', 'language-picker.css',
   ];

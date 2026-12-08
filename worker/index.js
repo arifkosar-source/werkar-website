@@ -1,3 +1,4 @@
+import { quotationDocumentsApi } from "./quotation-documents-api.js";
 import { supplierCatalogueApi } from "./supplier-catalogue-api.js";
 import {brandingPublicApi, brandingAdminApi, brandedDocumentApi} from "./branding-api.js";
 import {exportExpensesApi} from "./export-expenses-api.js";
@@ -126,6 +127,7 @@ async function adminApi(request, env, pathname, ctx) {
       }
       return response;
     }
+    if(resource==="quotation_documents")return quotationDocumentsApi(request,env,user);
     if(resource==="supplier_catalogue")return supplierCatalogueApi(request,env,user);
     if(resource==="branding")return brandingAdminApi(request,env,user);
     if(resource==="branded_document")return brandedDocumentApi(request,env,user);

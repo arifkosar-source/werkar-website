@@ -106,3 +106,10 @@ label > .help-icon { justify-self: start; }
 #catalogue-preview input { min-width:8rem; }
 #catalogue-preview [aria-invalid=true] { border-color:#a12626; background:#fff4f4; }
 #catalogue-summary { margin-block:.75rem; }
+
+#quotation-document-drop { border:2px dashed #aab8c0; padding:1rem; margin-block:.75rem; }
+#quotation-document-drop[data-dragging] { background:#ebf5ff; }
+#quotation-document-dialog { width:min(96vw,1160px); max-width:96vw; max-height:92vh; margin-inline-end:0; border:0; }
+.quotation-document-split { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:1rem; margin-block:1rem; }
+#quotation-document-frame { width:100%; min-height:65vh; border:1px solid #dce2e6; }
+@media (max-width:760px) { .quotation-document-split { grid-template-columns:1fr; } #quotation-document-frame { min-height:48vh; } }
