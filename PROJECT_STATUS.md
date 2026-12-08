@@ -1,6 +1,6 @@
 # WERKAR GLOBAL PLATFORM — Shared project status
 
-Updated: 2026-12-07
+Updated: 2026-12-08
 
 ## Owner decisions
 - The integrated WERKAR Global Platform roadmap is owner-approved. Canonical roadmap: `docs/WERKAR_GLOBAL_PLATFORM_ROADMAP.md`.
@@ -19,26 +19,24 @@ Updated: 2026-12-07
 
 ## Stage 4 release candidate — PR #6
 - PR #6 remains OPEN and DRAFT; it must not be merged or treated as a production release.
-- Latest PR head: `6901f5d333b00feb649b51f0e871a55a302790ae`.
+- Latest verified application commit: `459b358b327482f254b4a37588936e79f261e84f`.
 - The public Pages workflow excludes `management.html`, `image-manager.html`, `inquiries.html`, `js/management.js` and `js/inquiries-admin.js` from the public artifact.
 - `.assetsignore` also excludes the inquiry admin page/script and backend/configuration files from static asset publication.
 - Production `wrangler.jsonc` is preserved as the original `werkar-website` configuration with the production `werkar-inquiries` D1 binding.
 - A separate `wrangler.staging.jsonc` targets `werkar-management-staging` and its isolated D1 binding. `worker/deploy-staging.mjs` explicitly passes this config to Wrangler.
 - Regression tests now assert that production and staging Worker names and D1 IDs remain separate.
-- GitHub Actions run #218 succeeded on the latest PR head: https://github.com/arifkosar-source/werkar-website/actions/runs/47892840704.
-- This CI result verifies automated tests, JavaScript/Worker syntax checks, SQL migration parsing and database integrity. It does not prove that Cloudflare staging has been deployed.
+- GitHub Actions run #233 passed for the verified application commit: https://github.com/arifkosar-source/werkar-website/actions/runs/47967237470.
+- On 2026-12-08, the `/js/management.js` asset served by the staging Worker matched that commit byte for byte.
+- The owner confirmed the staging Google administrator sign-in and all four interface languages.
+- The verified application commit includes fixes for independent module loading and for stale responses in quotation comparisons, review evidence and final approval eligibility.
 
 ## Next verification gates
-1. Configure GitHub Environment `werkar-management-staging` with Cloudflare API token/account ID and Google OAuth client ID/secret; set the bootstrap administrator email as an environment variable. Never place secrets in source files or chat.
-2. Confirm the Google OAuth authorized redirect URI matches `https://werkar-management-staging.arifkosar.workers.dev/auth/google/callback`.
-3. Confirm the staging D1 database exists and that its ID matches the staging config before applying remote migrations.
-4. Run the manual staging deployment workflow and verify its Worker and remote D1 migration state.
-5. Verify Google identity, session creation/revocation, role assignment and API authorization using synthetic records only.
-6. Test browser workflows, mobile/desktop usability, technical/financial review separation and purchase-release safeguards.
-7. Review PR #6, obtain owner approval, and only then consider merge or production release.
+1. Verify the quotation comparison, technical and financial review, and final eligibility flows in an authenticated staging browser using synthetic records only.
+2. Verify desktop/mobile usability and role separation for the supported workflows.
+3. Review PR #6, obtain owner approval, and only then consider merge or production release.
 
 ## Not yet verified
-Live staging Worker deployment, remote D1 migration state, real Google OAuth configuration, bootstrap administrator identity, role assignments, end-to-end browser workflows and production readiness. Do not enter real customer or financial data until these gates pass.
+Authenticated end-to-end browser verification of the quotation, review and approval workflow after the latest panel changes, and production readiness. Keep real customer and financial data out of these checks.
 
 ## Previous maintenance
 - PR #5 removed the unused byte-identical `images/werkar-logo.png` duplicate from `main`; the root `werkar-logo.png` required by the static deployment workflow remains.
