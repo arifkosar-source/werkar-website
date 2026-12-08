@@ -146,9 +146,25 @@ const uiTranslations={"Compliance":["Uygunluk belgeleri","Konformität","Conform
     "Désactivé"
   ]
 });
+Object.assign(uiTranslations,{
+ "Data entry":["Veri girişi","Datenerfassung","Saisie de données"],
+ "User definitions":["Kullanıcı tanımları","Benutzerverwaltung","Gestion des utilisateurs"],
+ "Create purchase order":["Sipariş oluşturma","Bestellung erstellen","Créer une commande"],
+ "Order number":["Sipariş numarası","Bestellnummer","Numéro de commande"],
+ "Check order draft":["Sipariş taslağını kontrol et","Bestellentwurf prüfen","Vérifier le brouillon"],
+ "Order details checked.":["Sipariş bilgileri kontrol edildi.","Bestelldaten geprüft.","Détails de la commande vérifiés."],
+ "An accepted quotation is required.":["Kabul edilmiş teklif gerekiyor.","Ein angenommenes Angebot ist erforderlich.","Un devis accepté est requis."],
+ "Purchase order creation is disabled pending final approval controls.":["Nihai onay doğrulanana kadar sipariş oluşturma kilitli.","Die Bestellung bleibt bis zur endgültigen Freigabe gesperrt.","La création de commande reste bloquée en attendant l’approbation finale."],
+ "Exchange rates":["Döviz kurları","Wechselkurse","Taux de change"],
+ "Refresh rate":["Kuru yenile","Kurs aktualisieren","Actualiser le taux"],
+ "Invalid quotation or order number":["Geçersiz teklif veya sipariş numarası.","Ungültiges Angebot oder ungültige Bestellnummer.","Devis ou numéro de commande invalide."],
+ "Quotation not found":["Teklif bulunamadı.","Angebot nicht gefunden.","Devis introuvable."],
+ "Duplicate purchase order":["Sipariş numarası zaten kullanılıyor.","Bestellnummer bereits vergeben.","Ce numéro de commande existe déjà."]
+});
 const translate=s=>uiTranslations[s]?.[["tr","de","fr"].indexOf(lang)]||s;
 for(const el of document.querySelectorAll("h2,label,button,th,h3,legend,p,option")){for(const n of el.childNodes){if(n.nodeType===3&&n.textContent.trim()){if(el.tagName==="OPTION"&&!el.hasAttribute("value"))el.value=el.textContent; n.textContent=translate(n.textContent.trim())}}}
 document.title = "WERKAR | " + document.querySelector('[data-t="title"]').textContent;
+document.getElementById("management-nav").setAttribute("aria-label", translate("Data entry"));
 const languageGroup = document.querySelector(".management-language");
 const languageLabel = { en: "Language", fr: "Langue", de: "Sprache", tr: "Dil" };
 languageGroup?.setAttribute("aria-label", languageLabel[lang]);
@@ -165,16 +181,29 @@ let session=0;
 const records={};
 function populate(resource,items){records[resource]=items;if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));document.querySelectorAll("select[data-source="+resource+"]").forEach(el=>{const old=el.value;el.replaceChildren(new Option("—",""));for(const p of items)el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));el.value=old})}
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
+const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")];
+function showPanelPage(page) {
+ if (!panelPages.some(button => button.dataset.panelPage === page && !button.hidden)) return;
+ for (const button of panelPages) {
+   const active = button.dataset.panelPage === page;
+   $(button.dataset.panelPage).hidden = !active;
+   if (active) button.setAttribute("aria-current","page");
+   else button.removeAttribute("aria-current");
+ }
+}
+for (const button of panelPages) button.addEventListener("click",()=>showPanelPage(button.dataset.panelPage));
 function applyCapabilities(){
  $("final-approval-center").hidden=!capabilities?.roles.includes("administrator");
  $("review-center").hidden=!capabilities?.roles.some(r=>["administrator","auditor","project_manager","finance"].includes(r));
  $("audit-center").hidden=!capabilities?.roles.some(r=>["administrator","auditor"].includes(r));
  $("approval-check-center").hidden=!capabilities?.read.includes("quotation_decisions");
- $("users-center").hidden=!capabilities?.roles.includes("administrator");
+ panelPages.find(button=>button.dataset.panelPage==="users-center").hidden=!capabilities.roles.includes("administrator");
+ panelPages.find(button=>button.dataset.panelPage==="orders-center").hidden=!canPreviewOrder();
+ showPanelPage("entry-center");
  const canRead=r=>capabilities?.read.includes(r),canWrite=r=>capabilities?.write.includes(r);
  for(const resource of Object.keys(masterFields)){
  const form=$(resource+"-form"),rows=$(resource+"-rows"),section=(form||rows)?.closest("section");
- if(section)section.hidden=!canRead(resource)&&!canWrite(resource);
+ if(section && resource!=="purchase_orders")section.hidden=!canRead(resource)&&!canWrite(resource);
  if(form)form.hidden=!canWrite(resource);
  }
  $("project").closest("section").hidden=!canWrite("projects");
@@ -287,6 +316,43 @@ $("finance-export").addEventListener("click",()=>{
  const url=URL.createObjectURL(new Blob(["\uFEFF"+lines.map(l=>l.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="werkar-finance-"+r.currency+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $("logout").addEventListener("click",()=>{clearFinance();$("finance-form").reset()});
+
+function canPreviewOrder() {
+ return capabilities?.write.includes("purchase_order_preview");
+}
+const orderForm=$("order-preview-form");
+const orderStatus=$("order-preview-status");
+let orderRevision=0;
+function clearOrderPreview() {
+ orderRevision++;
+ orderStatus.textContent="";
+}
+orderForm.addEventListener("input",clearOrderPreview);
+orderForm.addEventListener("change",clearOrderPreview);
+orderForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if (!token || !canPreviewOrder()) return;
+ clearOrderPreview();
+ const current=session,revision=orderRevision,button=event.submitter;
+ const isCurrent=()=>current===session&&revision===orderRevision&&token;
+ button.disabled=true;
+ try {
+   const result=await api("POST",Object.fromEntries(new FormData(orderForm)),"purchase_order_preview");
+   if (isCurrent()) orderStatus.textContent=translate(result.quotationAccepted
+     ?"Order details checked.":"An accepted quotation is required.")+" "+
+     translate("Purchase order creation is disabled pending final approval controls.");
+ } catch (error) {
+   if (isCurrent()) orderStatus.textContent=error.message;
+ } finally {
+   button.disabled=false;
+ }
+});
+$("logout").addEventListener("click",()=>{
+ clearOrderPreview();
+ orderForm.reset();
+ showPanelPage("entry-center");
+ for (const button of panelPages) if(button.dataset.panelPage!=="entry-center")button.hidden=true;
+});
 
 async function loadUsers(){
  const current=session;const data=await api("GET",undefined,"users");if(current!==session||!token)return;

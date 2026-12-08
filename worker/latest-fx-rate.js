@@ -3,10 +3,10 @@ const fallbackFor = 7 * 24 * 60 * 60 * 1000;
 const rates = new Map();
 const pending = new Map();
 
-export async function latestFxRate(base, quote, fetcher = fetch, now = Date.now) {
+export async function latestFxRate(base, quote, fetcher = fetch, now = Date.now, refresh = false) {
   const key = base + '/' + quote;
   const cached = rates.get(key);
-  if (cached && now() - Date.parse(cached.fetched_at) < freshFor) return cached;
+  if (cached && now() - Date.parse(cached.fetched_at) < (refresh ? 60000 : freshFor)) return cached;
   if (pending.has(key)) return pending.get(key);
 
   const url = new URL('https://api.frankfurter.dev/v2/rates');

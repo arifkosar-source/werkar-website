@@ -25,7 +25,7 @@ export async function fxApi(request,env,actor){
  if(p.get("mode")==="latest"){
  const base=p.get("base"),quote=p.get("quote");
  if(!currency(base)||!currency(quote)||base===quote)return json({error:"Invalid currency pair"},400);
- try{return json(await latestFxRate(base,quote))}catch{return json({error:"Reference provider unavailable"},502)}
+ try{return json(await latestFxRate(base,quote,fetch,Date.now,p.get("refresh")==="1"))}catch{return json({error:"Reference provider unavailable"},502)}
  }
  const c=p.get("currency"),d=p.get("date");
  if(!currency(c)||c==="CAD"||!date(d))return json({error:"Invalid currency or date"},400);

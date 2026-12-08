@@ -245,6 +245,7 @@
   }
   locationFields("project", "CA");
   locationFields("suppliers-form", "");
+  for (const name of ["origin_country", "destination_country"]) combo(field("shipments-form", name), countryOptions);
 
   const classifications = [
     ["residential_low_rise", "residential", "Residential - Low-Rise (Part 9)", "Konut - Az katlı (Bölüm 9)", "Résidentiel - Faible hauteur (partie 9)", "Wohnen - Niedrigbau (Teil 9)"],
@@ -345,13 +346,13 @@
   const rate = field("fx_rates-form", "rate_decimal");
   const sourceName = field("fx_rates-form", "source_name");
   const sourceReference = field("fx_rates-form", "source_reference");
-  const status = document.createElement("p");
-  status.setAttribute("role", "status");
-  rateForm.append(status);
+  const status = byId("latest-rate-status");
+  const refresh = byId("fx-refresh");
   let revision = 0, controller, generated = false;
   function cancelRate() {
     revision++;
     controller?.abort();
+    refresh.disabled = !source.value || !target.value || source.value === target.value;
   }
   function clearRate() {
     rate.value = "";
@@ -369,23 +370,27 @@
     status.textContent = tr("Manual rate. Enter its source and reference.", "Manuel kur. Kaynağı ve referansı girin.",
       "Taux manuel. Indiquez la source et la référence.", "Manueller Kurs. Quelle und Referenz eingeben.");
   }
-  async function suggestRate() {
+  async function suggestRate(force = false) {
     cancelRate();
     const current = revision;
     const base = source.value, quote = target.value;
     const previousGenerated = generated;
-    clearRate();
-    if (previousGenerated) date.value = "";
+    if (!force) {
+      clearRate();
+      if (previousGenerated) date.value = "";
+    }
     status.textContent = "";
     const sameCurrency = base && quote && base === quote;
     if (quote) controls.get(target).input.setCustomValidity(sameCurrency ? tr("Choose a different currency.",
       "Farklı bir para birimi seçin.", "Choisissez une autre devise.", "Wählen Sie eine andere Währung.") : "");
     if (!base || !quote || sameCurrency) return;
     controller = new AbortController();
+    refresh.disabled = true;
     status.textContent = tr("Looking up the latest reference rate…", "Güncel referans kur aranıyor…",
       "Recherche du dernier taux de référence…", "Aktueller Referenzkurs wird gesucht…");
     try {
       const params = new URLSearchParams({ mode: "latest", base, quote });
+      if (force) params.set("refresh", "1");
       const response = await fetch("/api/admin/fx_lookup?" + params, { signal: controller.signal });
       if (!response.ok) throw new Error();
       const data = await response.json();
@@ -400,10 +405,13 @@
     } catch {
       if (current === revision) status.textContent = tr("Reference unavailable. Enter a rate manually.", "Referans kur alınamadı. Kuru elle girin.",
         "Référence indisponible. Saisissez un taux.", "Referenz nicht verfügbar. Kurs manuell eingeben.");
+    } finally {
+      if (current === revision) refresh.disabled = false;
     }
   }
-  source.addEventListener("change", suggestRate);
-  target.addEventListener("change", suggestRate);
+  source.addEventListener("change", () => suggestRate());
+  target.addEventListener("change", () => suggestRate());
+  refresh.addEventListener("click", () => suggestRate(true));
   rate.addEventListener("input", manualRate);
   date.addEventListener("change", () => {
     if (generated) clearRate();
@@ -411,7 +419,7 @@
   });
   sourceName.addEventListener("input", cancelRate);
   sourceReference.addEventListener("input", cancelRate);
-  rateForm.addEventListener("reset", () => { cancelRate(); generated = false; status.textContent = ""; });
+  rateForm.addEventListener("reset", () => { cancelRate(); refresh.disabled = true; generated = false; status.textContent = ""; });
   document.addEventListener("werkar:historic-rate", () => {
     cancelRate();
     generated = true;

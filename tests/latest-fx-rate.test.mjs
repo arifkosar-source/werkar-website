@@ -32,3 +32,14 @@ test('rejects invalid quotes instead of suggesting them', async () => {
   const wrongPair = async () => Response.json([{ base: 'CAD', quote: 'USD', date: '2026-12-07', rate: 1.395 }]);
   await assert.rejects(latestFxRate('EUR', 'GBP', wrongPair), /No valid reference rate/);
 });
+
+test('explicit refresh fetches a new quote after the minimum interval', async () => {
+  let time = Date.parse('2026-12-08T12:00:00Z');
+  let calls = 0;
+  const fetcher = async () => Response.json([{ base: 'GBP', quote: 'CAD', date: '2026-12-08', rate: ++calls }]);
+  const now = () => time;
+  assert.equal((await latestFxRate('GBP', 'CAD', fetcher, now)).rate_decimal, '1');
+  assert.equal((await latestFxRate('GBP', 'CAD', fetcher, now, true)).rate_decimal, '1');
+  time += 60000;
+  assert.equal((await latestFxRate('GBP', 'CAD', fetcher, now, true)).rate_decimal, '2');
+});

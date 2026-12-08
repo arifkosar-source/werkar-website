@@ -124,7 +124,7 @@ async function adminApi(request, env, pathname) {
       return json({items:result.results||[],limit:200});
     }
     if(resource==="session"&&request.method==="GET"){
-      const resources=["projects","suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
+      const resources=["projects","suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","purchase_order_preview","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
       return json({name:user.display_name,roles:user.roles,auth_provider:env.AUTH_PROVIDER==="google"?"google":"cloudflare_access",read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
     }
     const allowed=permits(user,resource,request.method);
@@ -139,7 +139,7 @@ async function adminApi(request, env, pathname) {
   if (["/api/admin/project_products","/api/admin/supplier_products"].includes(pathname)) return relationshipsApi(request, env, actor);
   if (["/api/admin/quotations","/api/admin/quotation_totals"].includes(pathname)) return quotationsApi(request, env, actor);
   if (["/api/admin/quotation_lines","/api/admin/quotation_costs"].includes(pathname)) return quotationItemsApi(request, env, actor);
-  if (["/api/admin/quotation_decisions","/api/admin/purchase_orders"].includes(pathname)) return purchaseApi(request, env, actor);
+  if (["/api/admin/quotation_decisions","/api/admin/purchase_orders","/api/admin/purchase_order_preview"].includes(pathname)) return purchaseApi(request, env, actor);
   if (["/api/admin/shipments","/api/admin/shipment_packages","/api/admin/shipment_documents","/api/admin/shipment_summary","/api/admin/shipment_events"].includes(pathname)) return logisticsApi(request, env, actor);
   if (["/api/admin/fx_rates","/api/admin/cost_entries","/api/admin/cost_conversions","/api/admin/fx_lookup","/api/admin/cost_report"].includes(pathname)) return fxApi(request, env, actor);
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
