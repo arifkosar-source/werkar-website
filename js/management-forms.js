@@ -41,7 +41,7 @@
     original.hidden = true;
     original.after(shell);
     shell.append(input, list);
-    let selected, matches = [], active = -1;
+    let selected, matches = [], active = -1, searching = false;
 
     function close() {
       list.hidden = true;
@@ -49,20 +49,22 @@
       input.removeAttribute("aria-activedescendant");
     }
     function validate() {
-      input.setCustomValidity(!selected && (required || input.value.trim())
+      input.setCustomValidity((searching || !selected) && (required || input.value.trim())
         ? tr("Choose an option from the list.", "Listeden bir seçenek seçin.", "Choisissez une option de la liste.", "Wählen Sie einen Eintrag aus der Liste.")
         : "");
     }
     function sync() {
+      searching = false;
       selected = options.find(item => item.value === original.value);
       input.value = selected?.label || "";
       validate();
       close();
     }
     function set(value, notify = false) {
+      const changed = original.value !== value;
       original.value = value;
       sync();
-      if (notify) original.dispatchEvent(new Event("change", { bubbles: true }));
+      if (notify && changed) original.dispatchEvent(new Event("change", { bubbles: true }));
     }
     function choose(item) {
       if (item.create && !options.some(entry => entry.value === item.value)) options.push(option(item.value));
@@ -105,27 +107,28 @@
       list.hidden = false;
       input.setAttribute("aria-expanded", "true");
     }
-    input.addEventListener("focus", () => show(selected ? "" : input.value));
-    input.addEventListener("click", () => { if (list.hidden) show(selected ? "" : input.value); });
+    input.addEventListener("focus", () => show(selected && !searching ? "" : input.value));
+    input.addEventListener("click", () => { if (list.hidden) show(selected && !searching ? "" : input.value); });
     input.addEventListener("input", () => {
-      const hadSelection = Boolean(original.value);
-      selected = undefined;
-      original.value = "";
+      searching = true;
       validate();
-      if (hadSelection) original.dispatchEvent(new Event("change", { bubbles: true }));
       show(input.value);
     });
-    input.addEventListener("blur", close);
+    input.addEventListener("blur", () => {
+      if (searching && selected) sync();
+      else close();
+    });
     input.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        close();
+      if (event.key === "Escape" && !list.hidden) {
+        event.preventDefault();
+        sync();
       } else if (["ArrowDown", "ArrowUp"].includes(event.key)) {
         event.preventDefault();
-        if (list.hidden) show(selected ? "" : input.value);
+        if (list.hidden) show(selected && !searching ? "" : input.value);
         if (matches.length) highlight(active < 0
           ? (event.key === "ArrowDown" ? 0 : matches.length - 1)
           : (active + matches.length + (event.key === "ArrowDown" ? 1 : -1)) % matches.length);
-      } else if (event.key === "Enter" && !list.hidden && matches.length && (active >= 0 || !selected)) {
+      } else if (event.key === "Enter" && !list.hidden && matches.length && (active >= 0 || searching || !selected)) {
         event.preventDefault();
         choose(matches[active < 0 ? 0 : active]);
       }
