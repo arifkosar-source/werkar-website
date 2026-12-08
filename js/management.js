@@ -315,11 +315,15 @@ $("audit-filter").addEventListener("input",renderAudit);
 $("audit-refresh").addEventListener("click",async()=>{const current=session,btn=$("audit-refresh");btn.disabled=true;auditItems=[];renderAudit();$("audit-status").textContent="";try{const data=await api("GET",undefined,"audit");if(current!==session||!token)return;auditItems=data.items;renderAudit();$("audit-status").textContent="Latest "+data.limit+" access records; access permission does not establish successful completion."}catch(e){if(current===session&&token)$("audit-status").textContent=e.message}finally{btn.disabled=false}});
 $("logout").addEventListener("click",()=>{auditItems=[];$("audit-filter").value="";renderAudit();$("audit-status").textContent="";$("audit-center").hidden=true});
 
-let reviewId=null;
-function clearReviews(){reviewId=null;$("review-rows").replaceChildren();$("review-submit").hidden=true;$("review-status").textContent="";}
-async function loadReviews(id,current){
+let reviewId=null, reviewRevision=0;
+function clearReviews(){reviewRevision++;reviewId=null;$("review-rows").replaceChildren();$("review-submit").hidden=true;$("review-status").textContent="";}
+function isCurrentReview(id, current, revision) {
+ return current === session && revision === reviewRevision && token &&
+   id === new FormData($("review-query")).get("quotation_id");
+}
+async function loadReviews(id,current,revision){
  const data=await api("GET",undefined,"review_evidence?quotation_id="+encodeURIComponent(id));
- if(current!==session||!token||id!==new FormData($("review-query")).get("quotation_id"))return;
+ if (!isCurrentReview(id, current, revision)) return;
  reviewId=id;const rows=$("review-rows");rows.replaceChildren();
  for(const item of data.items){const tr=document.createElement("tr");for(const k of ["review_type","outcome","reviewer_id","evidence_reference","notes","created_at","quotation_snapshot_hash"]){const td=document.createElement("td");td.textContent=String(item[k]??"");tr.append(td)}rows.append(tr)}
  const select=$("review-submit").elements.namedItem("review_type");select.replaceChildren();
@@ -327,8 +331,36 @@ async function loadReviews(id,current){
  $("review-submit").hidden=!select.options.length;$("review-status").textContent=(data.readiness.currentReviewsPassed?"Current reviews passed.":data.readiness.issues.join(" · "))+" | Stale reviews: "+data.readiness.staleCount+" | Final approval disabled.";
 }
 $("review-query").addEventListener("change",clearReviews);
-$("review-query").addEventListener("submit",async e=>{e.preventDefault();clearReviews();const current=session,id=new FormData(e.target).get("quotation_id");e.submitter.disabled=true;try{await loadReviews(id,current)}catch(err){if(current===session&&token)$("review-status").textContent=err.message}finally{e.submitter.disabled=false}});
-$("review-submit").addEventListener("submit",async e=>{e.preventDefault();const current=session,id=reviewId;if(!id||!token)return;const body=Object.fromEntries(new FormData(e.target));e.submitter.disabled=true;try{await api("POST",{...body,quotation_id:id},"review_evidence");if(current===session&&token&&reviewId===id){e.target.reset();await loadReviews(id,current)}}catch(err){if(current===session&&token)$("review-status").textContent=err.message}finally{e.submitter.disabled=false}});
+$("review-query").addEventListener("submit",async e=>{
+ e.preventDefault();
+ clearReviews();
+ const current=session, revision=reviewRevision, id=new FormData(e.target).get("quotation_id");
+ e.submitter.disabled=true;
+ try {
+   await loadReviews(id,current,revision);
+ } catch (err) {
+   if (isCurrentReview(id,current,revision)) $("review-status").textContent=err.message;
+ } finally {
+   e.submitter.disabled=false;
+ }
+});
+$("review-submit").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const current=session, revision=reviewRevision, id=reviewId;
+ if (!id || !isCurrentReview(id,current,revision)) return;
+ const body=Object.fromEntries(new FormData(e.target));
+ e.submitter.disabled=true;
+ try {
+   await api("POST",{...body,quotation_id:id},"review_evidence");
+   if (!isCurrentReview(id,current,revision)) return;
+   e.target.reset();
+   await loadReviews(id,current,revision);
+ } catch (err) {
+   if (isCurrentReview(id,current,revision)) $("review-status").textContent=err.message;
+ } finally {
+   e.submitter.disabled=false;
+ }
+});
 $("logout").addEventListener("click",()=>{clearReviews();$("review-query").reset();$("review-submit").reset();$("review-center").hidden=true});
 
 function clearFinalApproval(){$("final-approval-status").textContent="";$("final-approval-issues").replaceChildren()}
