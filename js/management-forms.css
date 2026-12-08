@@ -119,3 +119,5 @@ label > .help-icon { justify-self: start; }
 #supplier-details-fields { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:.65rem; }
 #supplier-details-fields dt { font-weight:600; }
 #supplier-details-fields dd { margin:0; overflow-wrap:anywhere; }
+
+#active-project-control { grid-column:1/-1; max-width:48rem; }
