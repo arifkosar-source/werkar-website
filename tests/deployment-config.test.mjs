@@ -38,6 +38,7 @@ test("Backend and private admin files are excluded from Cloudflare static assets
 
 test("Public Pages workflow never publishes private management entry points or scripts",()=>{
   const workflow=readFileSync(".github/workflows/static.yml","utf8");
+  assert.ok(workflow.includes("_site/js/management-form*"));
   for(const path of ["management.html","image-manager.html","inquiries.html"])
     assert.match(workflow,new RegExp("! -name '"+path.replace(".","\\.")+"'"));
   for(const path of ["management.html","image-manager.html","inquiries.html","js/management.js","js/inquiries-admin.js"])
@@ -48,6 +49,8 @@ test("Staging deploy script always selects the isolated staging Wrangler config"
   const deploy=readFileSync("worker/deploy-staging.mjs","utf8");
   assert.match(deploy,/wrangler\.staging\.jsonc/);
   assert.match(deploy,/--config/);
+  for(const path of ["management-forms.js","management-forms.css","management-form-data.js","management-form-phone.js","management-form-data.LICENSE.txt"])
+    assert.ok(deploy.includes(path),path);
   assert.doesNotMatch(deploy,/readFileSync\(join\(root, 'wrangler\.jsonc'/);
   for(const file of ["management.js","language-picker.js","language-picker.css","canada.svg","france.svg","germany.svg","turkey.svg"])
     assert.ok(deploy.includes(file),file);

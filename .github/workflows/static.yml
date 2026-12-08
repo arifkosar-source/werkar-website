@@ -39,7 +39,7 @@ jobs:
             if [ -d "$directory" ]; then cp -R "$directory" _site/; fi
           done
           # Keep private management scripts out of the public Pages artifact.
-          rm -f _site/js/management.js _site/js/inquiries-admin.js
+          rm -f _site/js/management.js _site/js/management-form* _site/js/inquiries-admin.js
           cp werkar-logo.png _site/
           test ! -e _site/management.html
           test ! -e _site/image-manager.html

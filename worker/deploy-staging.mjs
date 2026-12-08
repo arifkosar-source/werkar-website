@@ -50,7 +50,12 @@ try {
   mkdirSync(join(assets, 'js'), { recursive: true });
   mkdirSync(join(assets, 'images', 'flags'), { recursive: true });
   copyFileSync(join(root, 'management.html'), join(assets, 'management.html'));
-  for (const file of ['management.js', 'language-picker.js', 'language-picker.css']) {
+  const panelAssets = [
+    'management.js', 'management-forms.js', 'management-forms.css',
+    'management-form-data.js', 'management-form-phone.js', 'management-form-data.LICENSE.txt',
+    'language-picker.js', 'language-picker.css',
+  ];
+  for (const file of panelAssets) {
     copyFileSync(join(root, 'js', file), join(assets, 'js', file));
   }
   for (const file of ['canada.svg', 'france.svg', 'germany.svg', 'turkey.svg']) {

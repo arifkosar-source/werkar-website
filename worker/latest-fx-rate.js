@@ -1,0 +1,46 @@
+const freshFor = 6 * 60 * 60 * 1000;
+const fallbackFor = 7 * 24 * 60 * 60 * 1000;
+const rates = new Map();
+const pending = new Map();
+
+export async function latestFxRate(base, quote, fetcher = fetch, now = Date.now) {
+  const key = base + '/' + quote;
+  const cached = rates.get(key);
+  if (cached && now() - Date.parse(cached.fetched_at) < freshFor) return cached;
+  if (pending.has(key)) return pending.get(key);
+
+  const url = new URL('https://api.frankfurter.dev/v2/rates');
+  url.search = new URLSearchParams({ base, quotes: quote });
+  const load = (async () => {
+    try {
+      const response = await fetcher(url, { signal: AbortSignal.timeout(5000), redirect: 'manual' });
+      if (!response.ok) throw new Error('Reference provider unavailable');
+      const rows = await response.json();
+      const row = Array.isArray(rows) && rows.find(entry => entry?.base === base && entry.quote === quote);
+      if (!row || !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || !Number.isFinite(Date.parse(row.date)) ||
+          new Date(row.date).toISOString().slice(0, 10) !== row.date ||
+          row.date > new Date(now()).toISOString().slice(0, 10) || !Number.isFinite(row.rate) ||
+          row.rate <= 0 || row.rate >= 1e12) throw new Error('No valid reference rate');
+      const decimal = row.rate.toFixed(12).replace(/\.?0+$/, '');
+      if (Number(decimal) <= 0) throw new Error('Rate exceeds precision');
+      const result = {
+        source_currency: base, target_currency: quote, rate_date: row.date, rate_decimal: decimal,
+        source_name: 'Frankfurter', source_reference: url.href, fetched_at: new Date(now()).toISOString(),
+        stale: false
+      };
+      rates.delete(key);
+      rates.set(key, result);
+      if (rates.size > 200) rates.delete(rates.keys().next().value);
+      return result;
+    } catch (error) {
+      if (cached && now() - Date.parse(cached.fetched_at) < fallbackFor) return { ...cached, stale: true };
+      throw error;
+    }
+  })();
+  pending.set(key, load);
+  try {
+    return await load;
+  } finally {
+    pending.delete(key);
+  }
+}
