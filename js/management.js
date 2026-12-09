@@ -609,7 +609,7 @@ function syncSupplierSidebars(){
  const left=$("supplier-active-sidebar"),right=$("supplier-saved-sidebar");
  left.className=picker.className;right.className="";
  const heading=document.createElement("h2");heading.textContent=labels[0];const activeList=document.createElement("div");activeList.className="project-list";
- for(const p of (records.suppliers||[]).filter(p=>!p.status||String(p.status).toLowerCase()==="active")){const btn=document.createElement("button");btn.type="button";btn.textContent=p.name;btn.setAttribute("aria-pressed",String(p.id===selectedSupplierId));btn.onclick=()=>{selectedSupplierId=p.id;supplierCreating=false;renderSupplierWorkspace()};activeList.append(btn)}
+ for(const p of (records.suppliers||[]).filter(p=>["approved","active"].includes(String(p.status||"").toLowerCase()))){const btn=document.createElement("button");btn.type="button";btn.textContent=p.name;btn.setAttribute("aria-pressed",String(p.id===selectedSupplierId));btn.onclick=()=>{selectedSupplierId=p.id;supplierCreating=false;renderSupplierWorkspace()};activeList.append(btn)}
  left.replaceChildren(heading,activeList);
  const title=document.createElement("h2");title.textContent=labels[1];right.replaceChildren($("supplier-create"),title,$("supplier-search"),$("supplier-directory"));
 }
@@ -634,7 +634,8 @@ function renderSupplierWorkspace(){
    const button=document.createElement("button");button.type="button";button.setAttribute("aria-pressed",String(p.id===selectedSupplierId));button.textContent=p.name;const small=document.createElement("small");small.textContent=[p.city,p.country_code].filter(Boolean).join(" · ");button.append(small);button.addEventListener("click",()=>{selectedSupplierId=p.id;supplierCreating=false;renderSupplierWorkspace();list.querySelector('[aria-pressed="true"]')?.focus()});list.append(button);
  }
  if(!list.children.length)list.textContent=labels[11];
- $("supplier-banner").textContent=selected?selected.name:labels[1];const fields=$("supplier-fields");fields.replaceChildren();
+ const statusLabels={en:{approved:"Active",pending:"Pending review",inactive:"Inactive"},tr:{approved:"Aktif",pending:"İnceleme bekliyor",inactive:"Pasif"},de:{approved:"Aktiv",pending:"Prüfung ausstehend",inactive:"Inaktiv"},fr:{approved:"Actif",pending:"En attente",inactive:"Inactif"}}[lang]||{};
+ $("supplier-banner").textContent=selected?selected.name+" · "+(statusLabels[selected.status]||selected.status||"—"):labels[1];const fields=$("supplier-fields");fields.replaceChildren();
  if(selected)for(const [i,k] of ["name","country_code","city","website","contact_name","email","phone"].entries()){const pair=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=labels[i+4];dd.textContent=selected[k]||"—";if(k==="website"&&selected[k]){try{const url=new URL(selected[k]);if(["https:","http:"].includes(url.protocol)){const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=selected[k];dd.replaceChildren(link)}}catch{}}pair.append(dt,dd);fields.append(pair)}
  let links=$("supplier-catalogue-links");if(!links){links=document.createElement("div");links.id="supplier-catalogue-links";fields.after(links)}links.replaceChildren();
  if(selected){
