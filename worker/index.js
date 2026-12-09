@@ -1,3 +1,6 @@
+import {brandingPublicApi, brandingAdminApi, brandedDocumentApi} from "./branding-api.js";
+import {exportExpensesApi} from "./export-expenses-api.js";
+import {projectCockpitApi} from "./project-cockpit-api.js";
 import {drainJobs, jobQueueApi, queueEnabled} from "./job-queue.js";
 import {finalApprovalApi} from "./final-approval-api.js";
 import {reviewEvidenceApi} from "./review-evidence-api.js";
@@ -122,6 +125,10 @@ async function adminApi(request, env, pathname, ctx) {
       }
       return response;
     }
+    if(resource==="branding")return brandingAdminApi(request,env,user);
+    if(resource==="branded_document")return brandedDocumentApi(request,env,user);
+    if(resource==="export_expenses")return exportExpensesApi(request,env,user);
+    if(resource==="project_cockpit")return projectCockpitApi(request,env,user);
     if(resource==="users")return usersApi(request,env,user);
     if(resource==="final_approval")return finalApprovalApi(request,env,user);
     if(resource==="review_evidence")return reviewEvidenceApi(request,env,user);
@@ -178,6 +185,7 @@ export default {
     const url = new URL(request.url);
     try {
       if (googleAuthPaths.has(url.pathname)) return await googleAuthRoute(request, env);
+      if (url.pathname === "/api/branding" || url.pathname.startsWith("/api/branding/assets/")) return await brandingPublicApi(request,env);
       if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
       if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname, ctx);
       if(["/management.html","/management","/management/"].includes(url.pathname)){

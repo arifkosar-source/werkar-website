@@ -52,7 +52,7 @@ try {
   mkdirSync(join(assets, 'images', 'flags'), { recursive: true });
   copyFileSync(join(root, 'management.html'), join(assets, 'management.html'));
   const panelAssets = [
-    'management.js', 'management-forms.js', 'management-forms.css',
+    'management.js', 'management-help.js', 'management-help-data.js', 'management-cockpit.js', 'management-brand.js', 'management-export-expenses.js', 'management-export-costs.json', 'management-forms.js', 'management-forms.css',
     'management-form-data.js', 'management-form-certifications.json', 'management-form-phone.js', 'management-form-data.LICENSE.txt',
     'language-picker.js', 'language-picker.css',
   ];
@@ -61,6 +61,10 @@ try {
   }
   for (const file of ['canada.svg', 'france.svg', 'germany.svg', 'turkey.svg']) {
     copyFileSync(join(root, 'images', 'flags', file), join(assets, 'images', 'flags', file));
+  }
+  mkdirSync(join(assets, 'images', 'brand'), { recursive: true });
+  for (const file of ['werkar-logo-acik-yatay.svg','werkar-logo-koyu-yatay.svg','werkar-amblem-kare.svg']) {
+    copyFileSync(join(root, 'images', 'brand', file), join(assets, 'images', 'brand', file));
   }
   const stagedAssets = ['--assets', assets];
 

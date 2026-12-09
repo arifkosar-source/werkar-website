@@ -154,7 +154,7 @@
     return option(code, code + " - " + currencyNames.of(code) + (symbol && symbol !== code ? " (" + symbol + ")" : ""));
   });
   for (const id of ["project", "quotations-form", "quotation_costs-form", "fx_rates-form",
-    "cost_entries-form", "cost_conversions-form", "fx-lookup-form", "cost-report-form", "finance-form"]) {
+    "export-expense-form", "cost_entries-form", "cost_conversions-form", "fx-lookup-form", "cost-report-form", "finance-form"]) {
     for (const name of ["currency", "base_currency", "source_currency", "target_currency"]) {
       const original = field(id, name);
       if (!original) continue;
