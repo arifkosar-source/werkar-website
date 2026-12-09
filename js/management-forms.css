@@ -116,3 +116,40 @@ label > .help-icon { justify-self: start; }
 .project-information-grid dt { font-size:.875rem; font-weight:700; }
 .project-information-grid dd { margin:.3rem 0 0; padding:.5rem; background:#f3f5f7; border-radius:.35rem; overflow-wrap:anywhere; }
 #entry-center:not(.focused-operation) > section[data-operational-page="new-project"] { display:none; }
+
+
+/* Approved WERKAR reference: compact charcoal/red workspace.
+   Keep existing navigation, project selectors and authorization behavior. */
+body { background:#f6f7f8; color:#20242a; font-size:14px; }
+body > header { background:#151d25; padding:8px 24px; min-height:56px; gap:12px; }
+body > header .panel-brand img { max-height:36px; }
+.management-header-actions { gap:8px; }
+#help-launch { background:transparent; border-color:#59616a; min-height:34px; padding:6px 10px; }
+main, main:has(#project-directory:not([hidden])) { max-width:1600px; padding:16px 24px; }
+main > h1 { font-size:21px; margin:0 0 12px; }
+#message:empty { display:none; }
+#panel { gap:12px; }
+#identity-info { margin:0 0 4px; font-size:12px; color:#59616a; }
+#panel section { border-color:#e1e3e6; border-radius:7px; padding:14px; margin-bottom:12px; }
+#panel h2 { font-size:19px; margin:0 0 12px; }
+#panel h3 { font-size:15px; margin:16px 0 8px; }
+#panel form { gap:10px 14px; }
+#panel label { gap:4px; font-size:13px; }
+#panel input, #panel select, #panel textarea { border-color:#cfd3d8; border-radius:5px; padding:7px 9px; }
+#panel button { min-height:34px; padding:7px 10px; border-radius:5px; }
+#management-nav { gap:3px; }
+#management-nav button { border:1px solid transparent; background:transparent; color:#20242a; }
+#management-nav button[aria-current="page"] { background:#fce9eb; color:#a80d24; border-inline-start:3px solid #c8102e; }
+#panel .help-icon { min-height:26px; padding:0; background:#f0f1f3; color:#454d55; }
+#panel form button:not(.help-icon), #project-create { background:#c8102e; color:#fff; border-color:#c8102e; }
+#panel form button:disabled { opacity:.5; }
+.project-list button { border-color:#e1e3e6; }
+.project-list button[aria-pressed="true"], .project-banner { background:#fce9eb; color:#a80d24; border-inline-start:3px solid #c8102e; }
+.project-banner { padding:9px 12px; margin:0 0 12px; border-radius:4px; }
+.project-information-grid { gap:10px 14px; }
+.project-information-grid dd { background:#f7f8f9; border:1px solid #e5e7eb; padding:7px 9px; }
+#panel input:focus-visible, #panel select:focus-visible, #panel button:focus-visible { outline:2px solid #a80d24; outline-offset:2px; }
+@media (max-width:760px) {
+  body > header, main, main:has(#project-directory:not([hidden])) { padding:12px; }
+  #panel input:not([type=checkbox]), #panel select, #panel button:not(.help-icon) { min-height:44px; }
+}
