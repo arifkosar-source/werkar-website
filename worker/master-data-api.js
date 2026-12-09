@@ -61,6 +61,21 @@ export async function masterDataApi(request,env,actor){
   if(!["pending","approved","inactive"].includes(b.status))return json({error:"Invalid supplier status"},400);
   row.status=b.status;
  }
+ if(table==="suppliers"&&b.operation==="update"){
+  if(typeof b.id!=="string"||!b.id||b.id.length>80)return json({error:"Invalid supplier ID"},400);
+  if(typeof b.reason!=="string"||!b.reason.trim()||b.reason.length>500)return json({error:"Change reason required"},400);
+  const existing=await env.DB.prepare("SELECT * FROM suppliers WHERE id=?").bind(b.id).first();
+  if(!existing)return json({error:"Supplier not found"},404);
+  if(row.status!==undefined&&row.status!==existing.status)return json({error:"Use supplier lifecycle operation"},400);
+  delete row.status;
+  const keys=Object.keys(row), guard=keys.map(k=>k+" IS ?").join(" AND ");
+  const values=keys.map(k=>existing[k]??null);
+  const history=env.DB.prepare("INSERT INTO supplier_change_history (id,supplier_id,actor_id,action,reason,old_values,new_values) SELECT ?,id,?,'update',?,?,? FROM suppliers WHERE id=? AND status=? AND "+guard+" AND NOT EXISTS (SELECT 1 FROM supplier_archives WHERE supplier_id=suppliers.id)").bind(crypto.randomUUID(),actor,b.reason.trim(),JSON.stringify(existing),JSON.stringify({...existing,...row}),b.id,existing.status,...values);
+  const update=env.DB.prepare("UPDATE suppliers SET "+keys.map(k=>k+"=?").join(",")+" WHERE id=? AND status=? AND "+guard+" AND NOT EXISTS (SELECT 1 FROM supplier_archives WHERE supplier_id=suppliers.id)").bind(...Object.values(row),b.id,existing.status,...values);
+  const results=await env.DB.batch([history,update]);
+  if(!results[1].meta?.changes)return json({error:"Supplier archived or changed; refresh and retry"},409);
+  return json({id:b.id,updated:true});
+ }
  const id=crypto.randomUUID(),keys=Object.keys(row);
  try{
   if(table==="product_compliance"&&certificates.length){
