@@ -12,8 +12,11 @@ export async function purchaseApi(request,env,actor){
    const id=input?.quotation_id, number=input?.order_number;
    if(typeof id!=="string"||!id.trim()||id.length>80||typeof number!=="string"||!number.trim()||number.length>80)
      return json({error:"Invalid quotation or order number"},400);
-   const quote=await env.DB.prepare("SELECT id, status FROM quotations WHERE id=?").bind(id).first();
-   if(!quote)return json({error:"Quotation not found"},404);
+   const project=input?.project_id;
+   if(project!==undefined&&(typeof project!=="string"||!project.trim()||project.length>80))
+     return json({error:"Invalid project ID"},400);
+   const quote=await env.DB.prepare("SELECT id, status, project_id FROM quotations WHERE id=?").bind(id).first();
+   if(!quote||(project!==undefined&&quote.project_id!==project))return json({error:"Quotation not found"},404);
    const duplicate=await env.DB.prepare("SELECT id FROM purchase_orders WHERE order_number=?").bind(number.trim()).first();
    if(duplicate)return json({error:"Duplicate purchase order"},409);
    return json({quotationAccepted:quote.status==="accepted",releaseEnabled:false});

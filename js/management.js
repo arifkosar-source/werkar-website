@@ -322,7 +322,7 @@ $("logout").addEventListener("click",()=>{
  activeProject.value="";
  $("active-project-control").hidden=true;
 });
-function populate(resource,items){records[resource]=items;if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));document.querySelectorAll("select[data-source="+resource+"]").forEach(el=>{const old=el.value;el.replaceChildren(new Option("—",""));for(const p of items){if(resource==="quotations"&&activeProject.value&&el.form?.id==="compare-form"&&p.project_id!==activeProject.value)continue;el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));}el.value=old});if(resource==="projects")$("active-project-control").hidden=!capabilities?.read.includes("projects")}
+function populate(resource,items){records[resource]=items;if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));document.querySelectorAll("select[data-source="+resource+"]").forEach(el=>{const old=el.value;el.replaceChildren(new Option("—",""));for(const p of items){if(resource==="quotations"&&activeProject.value&&["compare-form","order-preview-form"].includes(el.form?.id)&&p.project_id!==activeProject.value)continue;el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));}el.value=old});if(resource==="projects")$("active-project-control").hidden=!capabilities?.read.includes("projects")}
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
 const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")];
 const operationalLinks=[...document.querySelectorAll("[data-operational-link]")];
@@ -400,7 +400,14 @@ window.werkarCatalogue = {
  async openOrder(quotationId) {
    if(!canPreviewOrder())return;
    await loadMaster("quotations");
-   $("order-preview-form").elements.quotation_id.value=quotationId;
+   const quote=records.quotations?.find(item=>item.id===quotationId);
+   if(!quote)return;
+   if(activeProject.value&&activeProject.value!==quote.project_id){
+     activeProject.value=quote.project_id;
+     activeProject.dispatchEvent(new Event("change"));
+   }
+   clearOrderPreview();
+   orderForm.elements.quotation_id.value=quotationId;
    showPanelPage("orders-center");
    $("order-preview-form").scrollIntoView({block:"start"});
  }
@@ -625,6 +632,7 @@ function clearOrderPreview() {
  orderRevision++;
  orderStatus.textContent="";
 }
+document.addEventListener("werkar:active-project",clearOrderPreview);
 orderForm.addEventListener("input",clearOrderPreview);
 orderForm.addEventListener("change",clearOrderPreview);
 orderForm.addEventListener("submit",async event=>{
@@ -636,6 +644,7 @@ orderForm.addEventListener("submit",async event=>{
  button.disabled=true;
  try {
    const payload=Object.fromEntries(new FormData(orderForm));
+   if(activeProject.value)payload.project_id=activeProject.value;
    if(capabilities?.job_queue){
      const job=await queueJob("purchase_order_preview",payload);
      if(isCurrent())orderStatus.textContent=translate("Job queued")+" #"+job.sequence;

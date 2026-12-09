@@ -25,11 +25,15 @@ test("checking an order draft validates input and never inserts an order",async(
  const reads=[];
  const DB={prepare(sql){
   assert.match(sql,/^SELECT /);
-  return {bind(value){reads.push(value);return {first:async()=>sql.includes("FROM quotations")?{id:"test-quote",status:"reviewed"}:null}}};
+  return {bind(value){reads.push(value);return {first:async()=>sql.includes("FROM quotations")?{id:"test-quote",status:"reviewed",project_id:"test-project"}:null}}};
  }};
  const response=await purchaseApi(request({quotation_id:"test-quote",order_number:" TEST-ORDER "}),{DB},"actor");
  assert.equal(response.status,200);
  assert.deepEqual(await response.json(),{quotationAccepted:false,releaseEnabled:false});
  assert.deepEqual(reads,["test-quote","TEST-ORDER"]);
+ reads.length=0;
+ assert.equal((await purchaseApi(request({quotation_id:"test-quote",order_number:"TEST-ORDER",project_id:"other-project"}),{DB},"actor")).status,404);
+ assert.deepEqual(reads,["test-quote"]);
+ assert.equal((await purchaseApi(request({quotation_id:"test-quote",order_number:"TEST-ORDER",project_id:"test-project"}),{DB},"actor")).status,200);
  assert.equal((await purchaseApi(request({quotation_id:"test-quote",order_number:" "}),{DB},"actor")).status,400);
 });
