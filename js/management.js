@@ -587,14 +587,33 @@ async function loadMaster(resource){if(!token||!capabilities?.read.includes(reso
 function refreshProjectRows(){
  for(const resource of Object.keys(masterFields))if(records[resource])renderMasterRows(resource);
 }
-function showSupplierDetails(p){
- const labels={en:["Supplier details","Company","Country","City","Website","Contact","Email","Phone","Close"],tr:["Tedarikçi bilgileri","Firma","Ülke","Şehir","Web sitesi","Yetkili","E-posta","Telefon","Kapat"],de:["Lieferantendetails","Firma","Land","Stadt","Website","Kontakt","E-Mail","Telefon","Schließen"],fr:["Détails du fournisseur","Entreprise","Pays","Ville","Site web","Contact","E-mail","Téléphone","Fermer"]}[document.documentElement.lang]||["Supplier details","Company","Country","City","Website","Contact","Email","Phone","Close"];
- const dialog=document.createElement("dialog");dialog.setAttribute("aria-label",labels[0]);dialog.style.cssText="width:min(540px,90vw);max-height:85vh;overflow:auto;padding:24px;border:1px solid #aaa;border-radius:12px;background:Canvas;color:CanvasText";
- const heading=document.createElement("h2");heading.textContent=labels[0];dialog.append(heading);
- const dl=document.createElement("dl");for(const [i,k] of ["name","country_code","city","website","contact_name","email","phone"].entries()){const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=labels[i+1];dt.style.fontWeight="bold";dd.textContent=p[k]||"—";dd.style.cssText="margin:4px 0 12px;overflow-wrap:anywhere";dl.append(dt,dd)}dialog.append(dl);
- const close=document.createElement("button");close.type="button";close.textContent=labels[8];close.addEventListener("click",()=>dialog.close());dialog.append(close);dialog.addEventListener("close",()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();close.focus();
+let selectedSupplierId="";
+function renderSupplierWorkspace(){
+ const form=$("suppliers-form"), section=form.closest("section");
+ const labels={en:["Supplier information","Choose a supplier","Search suppliers","New supplier","Company","Country","City","Website","Contact","Email","Phone","No matching suppliers"],tr:["Tedarikçi bilgileri","Tedarikçi seçin","Tedarikçi ara","Yeni tedarikçi","Firma","Ülke","Şehir","Web sitesi","Yetkili","E-posta","Telefon","Eşleşen tedarikçi yok"],de:["Lieferanteninformationen","Lieferant auswählen","Lieferanten suchen","Neuer Lieferant","Firma","Land","Stadt","Website","Kontakt","E-Mail","Telefon","Keine passenden Lieferanten"],fr:["Informations fournisseur","Choisir un fournisseur","Rechercher","Nouveau fournisseur","Entreprise","Pays","Ville","Site web","Contact","E-mail","Téléphone","Aucun fournisseur"]}[document.documentElement.lang]||[];
+ let workspace=$("supplier-workspace");
+ if(!workspace){
+   workspace=document.createElement("div");workspace.id="supplier-workspace";
+   const summary=document.createElement("div"), banner=document.createElement("p"), fields=document.createElement("dl"), directory=document.createElement("div"), search=document.createElement("input"), list=document.createElement("div"), create=document.createElement("button");
+   summary.id="supplier-summary";banner.id="supplier-banner";banner.className="project-banner";fields.id="supplier-fields";fields.className="project-information-grid";summary.append(banner,fields);
+   search.id="supplier-search";search.type="search";search.autocomplete="off";search.addEventListener("input",renderSupplierWorkspace);
+   list.id="supplier-directory";list.className="project-list";create.id="supplier-create";create.type="button";create.addEventListener("click",()=>{selectedSupplierId="";form.reset();renderSupplierWorkspace();form.querySelector("input")?.focus()});
+   directory.append(search,list,create);workspace.append(summary,directory);workspace.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px;margin-bottom:20px";form.before(workspace);
+ }
+ const items=projectRows("suppliers",records.suppliers||[]), search=$("supplier-search"), list=$("supplier-directory"), create=$("supplier-create");
+ search.placeholder=labels[2];search.setAttribute("aria-label",labels[2]);create.textContent=labels[3];create.hidden=!canWrite("suppliers");
+ const selected=items.find(p=>p.id===selectedSupplierId);if(!selected)selectedSupplierId="";
+ const query=search.value.trim().toLocaleLowerCase(lang);
+ list.replaceChildren();for(const p of items.filter(p=>[p.name,p.country_code,p.city].join(" ").toLocaleLowerCase(lang).includes(query))){
+   const button=document.createElement("button");button.type="button";button.setAttribute("aria-pressed",String(p.id===selectedSupplierId));button.textContent=p.name;const small=document.createElement("small");small.textContent=[p.city,p.country_code].filter(Boolean).join(" · ");button.append(small);button.addEventListener("click",()=>{selectedSupplierId=p.id;renderSupplierWorkspace();list.querySelector('[aria-pressed="true"]')?.focus()});list.append(button);
+ }
+ if(!list.children.length)list.textContent=labels[11];
+ $("supplier-banner").textContent=selected?selected.name:labels[1];const fields=$("supplier-fields");fields.replaceChildren();
+ if(selected)for(const [i,k] of ["name","country_code","city","website","contact_name","email","phone"].entries()){const pair=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=labels[i+4];dd.textContent=selected[k]||"—";pair.append(dt,dd);fields.append(pair)}
+ form.hidden=Boolean(selected)||!canWrite("suppliers");
+ $("suppliers-rows").closest(".scroll").hidden=true;
 }
-function renderMasterRows(resource){const rows=$(resource+"-rows");rows.replaceChildren();for(const p of projectRows(resource,records[resource])){const tr=document.createElement("tr");for(const k of masterFields[resource]){const td=document.createElement("td");const source={product_id:"products",project_id:"projects",supplier_id:"suppliers",quotation_id:"quotations",purchase_order_id:"purchase_orders",shipment_id:"shipments",cost_id:"cost_entries",fx_rate_id:"fx_rates"}[k];td.textContent=source?(records[source]?.find(x=>x.id===p[k])?.name||records[source]?.find(x=>x.id===p[k])?.reference||records[source]?.find(x=>x.id===p[k])?.order_number||records[source]?.find(x=>x.id===p[k])?.rate_date||p[k]):(k==="volume_m3"?(p.length_cm*p.width_cm*p.height_cm/1000000).toFixed(3):(p[k]??""));if(resource==="suppliers"&&k==="name"){const button=document.createElement("button");button.type="button";button.textContent=td.textContent;button.addEventListener("click",()=>showSupplierDetails(p));td.replaceChildren(button)}tr.append(td)}
+function renderMasterRows(resource){if(resource==="suppliers"){renderSupplierWorkspace();return}const rows=$(resource+"-rows");rows.replaceChildren();for(const p of projectRows(resource,records[resource])){const tr=document.createElement("tr");for(const k of masterFields[resource]){const td=document.createElement("td");const source={product_id:"products",project_id:"projects",supplier_id:"suppliers",quotation_id:"quotations",purchase_order_id:"purchase_orders",shipment_id:"shipments",cost_id:"cost_entries",fx_rate_id:"fx_rates"}[k];td.textContent=source?(records[source]?.find(x=>x.id===p[k])?.name||records[source]?.find(x=>x.id===p[k])?.reference||records[source]?.find(x=>x.id===p[k])?.order_number||records[source]?.find(x=>x.id===p[k])?.rate_date||p[k]):(k==="volume_m3"?(p.length_cm*p.width_cm*p.height_cm/1000000).toFixed(3):(p[k]??""));tr.append(td)}
  const printType={quotations:"quotation",purchase_orders:"order",product_compliance:"certificate"}[resource];
  if(printType){
    const cell=tr.insertCell();
@@ -608,7 +627,7 @@ function renderMasterRows(resource){const rows=$(resource+"-rows");rows.replaceC
  rows.append(tr)}}
 for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resource+"-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(resource==="project_products")payload.quantity=Number(payload.quantity);if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);if(capabilities?.job_queue&&queuedMasterForms.has(resource)){const job=await queueJob(resource,payload);if(current===session&&token){e.target.reset();queuedMessage(job.sequence)}return}await api("POST",payload,resource);if(current!==session)return;e.target.reset();message("Record saved.");try{await loadMaster(resource);if(resource==="products"&&payload.certificate_requirements)await loadMaster("product_compliance");if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
 $("auth").addEventListener("submit",()=>{session++});
-$("logout").addEventListener("click",()=>{session++;for(const source of Object.keys(records))delete records[source];selectActiveProject("");for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
+$("logout").addEventListener("click",()=>{session++;selectedSupplierId="";$("supplier-workspace")?.remove();for(const source of Object.keys(records))delete records[source];selectActiveProject("");for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
 const masterLoadGroups = [
   ["suppliers", "products"],
   ["product_compliance", "project_products", "supplier_products", "quotations"],
