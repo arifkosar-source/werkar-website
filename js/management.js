@@ -609,7 +609,7 @@ function syncSupplierSidebars(){
  const left=$("supplier-active-sidebar"),right=$("supplier-saved-sidebar");
  left.className=picker.className;right.className="";
  const heading=document.createElement("h2");heading.textContent=labels[0];const activeList=document.createElement("div");activeList.className="project-list";
- for(const p of projectRows("suppliers",records.suppliers||[]).filter(p=>!p.status||p.status==="active")){const btn=document.createElement("button");btn.type="button";btn.textContent=p.name;btn.setAttribute("aria-pressed",String(p.id===selectedSupplierId));btn.onclick=()=>{selectedSupplierId=p.id;supplierCreating=false;renderSupplierWorkspace()};activeList.append(btn)}
+ for(const p of (records.suppliers||[]).filter(p=>!p.status||p.status==="active")){const btn=document.createElement("button");btn.type="button";btn.textContent=p.name;btn.setAttribute("aria-pressed",String(p.id===selectedSupplierId));btn.onclick=()=>{selectedSupplierId=p.id;supplierCreating=false;renderSupplierWorkspace()};activeList.append(btn)}
  left.replaceChildren(heading,activeList);
  const title=document.createElement("h2");title.textContent=labels[1];right.replaceChildren($("supplier-create"),title,$("supplier-search"),$("supplier-directory"));
 }
@@ -635,7 +635,7 @@ function renderSupplierWorkspace(){
  }
  if(!list.children.length)list.textContent=labels[11];
  $("supplier-banner").textContent=selected?selected.name:labels[1];const fields=$("supplier-fields");fields.replaceChildren();
- if(selected)for(const [i,k] of ["name","country_code","city","website","contact_name","email","phone"].entries()){const pair=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=labels[i+4];dd.textContent=selected[k]||"—";pair.append(dt,dd);fields.append(pair)}
+ if(selected)for(const [i,k] of ["name","country_code","city","website","contact_name","email","phone"].entries()){const pair=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=labels[i+4];dd.textContent=selected[k]||"—";if(k==="website"&&selected[k]){try{const url=new URL(selected[k]);if(["https:","http:"].includes(url.protocol)){const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=selected[k];dd.replaceChildren(link)}}catch{}}pair.append(dt,dd);fields.append(pair)}
  form.hidden=!supplierCreating||!Boolean(capabilities?.write.includes("suppliers"));$("supplier-summary").hidden=supplierCreating;
  $("suppliers-rows").closest(".scroll").hidden=true;
  syncSupplierSidebars();
