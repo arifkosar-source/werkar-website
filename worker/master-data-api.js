@@ -57,6 +57,10 @@ export async function masterDataApi(request,env,actor){
  if(row.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email))return json({error:"Invalid email"},400);
  for(const k of ["website","catalogue_url","image_url","evidence_url"]){if(row[k]){try{if(!["https:","http:"].includes(new URL(row[k]).protocol))throw Error()}catch{return json({error:"Invalid "+k},400)}}}
  if(table==="product_compliance"){const product=await env.DB.prepare("SELECT id FROM products WHERE id=?").bind(row.product_id).first();if(!product)return json({error:"Product not found"},404)}
+ if(table==="suppliers"&&b.status!==undefined){
+  if(!["pending","approved","inactive"].includes(b.status))return json({error:"Invalid supplier status"},400);
+  row.status=b.status;
+ }
  const id=crypto.randomUUID(),keys=Object.keys(row);
  try{
   if(table==="product_compliance"&&certificates.length){
