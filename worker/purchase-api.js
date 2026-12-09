@@ -6,21 +6,6 @@ export async function purchaseApi(request,env,actor){
  if(!actor)return json({error:"Unauthorized"},401);
  if(!env.DB)return json({error:"Database unavailable"},503);
  const path=new URL(request.url).pathname.split("/").pop();
- if(path==="purchase_order_preview"){
-   if(request.method!=="POST")return json({error:"Method not allowed"},405);
-   let input;try{input=await request.json()}catch{return json({error:"Invalid JSON"},400)}
-   const id=input?.quotation_id, number=input?.order_number;
-   if(typeof id!=="string"||!id.trim()||id.length>80||typeof number!=="string"||!number.trim()||number.length>80)
-     return json({error:"Invalid quotation or order number"},400);
-   const project=input?.project_id;
-   if(project!==undefined&&(typeof project!=="string"||!project.trim()||project.length>80))
-     return json({error:"Invalid project ID"},400);
-   const quote=await env.DB.prepare("SELECT id, status, project_id FROM quotations WHERE id=?").bind(id).first();
-   if(!quote||(project!==undefined&&quote.project_id!==project))return json({error:"Quotation not found"},404);
-   const duplicate=await env.DB.prepare("SELECT id FROM purchase_orders WHERE order_number=?").bind(number.trim()).first();
-   if(duplicate)return json({error:"Duplicate purchase order"},409);
-   return json({quotationAccepted:quote.status==="accepted",releaseEnabled:false});
- }
  if(!["quotation_decisions","purchase_orders"].includes(path))return json({error:"Not found"},404);
  if(request.method==="GET"&&path==="quotation_decisions"&&new URL(request.url).searchParams.has("check")){
  const id=new URL(request.url).searchParams.get("check");

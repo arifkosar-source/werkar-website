@@ -1,9 +1,3 @@
-import { quotationDocumentsApi } from "./quotation-documents-api.js";
-import { supplierCatalogueApi } from "./supplier-catalogue-api.js";
-import {brandingPublicApi, brandingAdminApi, brandedDocumentApi} from "./branding-api.js";
-import {exportExpensesApi} from "./export-expenses-api.js";
-import {projectCockpitApi} from "./project-cockpit-api.js";
-import {drainJobs, jobQueueApi, queueEnabled} from "./job-queue.js";
 import {finalApprovalApi} from "./final-approval-api.js";
 import {reviewEvidenceApi} from "./review-evidence-api.js";
 import {usersApi} from "./users-api.js";
@@ -111,9 +105,8 @@ async function submitInquiry(request, env) {
   return json({ ok: true, id: row.id, notificationSent: notified }, 201);
 }
 
-async function adminApi(request, env, pathname, ctx) {
+async function adminApi(request, env, pathname) {
   const legacyInquiry = pathname === "/api/admin/inquiries" || /^\/api\/admin\/inquiries\/[a-f0-9-]+\/status$/i.test(pathname);
-  let canReadProjectCertificates=false;
   let actor;
   if (legacyInquiry) {
     if (!isAdmin(request, env)) return json({error:"Unauthorized"},401);
@@ -121,19 +114,6 @@ async function adminApi(request, env, pathname, ctx) {
     const user=await managementIdentity(request,env);
     if(!user)return json({error:"Unauthorized"},401);
     const resource=pathname.slice("/api/admin/".length);
-    if(resource==="jobs"){
-      const response=await jobQueueApi(request,env,user);
-      if(request.method==="POST"&&response.status===202&&ctx){
-        ctx.waitUntil(drainJobs(env).catch(()=>console.error("WERKAR job drain failed")));
-      }
-      return response;
-    }
-    if(resource==="quotation_documents")return quotationDocumentsApi(request,env,user);
-    if(resource==="supplier_catalogue")return supplierCatalogueApi(request,env,user);
-    if(resource==="branding")return brandingAdminApi(request,env,user);
-    if(resource==="branded_document")return brandedDocumentApi(request,env,user);
-    if(resource==="export_expenses")return exportExpensesApi(request,env,user);
-    if(resource==="project_cockpit")return projectCockpitApi(request,env,user);
     if(resource==="users")return usersApi(request,env,user);
     if(resource==="final_approval")return finalApprovalApi(request,env,user);
     if(resource==="review_evidence")return reviewEvidenceApi(request,env,user);
@@ -144,23 +124,22 @@ async function adminApi(request, env, pathname, ctx) {
       return json({items:result.results||[],limit:200});
     }
     if(resource==="session"&&request.method==="GET"){
-      const resources=["projects","suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","purchase_order_preview","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
-      return json({name:user.display_name,roles:user.roles,job_queue:await queueEnabled(env),auth_provider:env.AUTH_PROVIDER==="google"?"google":"cloudflare_access",read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
+      const resources=["projects","suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
+      return json({name:user.display_name,roles:user.roles,auth_provider:env.AUTH_PROVIDER==="google"?"google":"cloudflare_access",read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
     }
     const allowed=permits(user,resource,request.method);
     if(request.method!=="GET" && request.headers.get("origin")!==new URL(request.url).origin)return json({error:"Invalid origin"},403);
     await env.DB.prepare("INSERT INTO management_access_events(id,user_id,action,resource,outcome) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),user.id,request.method,resource.slice(0,200),allowed?"allowed":"denied").run();
     if(!allowed)return json({error:"Forbidden"},403);
-    canReadProjectCertificates=permits(user,"product_compliance","GET");
     actor=user.id;
   }
   if (pathname === "/api/admin/dashboard") return dashboardApi(request, env, actor);
-  if (pathname === "/api/admin/projects") return projectApi(request, env, actor, canReadProjectCertificates);
+  if (pathname === "/api/admin/projects") return projectApi(request, env, actor);
   if (["/api/admin/suppliers", "/api/admin/products", "/api/admin/product_compliance"].includes(pathname)) return masterDataApi(request, env, actor);
   if (["/api/admin/project_products","/api/admin/supplier_products"].includes(pathname)) return relationshipsApi(request, env, actor);
   if (["/api/admin/quotations","/api/admin/quotation_totals"].includes(pathname)) return quotationsApi(request, env, actor);
   if (["/api/admin/quotation_lines","/api/admin/quotation_costs"].includes(pathname)) return quotationItemsApi(request, env, actor);
-  if (["/api/admin/quotation_decisions","/api/admin/purchase_orders","/api/admin/purchase_order_preview"].includes(pathname)) return purchaseApi(request, env, actor);
+  if (["/api/admin/quotation_decisions","/api/admin/purchase_orders"].includes(pathname)) return purchaseApi(request, env, actor);
   if (["/api/admin/shipments","/api/admin/shipment_packages","/api/admin/shipment_documents","/api/admin/shipment_summary","/api/admin/shipment_events"].includes(pathname)) return logisticsApi(request, env, actor);
   if (["/api/admin/fx_rates","/api/admin/cost_entries","/api/admin/cost_conversions","/api/admin/fx_lookup","/api/admin/cost_report"].includes(pathname)) return fxApi(request, env, actor);
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
@@ -184,16 +163,12 @@ async function adminApi(request, env, pathname, ctx) {
 }
 
 export default {
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(drainJobs(env).catch(()=>console.error("WERKAR scheduled job drain failed")));
-  },
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     try {
       if (googleAuthPaths.has(url.pathname)) return await googleAuthRoute(request, env);
-      if (url.pathname === "/api/branding" || url.pathname.startsWith("/api/branding/assets/")) return await brandingPublicApi(request,env);
       if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
-      if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname, ctx);
+      if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname);
       if(["/management.html","/management","/management/"].includes(url.pathname)){
         const user=await managementIdentity(request,env);
         if(!user && env.AUTH_PROVIDER==="google" && request.method==="GET"){

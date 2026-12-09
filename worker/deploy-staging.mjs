@@ -15,8 +15,7 @@ const callback = 'https://werkar-management-staging.arifkosar.workers.dev/auth/g
 
 if (config.name !== worker || db?.database_id !== databaseId || db.database_name !== worker ||
     config.workers_dev !== true || config.preview_urls !== false || config.routes?.length ||
-    config.route || JSON.stringify(config.triggers?.crons) !== JSON.stringify(["* * * * *"]) ||
-    config.vars?.JOB_QUEUE_ENABLED !== "true" ||
+    config.route || config.triggers?.crons?.length ||
     !['/auth/google/*', '/api/*', '/management.html', '/management', '/management/']
       .every(path => config.assets?.run_worker_first?.includes(path))) {
   throw new Error('Wrangler configuration does not match the isolated WERKAR staging target.');
@@ -51,20 +50,11 @@ try {
   mkdirSync(join(assets, 'js'), { recursive: true });
   mkdirSync(join(assets, 'images', 'flags'), { recursive: true });
   copyFileSync(join(root, 'management.html'), join(assets, 'management.html'));
-  const panelAssets = [
-    'management.js', 'management-help.js', 'management-help-data.js', 'management-cockpit.js', 'management-brand.js', 'management-quotation-documents.js', 'management-supplier-catalogue.js', 'management-simulator.js', 'management-catalogue-import.js', 'management-excel-worker.js', 'management-sheetjs.js', 'management-sheetjs.LICENSE.txt', 'management-export-expenses.js', 'management-export-costs.json', 'management-forms.js', 'management-forms.css',
-    'management-form-data.js', 'management-form-certifications.json', 'management-form-phone.js', 'management-form-data.LICENSE.txt',
-    'language-picker.js', 'language-picker.css',
-  ];
-  for (const file of panelAssets) {
+  for (const file of ['management.js', 'language-picker.js', 'language-picker.css']) {
     copyFileSync(join(root, 'js', file), join(assets, 'js', file));
   }
   for (const file of ['canada.svg', 'france.svg', 'germany.svg', 'turkey.svg']) {
     copyFileSync(join(root, 'images', 'flags', file), join(assets, 'images', 'flags', file));
-  }
-  mkdirSync(join(assets, 'images', 'brand'), { recursive: true });
-  for (const file of ['werkar-logo-acik-yatay.svg','werkar-logo-koyu-yatay.svg','werkar-amblem-kare.svg']) {
-    copyFileSync(join(root, 'images', 'brand', file), join(assets, 'images', 'brand', file));
   }
   const stagedAssets = ['--assets', assets];
 
