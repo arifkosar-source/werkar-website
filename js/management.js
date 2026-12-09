@@ -657,14 +657,24 @@ $("fx-lookup-form").addEventListener("submit",async e=>{e.preventDefault();clear
 $("fx-copy").addEventListener("click",()=>{if(!referenceRate||!token)return;const form=$("fx_rates-form");for(const k of ["rate_date","source_currency","target_currency","rate_decimal","source_name","source_reference"])form.elements.namedItem(k).value=referenceRate[k];document.dispatchEvent(new Event("werkar:historic-rate"));form.scrollIntoView({block:"start"})});
 $("logout").addEventListener("click",()=>{clearReferenceRate();$("fx-lookup-form").reset()});
 
+let costReportRevision=0;
+function clearCostReport(){
+ costReportRevision++;
+ $("cost-report-rows").replaceChildren();
+ $("cost-report-status").textContent="";
+}
+$("cost-report-form").addEventListener("input",clearCostReport);
+$("cost-report-form").addEventListener("change",clearCostReport);
+document.addEventListener("werkar:active-project",clearCostReport);
 $("cost-report-form").addEventListener("submit",async e=>{
- e.preventDefault();const current=session,btn=e.submitter,rows=$("cost-report-rows"),out=$("cost-report-status"),params=new URLSearchParams(new FormData(e.target));rows.replaceChildren();out.textContent="";btn.disabled=true;
- try{const report=await api("GET",undefined,"cost_report?"+params.toString());if(current!==session||!token)return;
+ e.preventDefault();clearCostReport();const current=session,btn=e.submitter,rows=$("cost-report-rows"),out=$("cost-report-status"),params=new URLSearchParams(new FormData(e.target)),revision=costReportRevision;btn.disabled=true;
+ const isCurrent=()=>current===session&&token&&revision===costReportRevision;
+ try{const report=await api("GET",undefined,"cost_report?"+params.toString());if(!isCurrent())return;
  for(const row of report.rows){const tr=document.createElement("tr");for(const value of [row.type,row.estimatedCount?row.estimated:"—",row.actualCount?row.actual:"—",row.variance??"—",row.missing]){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}rows.append(tr)}
  out.textContent=translate("Recorded subtotals")+" ("+report.currency+"). "+translate("Missing conversions")+": "+report.missing.length+". "+translate("Report completeness has not been verified.");
- }catch(err){if(current===session)out.textContent=err.message}finally{btn.disabled=false}
+ }catch(err){if(isCurrent())out.textContent=err.message}finally{btn.disabled=false}
 });
-$("logout").addEventListener("click",()=>{$("cost-report-form").reset();$("cost-report-rows").replaceChildren();$("cost-report-status").textContent=""});
+$("logout").addEventListener("click",()=>{$("cost-report-form").reset();clearCostReport()});
 
 $("dashboard-refresh").addEventListener("click",async ()=>{
  const current=session,btn=$("dashboard-refresh"),rows=$("dashboard-rows"),out=$("dashboard-status");rows.replaceChildren();out.textContent="";btn.disabled=true;
