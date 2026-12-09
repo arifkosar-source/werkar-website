@@ -41,7 +41,7 @@
     original.hidden = true;
     original.after(shell);
     shell.append(input, list);
-    let selected, matches = [], active = -1;
+    let selected, matches = [], active = -1, searching = false;
 
     function close() {
       list.hidden = true;
@@ -49,20 +49,22 @@
       input.removeAttribute("aria-activedescendant");
     }
     function validate() {
-      input.setCustomValidity(!selected && (required || input.value.trim())
+      input.setCustomValidity((searching || !selected) && (required || input.value.trim())
         ? tr("Choose an option from the list.", "Listeden bir seçenek seçin.", "Choisissez une option de la liste.", "Wählen Sie einen Eintrag aus der Liste.")
         : "");
     }
     function sync() {
+      searching = false;
       selected = options.find(item => item.value === original.value);
       input.value = selected?.label || "";
       validate();
       close();
     }
     function set(value, notify = false) {
+      const changed = original.value !== value;
       original.value = value;
       sync();
-      if (notify) original.dispatchEvent(new Event("change", { bubbles: true }));
+      if (notify && changed) original.dispatchEvent(new Event("change", { bubbles: true }));
     }
     function choose(item) {
       if (item.create && !options.some(entry => entry.value === item.value)) options.push(option(item.value));
@@ -105,27 +107,28 @@
       list.hidden = false;
       input.setAttribute("aria-expanded", "true");
     }
-    input.addEventListener("focus", () => show(selected ? "" : input.value));
-    input.addEventListener("click", () => { if (list.hidden) show(selected ? "" : input.value); });
+    input.addEventListener("focus", () => show(selected && !searching ? "" : input.value));
+    input.addEventListener("click", () => { if (list.hidden) show(selected && !searching ? "" : input.value); });
     input.addEventListener("input", () => {
-      const hadSelection = Boolean(original.value);
-      selected = undefined;
-      original.value = "";
+      searching = true;
       validate();
-      if (hadSelection) original.dispatchEvent(new Event("change", { bubbles: true }));
       show(input.value);
     });
-    input.addEventListener("blur", close);
+    input.addEventListener("blur", () => {
+      if (searching && selected) sync();
+      else close();
+    });
     input.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        close();
+      if (event.key === "Escape" && !list.hidden) {
+        event.preventDefault();
+        sync();
       } else if (["ArrowDown", "ArrowUp"].includes(event.key)) {
         event.preventDefault();
-        if (list.hidden) show(selected ? "" : input.value);
+        if (list.hidden) show(selected && !searching ? "" : input.value);
         if (matches.length) highlight(active < 0
           ? (event.key === "ArrowDown" ? 0 : matches.length - 1)
           : (active + matches.length + (event.key === "ArrowDown" ? 1 : -1)) % matches.length);
-      } else if (event.key === "Enter" && !list.hidden && matches.length && (active >= 0 || !selected)) {
+      } else if (event.key === "Enter" && !list.hidden && matches.length && (active >= 0 || searching || !selected)) {
         event.preventDefault();
         choose(matches[active < 0 ? 0 : active]);
       }
@@ -242,6 +245,7 @@
   }
   locationFields("project", "CA");
   locationFields("suppliers-form", "");
+  for (const name of ["origin_country", "destination_country"]) combo(field("shipments-form", name), countryOptions);
 
   const classifications = [
     ["residential_low_rise", "residential", "Residential - Low-Rise (Part 9)", "Konut - Az katlı (Bölüm 9)", "Résidentiel - Faible hauteur (partie 9)", "Wohnen - Niedrigbau (Teil 9)"],
@@ -288,6 +292,10 @@
   const category = field("products-form", "category");
   const categories = divisions.map(([code, english, ...names]) =>
     option(code + " - " + english, code + " - " + tr(english, ...names)));
+  categories.push(
+    option("PVC Fenestration Systems",tr("PVC Fenestration Systems","PVC Doğrama Sistemleri","Systèmes de menuiserie PVC","PVC-Fenstersysteme")),
+    option("Aluminium Façade & Fenestration",tr("Aluminium Façade & Fenestration","Alüminyum Cephe ve Doğrama","Façades et menuiserie aluminium","Aluminiumfassaden und Fenster"))
+  );
   const categoryPicker = combo(category, categories,
     tr("Add new group", "Yeni grup ekle", "Ajouter un groupe", "Neue Gruppe hinzufügen"));
   document.addEventListener("werkar:products", event => {
@@ -310,7 +318,8 @@
   const europeanUnion = new Set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE".split(" "));
   const requirementPicker = combo(requirement, [],
     tr("Use another standard", "Başka standart kullan", "Utiliser une autre norme", "Andere Norm verwenden"));
-  combo(market, [...countryOptions, option("EU", "EU - " + regions.of("EU"))]);
+  market.required = false;
+  market.closest("label").hidden = true;
   function updateStandards() {
     const choices = standardOptions[market.value] || (europeanUnion.has(market.value) ? europe : worldStandards);
     requirementPicker.update(choices.map(value => option(value)));
@@ -319,6 +328,279 @@
   market.addEventListener("change", updateStandards);
   market.form.addEventListener("reset", () => queueMicrotask(updateStandards));
   updateStandards();
+
+  const productForm = byId("products-form");
+  const projectChoiceLabel = tr("Project", "Proje", "Projet", "Projekt");
+  function certificateProject(form, required = false) {
+    const input = document.createElement("select");
+    input.name = "certificate_project_id";
+    input.dataset.source = "projects";
+    input.required = required;
+    input.add(new Option("—", ""));
+    const label = document.createElement("label");
+    label.textContent = projectChoiceLabel;
+    label.append(input);
+    form.insertBefore(label, form.querySelector("button"));
+    return input;
+  }
+  const productProject = certificateProject(productForm);
+  const complianceProject = certificateProject(market.form, true);
+  let certificateProjects = new Map();
+  function projectContext(select) {
+    return certificateProjects.get(select.value) || {};
+  }
+  const catalogs = [];
+  let certificates = [];
+  let catalogUnavailable = false;
+  let productGroups = new Map();
+  let nextCertificate = 0;
+  const langIndex = { tr: 1, fr: 2, de: 3 }[locale] || 0;
+  const normalizeMarket = code => europeanUnion.has(code) ? "EU" : code;
+  function groupFor(value) {
+    const name = fold(value || "");
+    if (name.includes("pvc") || name.includes("upvc")) return "pvc";
+    if (/alumini?um|aluminyum/.test(name)) return "aluminium";
+    if (/^08\b|\b(?:openings|doors?|windows?|pencere|kapi|fenetres?|portes?|fenster|turen?)\b/.test(name)) return "openings";
+    return "";
+  }
+  const questions = [
+    {id:"fire", markets:["CA"], label:tr("Is this a public building or a Part 3 high-rise project?",
+      "Proje kamu binası veya yüksek katlı (Bölüm 3) yapı mı?", "Le projet est-il un bâtiment public ou de grande hauteur (partie 3) ?",
+      "Ist das Projekt ein öffentliches Gebäude oder ein Hochhaus nach Teil 3?")},
+    {id:"wind", markets:["US"], label:tr("Is the project in a high-wind or hurricane zone?",
+      "Proje yüksek rüzgâr veya kasırga bölgesinde mi ?", "Le projet se trouve-t-il en zone d’ouragans ou de vents forts ?",
+      "Liegt das Projekt in einer Starkwind- oder Hurrikanzone?")},
+    {id:"energy", markets:["CA","US"], label:tr("Does an energy incentive or green building requirement apply?",
+      "Projede enerji teşviki veya yeşil bina (LEED / ENERGY STAR) şartı var mı ?", "Une incitation énergétique ou une exigence de bâtiment durable s’applique-t-elle ?",
+      "Gilt eine Energieförderung oder Anforderung an nachhaltiges Bauen?")}
+  ];
+  const coastalState = /,\s*(?:FL|LA|TX|MS|AL|GA|SC|NC|VA|MD|DE|NJ|NY|CT|RI|MA|NH|ME|HI|PR|Florida|Louisiana|Texas|Mississippi|Alabama|Georgia|South Carolina|North Carolina|Virginia|Maryland|Delaware|New Jersey|New York|Connecticut|Rhode Island|Massachusetts|New Hampshire|Maine|Hawaii|Puerto Rico)$/i;
+  function certificationPanel(form, getGroup, getContext, dependencies, preview = false) {
+    const panel = document.createElement("fieldset");
+    panel.className = "certificate-panel";
+    const legend = document.createElement("legend");
+    legend.textContent = tr("Certification requirements", "Sertifika gereklilikleri", "Exigences de certification", "Zertifizierungsanforderungen");
+    const guidance = document.createElement("p");
+    guidance.textContent = tr("Selections are requirements to verify.", "Seçimler doğrulanacak gerekliliklerdir.",
+      "Les choix sont des exigences à vérifier.", "Die Auswahl enthält zu prüfende Anforderungen.");
+    const list = document.createElement("div");
+    list.className = "certificate-options";
+    const empty = document.createElement("p");
+    const notesLabel = document.createElement("label");
+    notesLabel.textContent = tr("Selected certificates / technical notes", "Seçilen sertifikalar / teknik notlar",
+      "Certificats sélectionnés / notes techniques", "Ausgewählte Zertifikate / technische Hinweise");
+    const notes = document.createElement("textarea");
+    notes.readOnly = true;
+    notes.rows = 4;
+    notesLabel.append(notes);
+    const payload = document.createElement("input");
+    payload.type = "hidden";
+    payload.name = "certificate_requirements";
+    const custom = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = tr("Add custom certificate", "Özel sertifika ekle", "Ajouter un certificat personnalisé", "Eigenes Zertifikat hinzufügen");
+    const customName = document.createElement("input");
+    customName.maxLength = 120;
+    const customNotes = document.createElement("textarea");
+    customNotes.maxLength = 350;
+    customNotes.rows = 2;
+    const add = document.createElement("button");
+    add.type = "button";
+    add.textContent = tr("Add to selection", "Seçime ekle", "Ajouter à la sélection", "Auswahl hinzufügen");
+    function labeled(text, control) {
+      const label = document.createElement("label");
+      label.textContent = text;
+      label.append(control);
+      return label;
+    }
+    custom.append(summary, labeled(tr("Certificate name", "Belge adı", "Nom du certificat", "Zertifikatsname"), customName),
+      labeled(tr("Description", "Açıklama", "Description", "Beschreibung"), customNotes), add);
+    const marketReadout = document.createElement("p");
+    const questionList = document.createElement("div");
+    questionList.className = "certificate-questions";
+    panel.append(legend, guidance, marketReadout, questionList, list, empty);
+    if (!preview) panel.append(custom, payload);
+    panel.append(notesLabel);
+    form.insertBefore(panel, form.querySelector("button"));
+    let selected = new Map();
+    let answers = new Map();
+    let entries = [];
+    let extras = [];
+    function writeSelection() {
+      const chosen = entries.filter(item => selected.get(item.id) ?? item.automatic);
+      notes.value = chosen.map(item => item.name + " — " + item.notes).join("\n\n");
+      payload.value = chosen.length ? JSON.stringify(chosen.map(item => ({
+        name: item.name, ...(item.custom ? {description:item.notes} : {})
+      }))) : "";
+    }
+    function render() {
+      const context = getContext();
+      const marketCode = context.country_code || "";
+      const code = normalizeMarket(marketCode);
+      custom.hidden = !marketCode;
+      const group = getGroup();
+      marketReadout.textContent = marketCode
+        ? tr("Project market", "Proje pazarı", "Marché du projet", "Projektmarkt") + " · " + marketCode + " - " + regions.of(marketCode)
+        : tr("Select a project to load its market.", "Pazarı yüklemek için bir proje seçin.",
+          "Choisissez un projet pour charger son marché.", "Projekt zur Auswahl des Markts wählen.");
+      const applicable = questions.filter(question => group && question.markets.includes(code) &&
+        (question.id !== "wind" || coastalState.test(context.city || "")));
+      questionList.replaceChildren(...applicable.map(question => {
+        const select = document.createElement("select");
+        select.add(new Option("—", ""));
+        select.add(new Option(tr("Yes", "Evet", "Oui", "Ja"), "yes"));
+        select.add(new Option(tr("No", "Hayır", "Non", "Nein"), "no"));
+        select.value = answers.get(question.id) || "";
+        select.addEventListener("change", () => {
+          const value = select.value;
+          answers.set(question.id, value);
+          for (const item of certificates) if (item.question === question.id) selected.delete(item.id);
+          render();
+          questionList.querySelector('[data-question="'+question.id+'"] select')?.focus();
+        });
+        const row = labeled(question.label, select);
+        row.dataset.question = question.id;
+        return row;
+      }));
+      entries = [
+        ...certificates.filter(item => code && item.groups.includes(group) &&
+          (item.markets.includes(code) || item.markets.includes("*")) &&
+          (!["fire","wind"].includes(item.question) || (applicable.some(question => question.id === item.question) && answers.get(item.question) === "yes"))).map(item => ({
+          id: item.id, name: item.name, fullName: item.fullName, scope: item.scope[langIndex],
+          summary: item.summary[langIndex], notes: item.notes[langIndex],
+          mandatory: item.defaultMarkets?.includes(code),
+          automatic: item.defaultMarkets?.includes(code) ||
+            (applicable.some(question => question.id === item.question) && answers.get(item.question) === "yes")
+        })),
+        ...extras
+      ];
+      list.replaceChildren(...entries.map(item => {
+        const row = document.createElement("div");
+        row.className = "certificate-choice";
+        const label = document.createElement("label");
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = selected.get(item.id) ?? Boolean(item.automatic);
+        check.addEventListener("change", () => {
+          selected.set(item.id, check.checked);
+          writeSelection();
+        });
+        const description = [item.fullName, item.scope, item.summary].filter(Boolean).join("\n");
+        label.title = description;
+        label.append(check, item.name);
+        if (item.mandatory) {
+          const badge = document.createElement("small");
+          badge.className = "certificate-required";
+          badge.textContent = tr("Mandatory standard · verify scope", "Zorunlu standart · kapsamı doğrulayın",
+            "Norme obligatoire · vérifier le champ", "Pflichtstandard · Geltungsbereich prüfen");
+          label.append(badge);
+        }
+        const info = document.createElement("details");
+        const toggle = document.createElement("summary");
+        toggle.textContent = "ⓘ";
+        toggle.setAttribute("aria-label", item.name + " — " + tr("Information", "Bilgi", "Informations", "Information"));
+        const popup = document.createElement("p");
+        popup.textContent = description;
+        info.append(toggle, popup);
+        row.append(label, info);
+        return row;
+      }));
+      empty.hidden = entries.length > 0;
+      empty.textContent = catalogUnavailable
+        ? tr("Catalog unavailable. You can add a custom requirement.", "Katalog yüklenemedi. Özel gereklilik ekleyebilirsiniz.",
+          "Catalogue indisponible. Ajoutez une exigence personnalisée.", "Katalog nicht verfügbar. Eigene Anforderung möglich.")
+        : tr("Select a relevant product group and market to see suggestions.", "Öneriler için ilgili ürün grubunu ve pazarı seçin.",
+          "Choisissez un groupe et un marché pour voir les suggestions.", "Produktgruppe und Markt für Vorschläge auswählen.");
+      writeSelection();
+    }
+    function reset() {
+      selected = new Map();
+      answers = new Map();
+      extras = [];
+      custom.open = false;
+      customName.value = "";
+      customNotes.value = "";
+      customName.setCustomValidity("");
+      customNotes.setCustomValidity("");
+      render();
+    }
+    add.addEventListener("click", () => {
+      const name = customName.value.trim(), description = customNotes.value.trim();
+      if (!name || !description) {
+        const missing = name ? customNotes : customName;
+        missing.setCustomValidity(tr("Complete this field.", "Bu alanı doldurun.", "Complétez ce champ.", "Dieses Feld ausfüllen."));
+        missing.reportValidity();
+        missing.setCustomValidity("");
+        return;
+      }
+      if (entries.some(item => fold(item.name) === fold(name)) || extras.length >= 10) {
+        customName.setCustomValidity(tr("Use a unique name. Up to 10 custom certificates.", "Benzersiz ad kullanın. En fazla 10 özel sertifika eklenebilir.",
+          "Utilisez un nom unique. 10 certificats personnalisés maximum.", "Eindeutigen Namen verwenden. Maximal 10 eigene Zertifikate."));
+        customName.reportValidity();
+        customName.setCustomValidity("");
+        return;
+      }
+      const id = "custom-" + ++nextCertificate;
+      extras.push({id, name, fullName:name, summary:description, notes:description, custom:true});
+      selected.set(id, true);
+      customName.value = "";
+      customNotes.value = "";
+      custom.open = false;
+      render();
+    });
+    for (const input of dependencies) input.addEventListener("change", reset);
+    form.addEventListener("reset", () => queueMicrotask(reset));
+    catalogs.push(render);
+    render();
+  }
+  function setComplianceMarket() {
+    market.value = projectContext(complianceProject).country_code || "";
+    updateStandards();
+  }
+  complianceProject.addEventListener("change", setComplianceMarket);
+  certificationPanel(productForm, () => groupFor(category.value), () => projectContext(productProject), [category, productProject]);
+  const complianceProduct = field("product_compliance-form", "product_id");
+  certificationPanel(market.form, () => groupFor(productGroups.get(complianceProduct.value)),
+    () => projectContext(complianceProject), [complianceProduct, complianceProject]);
+
+  const previewGroup = document.createElement("input");
+  const previewLabel = document.createElement("label");
+  previewLabel.textContent = tr("Product group for certification preview", "Sertifika önizlemesi için ürün grubu",
+    "Groupe de produits pour l’aperçu des certificats", "Produktgruppe für Zertifikatsvorschau");
+  previewGroup.name = "certificate_preview_group";
+  previewLabel.append(previewGroup);
+  project.insertBefore(previewLabel, project.querySelector("button"));
+  combo(previewGroup, [
+    option("openings", tr("Doors and windows", "Kapı ve pencere", "Portes et fenêtres", "Türen und Fenster")),
+    option("pvc", categories.find(item => item.value==="PVC Fenestration Systems").label),
+    option("aluminium", categories.find(item => item.value==="Aluminium Façade & Fenestration").label)
+  ]);
+  previewGroup.name = "";
+  const projectCountry = field("project", "country_code");
+  const projectCity = field("project", "city");
+  certificationPanel(project, () => previewGroup.value,
+    () => ({country_code: projectCountry.value, city: projectCity.value}),
+    [previewGroup, projectCountry, projectCity, type], true);
+  document.addEventListener("werkar:projects", event => {
+    certificateProjects = new Map(event.detail.map(item => [item.id,item]));
+    setComplianceMarket();
+    catalogs.forEach(render => render());
+  });
+  document.addEventListener("werkar:products", event => {
+    productGroups = new Map(event.detail.map(product => [product.id, product.category]));
+    catalogs.forEach(render => render());
+  });
+  fetch("/js/management-form-certifications.json").then(response => {
+    if (!response.ok) throw new Error("Certification catalog unavailable");
+    return response.json();
+  }).then(data => {
+    if (data.schemaVersion !== 1 || !Array.isArray(data.certificates)) throw new Error("Invalid certification catalog");
+    certificates = data.certificates;
+    catalogs.forEach(render => render());
+  }).catch(() => {
+    catalogUnavailable = true;
+    catalogs.forEach(render => render());
+  });
 
   for (const [form, name, hint] of [
     ["suppliers-form", "name", "organization"], ["suppliers-form", "website", "url"],
@@ -342,13 +624,13 @@
   const rate = field("fx_rates-form", "rate_decimal");
   const sourceName = field("fx_rates-form", "source_name");
   const sourceReference = field("fx_rates-form", "source_reference");
-  const status = document.createElement("p");
-  status.setAttribute("role", "status");
-  rateForm.append(status);
+  const status = byId("latest-rate-status");
+  const refresh = byId("fx-refresh");
   let revision = 0, controller, generated = false;
   function cancelRate() {
     revision++;
     controller?.abort();
+    refresh.disabled = !source.value || !target.value || source.value === target.value;
   }
   function clearRate() {
     rate.value = "";
@@ -366,23 +648,27 @@
     status.textContent = tr("Manual rate. Enter its source and reference.", "Manuel kur. Kaynağı ve referansı girin.",
       "Taux manuel. Indiquez la source et la référence.", "Manueller Kurs. Quelle und Referenz eingeben.");
   }
-  async function suggestRate() {
+  async function suggestRate(force = false) {
     cancelRate();
     const current = revision;
     const base = source.value, quote = target.value;
     const previousGenerated = generated;
-    clearRate();
-    if (previousGenerated) date.value = "";
+    if (!force) {
+      clearRate();
+      if (previousGenerated) date.value = "";
+    }
     status.textContent = "";
     const sameCurrency = base && quote && base === quote;
     if (quote) controls.get(target).input.setCustomValidity(sameCurrency ? tr("Choose a different currency.",
       "Farklı bir para birimi seçin.", "Choisissez une autre devise.", "Wählen Sie eine andere Währung.") : "");
     if (!base || !quote || sameCurrency) return;
     controller = new AbortController();
+    refresh.disabled = true;
     status.textContent = tr("Looking up the latest reference rate…", "Güncel referans kur aranıyor…",
       "Recherche du dernier taux de référence…", "Aktueller Referenzkurs wird gesucht…");
     try {
       const params = new URLSearchParams({ mode: "latest", base, quote });
+      if (force) params.set("refresh", "1");
       const response = await fetch("/api/admin/fx_lookup?" + params, { signal: controller.signal });
       if (!response.ok) throw new Error();
       const data = await response.json();
@@ -397,10 +683,13 @@
     } catch {
       if (current === revision) status.textContent = tr("Reference unavailable. Enter a rate manually.", "Referans kur alınamadı. Kuru elle girin.",
         "Référence indisponible. Saisissez un taux.", "Referenz nicht verfügbar. Kurs manuell eingeben.");
+    } finally {
+      if (current === revision) refresh.disabled = false;
     }
   }
-  source.addEventListener("change", suggestRate);
-  target.addEventListener("change", suggestRate);
+  source.addEventListener("change", () => suggestRate());
+  target.addEventListener("change", () => suggestRate());
+  refresh.addEventListener("click", () => suggestRate(true));
   rate.addEventListener("input", manualRate);
   date.addEventListener("change", () => {
     if (generated) clearRate();
@@ -408,7 +697,7 @@
   });
   sourceName.addEventListener("input", cancelRate);
   sourceReference.addEventListener("input", cancelRate);
-  rateForm.addEventListener("reset", () => { cancelRate(); generated = false; status.textContent = ""; });
+  rateForm.addEventListener("reset", () => { cancelRate(); refresh.disabled = true; generated = false; status.textContent = ""; });
   document.addEventListener("werkar:historic-rate", () => {
     cancelRate();
     generated = true;

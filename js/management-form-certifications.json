@@ -1,0 +1,327 @@
+{
+  "schemaVersion": 1,
+  "certificates": [
+    {
+      "id": "nafs",
+      "name": "NAFS",
+      "fullName": "North American Fenestration Standard — AAMA/WDMA/CSA 101/I.S.2/A440",
+      "groups": [
+        "openings",
+        "pvc",
+        "aluminium"
+      ],
+      "markets": [
+        "CA",
+        "US"
+      ],
+      "scope": [
+        "Canada and US · check the adopted code and product scope",
+        "Kanada ve ABD · yürürlükteki kod ve ürün kapsamını kontrol edin",
+        "Canada et États-Unis · vérifier le code applicable et le produit",
+        "Kanada und USA · geltendes Baurecht und Produktumfang prüfen"
+      ],
+      "summary": [
+        "Window, door and skylight performance.",
+        "Pencere, kapı ve çatı penceresi performansı.",
+        "Performance des fenêtres, portes et lanterneaux.",
+        "Leistung von Fenstern, Türen und Dachfenstern."
+      ],
+      "notes": [
+        "Record the applicable edition, air and water results, design pressure and tested assembly.",
+        "Uygulanan baskıyı, hava ve su test sonuçlarını, tasarım basıncını ve test edilen sistemi kaydedin.",
+        "Consigner l’édition, les essais air et eau, la pression et l’assemblage testé.",
+        "Ausgabe, Luft- und Wasserprüfung, Bemessungsdruck und geprüfte Einheit erfassen."
+      ],
+      "defaultMarkets": [
+        "CA"
+      ]
+    },
+    {
+      "id": "a440s1",
+      "name": "CSA A440S1",
+      "fullName": "CSA A440S1 — Canadian Supplement to NAFS",
+      "groups": [
+        "openings",
+        "pvc",
+        "aluminium"
+      ],
+      "markets": [
+        "CA"
+      ],
+      "scope": [
+        "Canada · check provincial and local adoption",
+        "Kanada · eyalet ve yerel uygulamayı kontrol edin",
+        "Canada · vérifier l’adoption provinciale et locale",
+        "Kanada · regionale Einführung prüfen"
+      ],
+      "summary": [
+        "Canadian supplement to NAFS.",
+        "NAFS standardının Kanada eki.",
+        "Supplément canadien à la NAFS.",
+        "Kanadische Ergänzung zu NAFS."
+      ],
+      "notes": [
+        "Check Canadian site exposure, performance grade and edition against the project requirements.",
+        "Kanada’daki saha maruziyetini, performans sınıfını ve baskıyı proje koşullarıyla karşılaştırın.",
+        "Vérifier l’exposition, la classe de performance et l’édition pour le projet.",
+        "Standortbeanspruchung, Leistungsklasse und Ausgabe für das Projekt prüfen."
+      ],
+      "defaultMarkets": [
+        "CA"
+      ]
+    },
+    {
+      "id": "energy-star",
+      "name": "ENERGY STAR®",
+      "fullName": "ENERGY STAR® — Windows, Doors and Skylights",
+      "groups": [
+        "openings",
+        "pvc",
+        "aluminium"
+      ],
+      "markets": [
+        "CA",
+        "US"
+      ],
+      "scope": [
+        "Canada and US · voluntary program, separate criteria",
+        "Kanada ve ABD · gönüllü program, ayrı kriterler",
+        "Canada et États-Unis · programme volontaire, critères distincts",
+        "Kanada und USA · freiwilliges Programm mit getrennten Kriterien"
+      ],
+      "summary": [
+        "Energy-efficiency certification for eligible models.",
+        "Uygun modeller için enerji verimliliği sertifikasyonu.",
+        "Certification énergétique des modèles admissibles.",
+        "Energieeffizienz-Zertifizierung geeigneter Modelle."
+      ],
+      "notes": [
+        "Check the model in the applicable program and record U-factor, SHGC and any required energy rating.",
+        "Modeli ilgili programda doğrulayın. U faktörünü, SHGC’yi ve varsa enerji derecesini kaydedin.",
+        "Vérifier le modèle dans le programme et relever le facteur U, le SHGC et l’indice énergétique applicable.",
+        "Modell im Programm prüfen und U-Wert, SHGC und erforderliche Energiekennzahl erfassen."
+      ],
+      "question": "energy"
+    },
+    {
+      "id": "nfrc",
+      "name": "NFRC",
+      "fullName": "National Fenestration Rating Council",
+      "groups": [
+        "openings",
+        "pvc",
+        "aluminium"
+      ],
+      "markets": [
+        "CA",
+        "US"
+      ],
+      "scope": [
+        "US and Canada · rating or evidence where specified",
+        "ABD ve Kanada · şartnamede istendiğinde derecelendirme veya kanıt",
+        "États-Unis et Canada · classement ou preuve selon le cahier des charges",
+        "USA und Kanada · Bewertung oder Nachweis nach Vorgabe"
+      ],
+      "summary": [
+        "Independent energy-performance ratings.",
+        "Bağımsız enerji performansı derecelendirmesi.",
+        "Cotation indépendante de la performance énergétique.",
+        "Unabhängige Bewertung der Energieeffizienz."
+      ],
+      "notes": [
+        "Use the rated configuration to compare U-factor and SHGC. Match the label to the offered model.",
+        "U faktörü ve SHGC karşılaştırmasını derecelendirilen konfigürasyon üzerinden yapın. Etiketi teklif edilen modelle eşleştirin.",
+        "Comparer facteur U et SHGC pour la configuration évaluée. Rapprocher l’étiquette du modèle offert.",
+        "U-Wert und SHGC für die bewertete Konfiguration vergleichen. Kennzeichnung dem angebotenen Modell zuordnen."
+      ],
+      "question": "energy"
+    },
+    {
+      "id": "ce-en14351",
+      "name": "CE — EN 14351-1",
+      "fullName": "EN 14351-1 — Windows and external pedestrian doorsets",
+      "groups": [
+        "openings",
+        "pvc",
+        "aluminium"
+      ],
+      "markets": [
+        "EU",
+        "TR"
+      ],
+      "scope": [
+        "EU and Türkiye · verify local rules and harmonised product scope",
+        "AB ve Türkiye · yerel mevzuatı ve uyumlaştırılmış ürün kapsamını kontrol edin",
+        "UE et Türkiye · vérifier la réglementation locale et le domaine harmonisé",
+        "EU und Türkiye · lokale Vorschriften und harmonisierten Produktumfang prüfen"
+      ],
+      "summary": [
+        "Performance declarations and CE marking for covered finished products.",
+        "Kapsamdaki bitmiş ürünler için performans beyanı ve CE işareti.",
+        "Déclaration de performance et marquage CE pour les produits finis couverts.",
+        "Leistungserklärung und CE-Kennzeichnung für erfasste Fertigprodukte."
+      ],
+      "notes": [
+        "Request the applicable Declaration of Performance for the finished window or external doorset. Check curtain walls, fire resistance and smoke control separately.",
+        "Bitmiş pencere veya dış yaya kapısı için geçerli Performans Beyanı’nı isteyin. Giydirme cephe, yangın ve duman kontrolünü ayrı değerlendirin.",
+        "Demander la déclaration de performance. Vérifier séparément murs-rideaux, feu et fumée.",
+        "Leistungserklärung anfordern. Vorhangfassaden, Brand- und Rauchschutz getrennt prüfen."
+      ],
+      "defaultMarkets": [
+        "EU",
+        "TR"
+      ]
+    },
+    {
+      "id": "qualicoat",
+      "name": "QUALICOAT",
+      "fullName": "QUALICOAT — Quality label for coated architectural aluminium",
+      "groups": [
+        "aluminium"
+      ],
+      "markets": [
+        "*"
+      ],
+      "scope": [
+        "International · voluntary or specification-driven",
+        "Uluslararası · gönüllü veya şartnameye bağlı",
+        "International · volontaire ou prescrit",
+        "International · freiwillig oder nach Ausschreibung"
+      ],
+      "summary": [
+        "Architectural aluminium coating quality.",
+        "Mimari alüminyum boya kaplaması kalitesi.",
+        "Qualité du revêtement de l’aluminium architectural.",
+        "Qualität der Beschichtung von Architekturaluminium."
+      ],
+      "notes": [
+        "Verify the coating applicator, coating class and exposure conditions for the supplied profiles.",
+        "Teslim edilecek profillerin kaplama uygulayıcısını, kaplama sınıfını ve maruziyet koşullarını doğrulayın.",
+        "Vérifier l’applicateur, la classe du revêtement et l’exposition.",
+        "Beschichter, Beschichtungsklasse und Beanspruchung prüfen."
+      ]
+    },
+    {
+      "id": "qualanod",
+      "name": "QUALANOD",
+      "fullName": "QUALANOD — Quality label for anodised aluminium",
+      "groups": [
+        "aluminium"
+      ],
+      "markets": [
+        "*"
+      ],
+      "scope": [
+        "International · voluntary or specification-driven",
+        "Uluslararası · gönüllü veya şartnameye bağlı",
+        "International · volontaire ou prescrit",
+        "International · freiwillig oder nach Ausschreibung"
+      ],
+      "summary": [
+        "Anodised aluminium finish quality.",
+        "Alüminyum eloksal kaplama kalitesi.",
+        "Qualité de l’anodisation de l’aluminium.",
+        "Qualität der Aluminiumanodisierung."
+      ],
+      "notes": [
+        "Check the anodiser’s licence and the specified anodic coating thickness for the supplied lot.",
+        "Eloksal uygulayıcısının lisansını ve teslimat partisinin istenen kaplama kalınlığını kontrol edin.",
+        "Vérifier la licence de l’anodiseur et l’épaisseur prescrite du lot.",
+        "Lizenz des Eloxierbetriebs und Schichtdicke der Lieferung prüfen."
+      ]
+    },
+    {
+      "id": "ral-gz716",
+      "name": "RAL-GZ 716",
+      "fullName": "RAL-GZ 716 — PVC window profile systems quality assurance",
+      "groups": [
+        "pvc"
+      ],
+      "markets": [
+        "*"
+      ],
+      "scope": [
+        "German-origin quality scheme · voluntary or specification-driven",
+        "Almanya kökenli kalite sistemi · gönüllü veya şartnameye bağlı",
+        "Label d’origine allemande · volontaire ou prescrit",
+        "Deutsches Gütezeichen · freiwillig oder nach Ausschreibung"
+      ],
+      "summary": [
+        "Quality mark for PVC window profile systems.",
+        "PVC pencere profil sistemleri için kalite işareti.",
+        "Label de qualité des systèmes de profilés PVC.",
+        "Gütezeichen für PVC-Fensterprofilsysteme."
+      ],
+      "notes": [
+        "Verify that the certificate covers the named profile system and manufacturer. Check finished-window performance separately.",
+        "Belgenin belirtilen profil sistemini ve üreticiyi kapsadığını doğrulayın. Bitmiş pencere performansını ayrı kontrol edin.",
+        "Vérifier le système et le fabricant couverts. Contrôler séparément la fenêtre finie.",
+        "Erfasstes Profilsystem und Hersteller prüfen. Leistung des fertigen Fensters getrennt beurteilen."
+      ]
+    },
+    {
+      "id": "ulc",
+      "name": "ULC — CAN/ULC-S104",
+      "fullName": "CAN/ULC-S104 — Fire Tests of Door Assemblies",
+      "groups": [
+        "openings",
+        "pvc",
+        "aluminium"
+      ],
+      "markets": [
+        "CA"
+      ],
+      "question": "fire",
+      "scope": [
+        "Project-specific application · confirm locally",
+        "Projeye bağlı uygulama · yerel şartı doğrulayın",
+        "Application selon le projet · vérifier localement",
+        "Projektabhängig · örtliche Vorgaben prüfen"
+      ],
+      "summary": [
+        "Fire testing of door assemblies.",
+        "Kapı takımlarının yangın testi.",
+        "Essais de feu des blocs-portes.",
+        "Brandprüfung von Türsystemen."
+      ],
+      "notes": [
+        "Confirm whether a fire-rated opening is required. Verify the complete tested door assembly and rating.",
+        "Yangına dayanımlı açıklık gerekip gerekmediğini doğrulayın. Test edilmiş kapı takımını ve dayanım süresini kontrol edin.",
+        "Vérifier le besoin de résistance au feu, le bloc-porte testé et son classement.",
+        "Erforderlichen Brandschutz, geprüftes Türsystem und Klassifizierung prüfen."
+      ]
+    },
+    {
+      "id": "florida-impact",
+      "name": "Miami-Dade NOA / FBC",
+      "fullName": "Miami-Dade Notice of Acceptance / Florida Building Code Product Approval",
+      "groups": [
+        "openings",
+        "pvc",
+        "aluminium"
+      ],
+      "markets": [
+        "US"
+      ],
+      "question": "wind",
+      "scope": [
+        "Project-specific application · confirm locally",
+        "Projeye bağlı uygulama · yerel şartı doğrulayın",
+        "Application selon le projet · vérifier localement",
+        "Projektabhängig · örtliche Vorgaben prüfen"
+      ],
+      "summary": [
+        "Impact or wind-pressure approvals for specified assemblies.",
+        "Belirtilen sistemler için darbe veya rüzgâr basıncı onayı.",
+        "Approbations de résistance aux chocs ou à la pression.",
+        "Zulassung für Stoß- oder Winddruckfestigkeit."
+      ],
+      "notes": [
+        "Check the adopted jurisdiction, site pressures, impact protection and the approval for the exact assembly.",
+        "Yetkili idareyi, saha basınçlarını, darbe korumasını ve ürün konfigürasyonuna ait onayı kontrol edin.",
+        "Vérifier la juridiction, les pressions, la protection et l’assemblage approuvé.",
+        "Zuständigkeit, Bemessungsdruck, Stoßschutz und Zulassung der konkreten Einheit prüfen."
+      ]
+    }
+  ]
+}
