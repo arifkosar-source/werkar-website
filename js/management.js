@@ -479,6 +479,7 @@ function showPanelPage(page,operation="",writeUrl=true) {
    else link.removeAttribute("aria-current");
  }
  if(operation)document.querySelector('[data-panel-page="entry-center"]').removeAttribute("aria-current");
+ supplierRoute=operation==="suppliers";syncSupplierSidebars();
  $("route-status").hidden=true;
  if(writeUrl && location.hash!=="#"+(operation||page)) history.pushState(null,"","#"+(operation||page));
  if(page==="cockpit-center")document.dispatchEvent(new Event("werkar:cockpit-open"));
@@ -588,6 +589,26 @@ function refreshProjectRows(){
  for(const resource of Object.keys(masterFields))if(records[resource])renderMasterRows(resource);
 }
 let selectedSupplierId="";
+let supplierRoute=false;
+function syncSupplierSidebars(){
+ const allowed=Boolean(capabilities?.read.includes("suppliers")), active=supplierRoute&&allowed;
+ const picker=$("project-picker"), directory=$("project-directory");
+ for(const [id,host] of [["supplier-active-sidebar",picker],["supplier-saved-sidebar",directory]]){
+   let el=$(id);if(!el){el=document.createElement("section");el.id=id;el.hidden=true;host.after(el)}
+   el.hidden=!active;
+ }
+ picker.hidden=active||!capabilities?.read.includes("projects");directory.hidden=active||!capabilities?.read.includes("projects");
+ if(!active)return;
+ const labels={en:["Active suppliers","Saved suppliers","Search suppliers","New supplier"],tr:["Aktif tedarikçiler","Kayıtlı tedarikçiler","Tedarikçi ara","Yeni tedarikçi"],de:["Aktive Lieferanten","Gespeicherte Lieferanten","Lieferanten suchen","Neuer Lieferant"],fr:["Fournisseurs actifs","Fournisseurs enregistrés","Rechercher","Nouveau fournisseur"]}[lang];
+ const workspace=$("supplier-workspace");if(!workspace)return;
+ const left=$("supplier-active-sidebar"),right=$("supplier-saved-sidebar");
+ left.className=picker.className;right.className=directory.className;right.style.gridArea=getComputedStyle(directory).gridArea;
+ const heading=document.createElement("h2");heading.textContent=labels[0];const activeList=document.createElement("div");activeList.className="project-list";
+ for(const p of projectRows("suppliers",records.suppliers||[]).filter(p=>!p.status||p.status==="active")){const btn=document.createElement("button");btn.type="button";btn.textContent=p.name;btn.setAttribute("aria-pressed",String(p.id===selectedSupplierId));btn.onclick=()=>{selectedSupplierId=p.id;renderSupplierWorkspace()};activeList.append(btn)}
+ left.replaceChildren(heading,activeList);
+ const title=document.createElement("h2");title.textContent=labels[1];right.replaceChildren(title,$("supplier-search"),$("supplier-directory"),$("supplier-create"));
+}
+
 function renderSupplierWorkspace(){
  const form=$("suppliers-form"), section=form.closest("section");
  const labels={en:["Supplier information","Choose a supplier","Search suppliers","New supplier","Company","Country","City","Website","Contact","Email","Phone","No matching suppliers"],tr:["Tedarikçi bilgileri","Tedarikçi seçin","Tedarikçi ara","Yeni tedarikçi","Firma","Ülke","Şehir","Web sitesi","Yetkili","E-posta","Telefon","Eşleşen tedarikçi yok"],de:["Lieferanteninformationen","Lieferant auswählen","Lieferanten suchen","Neuer Lieferant","Firma","Land","Stadt","Website","Kontakt","E-Mail","Telefon","Keine passenden Lieferanten"],fr:["Informations fournisseur","Choisir un fournisseur","Rechercher","Nouveau fournisseur","Entreprise","Pays","Ville","Site web","Contact","E-mail","Téléphone","Aucun fournisseur"]}[document.documentElement.lang]||[];
@@ -600,7 +621,7 @@ function renderSupplierWorkspace(){
    list.id="supplier-directory";list.className="project-list";create.id="supplier-create";create.type="button";create.addEventListener("click",()=>{selectedSupplierId="";form.reset();renderSupplierWorkspace();form.querySelector("input")?.focus()});
    directory.append(search,list,create);workspace.append(summary,directory);workspace.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px;margin-bottom:20px";form.before(workspace);
  }
- const items=projectRows("suppliers",records.suppliers||[]), search=$("supplier-search"), list=$("supplier-directory"), create=$("supplier-create");
+ const items=records.suppliers||[], search=$("supplier-search"), list=$("supplier-directory"), create=$("supplier-create");
  search.placeholder=labels[2];search.setAttribute("aria-label",labels[2]);create.textContent=labels[3];create.hidden=!canWrite("suppliers");
  const selected=items.find(p=>p.id===selectedSupplierId);if(!selected)selectedSupplierId="";
  const query=search.value.trim().toLocaleLowerCase(lang);
@@ -612,6 +633,7 @@ function renderSupplierWorkspace(){
  if(selected)for(const [i,k] of ["name","country_code","city","website","contact_name","email","phone"].entries()){const pair=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=labels[i+4];dd.textContent=selected[k]||"—";pair.append(dt,dd);fields.append(pair)}
  form.hidden=Boolean(selected)||!canWrite("suppliers");
  $("suppliers-rows").closest(".scroll").hidden=true;
+ syncSupplierSidebars();
 }
 function renderMasterRows(resource){if(resource==="suppliers"){renderSupplierWorkspace();return}const rows=$(resource+"-rows");rows.replaceChildren();for(const p of projectRows(resource,records[resource])){const tr=document.createElement("tr");for(const k of masterFields[resource]){const td=document.createElement("td");const source={product_id:"products",project_id:"projects",supplier_id:"suppliers",quotation_id:"quotations",purchase_order_id:"purchase_orders",shipment_id:"shipments",cost_id:"cost_entries",fx_rate_id:"fx_rates"}[k];td.textContent=source?(records[source]?.find(x=>x.id===p[k])?.name||records[source]?.find(x=>x.id===p[k])?.reference||records[source]?.find(x=>x.id===p[k])?.order_number||records[source]?.find(x=>x.id===p[k])?.rate_date||p[k]):(k==="volume_m3"?(p.length_cm*p.width_cm*p.height_cm/1000000).toFixed(3):(p[k]??""));tr.append(td)}
  const printType={quotations:"quotation",purchase_orders:"order",product_compliance:"certificate"}[resource];
@@ -627,7 +649,7 @@ function renderMasterRows(resource){if(resource==="suppliers"){renderSupplierWor
  rows.append(tr)}}
 for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resource+"-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(resource==="project_products")payload.quantity=Number(payload.quantity);if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);if(capabilities?.job_queue&&queuedMasterForms.has(resource)){const job=await queueJob(resource,payload);if(current===session&&token){e.target.reset();queuedMessage(job.sequence)}return}await api("POST",payload,resource);if(current!==session)return;e.target.reset();message("Record saved.");try{await loadMaster(resource);if(resource==="products"&&payload.certificate_requirements)await loadMaster("product_compliance");if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
 $("auth").addEventListener("submit",()=>{session++});
-$("logout").addEventListener("click",()=>{session++;selectedSupplierId="";$("supplier-workspace")?.remove();for(const source of Object.keys(records))delete records[source];selectActiveProject("");for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
+$("logout").addEventListener("click",()=>{session++;selectedSupplierId="";supplierRoute=false;$("supplier-active-sidebar")?.remove();$("supplier-saved-sidebar")?.remove();$("supplier-workspace")?.remove();for(const source of Object.keys(records))delete records[source];selectActiveProject("");for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
 const masterLoadGroups = [
   ["suppliers", "products"],
   ["product_compliance", "project_products", "supplier_products", "quotations"],
