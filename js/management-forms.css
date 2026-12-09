@@ -94,6 +94,7 @@ label > .help-icon { justify-self: start; }
   #brand-print { position:static; margin:0; border:0; padding:0; max-height:none; width:100%; }
   #brand-print .brand-print-tools, #brand-print-status { display:none; }
 }
+#entry-center:not(.focused-operation) > section[data-operational-page="new-project"],
 #entry-center.focused-operation > section:not([data-operational-page]),
 #entry-center > .inactive-operation { display:none; }
 
@@ -121,3 +122,8 @@ label > .help-icon { justify-self: start; }
 #supplier-details-fields dd { margin:0; overflow-wrap:anywhere; }
 
 #active-project-control { grid-column:1/-1; max-width:48rem; }
+
+#active-project-title, [data-panel-page="entry-center"], #active-project-fields dd { overflow-wrap:anywhere; }
+#active-project-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:1rem; }
+#active-project-fields dt { font-weight:600; }
+#active-project-fields dd { margin:.25rem 0 0; }

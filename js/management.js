@@ -147,7 +147,8 @@ const uiTranslations={"Active project":["Aktif proje","Aktives Projekt","Projet 
   ]
 });
 Object.assign(uiTranslations,{
- "Data entry":["Veri girişi","Datenerfassung","Saisie de données"],
+ "Management navigation":["Yönetim menüsü","Verwaltungsmenü","Navigation de gestion"],
+ "Select an active project above.":["Yukarıdan aktif projeyi seçin.","Wählen Sie oben ein aktives Projekt aus.","Sélectionnez un projet actif ci-dessus."],
  "User definitions":["Kullanıcı tanımları","Benutzerverwaltung","Gestion des utilisateurs"],
  "Create purchase order":["Sipariş oluşturma","Bestellung erstellen","Créer une commande"],
  "Order number":["Sipariş numarası","Bestellnummer","Numéro de commande"],
@@ -196,9 +197,9 @@ Object.assign(uiTranslations,{
  "Save notes":["Notları kaydet","Notizen speichern","Enregistrer les notes"]
 });
 const translate=s=>uiTranslations[s]?.[["tr","de","fr"].indexOf(lang)]||s;
-for(const el of document.querySelectorAll("h2,label,button,th,h3,legend,p,option")){for(const n of el.childNodes){if(n.nodeType===3&&n.textContent.trim()){if(el.tagName==="OPTION"&&!el.hasAttribute("value"))el.value=el.textContent; n.textContent=translate(n.textContent.trim())}}}
+for(const el of document.querySelectorAll("h2,label,button,th,h3,legend,p,option,dt")){for(const n of el.childNodes){if(n.nodeType===3&&n.textContent.trim()){if(el.tagName==="OPTION"&&!el.hasAttribute("value"))el.value=el.textContent; n.textContent=translate(n.textContent.trim())}}}
 document.title = document.querySelector('[data-t="title"]').textContent;
-document.getElementById("management-nav").setAttribute("aria-label", translate("Data entry"));
+document.getElementById("management-nav").setAttribute("aria-label", translate("Management navigation"));
 const languageGroup = document.querySelector(".management-language");
 const languageLabel = { en: "Language", fr: "Langue", de: "Sprache", tr: "Dil" };
 languageGroup?.setAttribute("aria-label", languageLabel[lang]);
@@ -308,6 +309,27 @@ window.werkarJobs = {
 
 const records={};
 const activeProject=$("active-project");
+const projectSummaryFields=$("active-project-fields");
+const projectSummaryTitle=$("active-project-title");
+const projectSummaryButton=document.querySelector('[data-panel-page="entry-center"]');
+const projectSummaryLabel=projectSummaryTitle.textContent;
+function renderProjectSummary(){
+ const project=records.projects?.find(item=>item.id===activeProject.value);
+ const title=project?.name || projectSummaryLabel;
+ projectSummaryTitle.textContent=projectSummaryButton.textContent=title;
+ $("active-project-empty").hidden=Boolean(project);
+ projectSummaryFields.hidden=!project;
+ for(const field of projectSummaryFields.querySelectorAll("[data-project-field]")){
+   const key=field.dataset.projectField;
+   let value=project?.[key];
+   if(key==="project_type"&&value){
+     value=window.werkarProjectTypeLabel?.(project.project_classification) ||
+       (keys.includes(value)?dict[lang]?.[keys.indexOf(value)]||value[0].toUpperCase()+value.slice(1):value);
+   }
+   field.textContent=key==="status"&&value?translate(value):value||"—";
+ }
+}
+document.addEventListener("werkar:active-project",renderProjectSummary);
 activeProject.addEventListener("change",()=>{
  for(const field of document.querySelectorAll(
    "#catalogue-project,#quotation-document-project,#export-expense-form select[name=project_id],#cost-report-form select[name=project_id]"
@@ -322,7 +344,10 @@ $("logout").addEventListener("click",()=>{
  activeProject.value="";
  $("active-project-control").hidden=true;
 });
-function populate(resource,items){records[resource]=items;if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));document.querySelectorAll("select[data-source="+resource+"]").forEach(el=>{const old=el.value;el.replaceChildren(new Option("—",""));for(const p of items){if(resource==="quotations"&&activeProject.value&&["compare-form","order-preview-form"].includes(el.form?.id)&&p.project_id!==activeProject.value)continue;el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));}el.value=old});if(resource==="projects")$("active-project-control").hidden=!capabilities?.read.includes("projects")}
+function populate(resource,items){records[resource]=items;if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));document.querySelectorAll("select[data-source="+resource+"]").forEach(el=>{const old=el.value;el.replaceChildren(new Option("—",""));for(const p of items){if(resource==="quotations"&&activeProject.value&&["compare-form","order-preview-form"].includes(el.form?.id)&&p.project_id!==activeProject.value)continue;el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));}el.value=old});if(resource==="projects"){
+ $("active-project-control").hidden=!capabilities?.read.includes("projects");
+ renderProjectSummary();
+}}
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
 const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")];
 const operationalLinks=[...document.querySelectorAll("[data-operational-link]")];

@@ -256,13 +256,15 @@
     ["infrastructure_civil", "other", "Infrastructure & Civil Works", "Altyapı ve kamu işleri", "Infrastructure et génie civil", "Infrastruktur und Tiefbau"],
     ["renovation_tenant_improvement", "other", "Renovation & Tenant Improvement", "Tadilat ve iç mekân iyileştirme", "Rénovation et aménagement locatif", "Sanierung und Mieterausbau"]
   ];
+  const classificationOptions = classifications.map(([code, , ...names]) => option(code, tr(...names)));
+  window.werkarProjectTypeLabel = code => classificationOptions.find(item => item.value === code)?.label;
   const project = byId("project");
   const oldType = field("project", "project_type");
   const type = document.createElement("input");
   type.name = "project_classification";
   type.required = true;
   oldType.replaceWith(type);
-  combo(type, classifications.map(([code, , ...names]) => option(code, tr(...names))));
+  combo(type, classificationOptions);
   const family = document.createElement("input");
   family.type = "hidden";
   family.name = "project_type";
