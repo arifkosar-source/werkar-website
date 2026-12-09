@@ -627,7 +627,7 @@ function renderSupplierWorkspace(){
    directory.append(search,list,create);workspace.append(summary,directory);directory.hidden=true;workspace.style.marginBottom="20px";form.before(workspace);
  }
  const items=records.suppliers||[], search=$("supplier-search"), list=$("supplier-directory"), create=$("supplier-create");
- search.placeholder=labels[2];search.setAttribute("aria-label",labels[2]);create.textContent=labels[3];create.hidden=!canWrite("suppliers");
+ search.placeholder=labels[2];search.setAttribute("aria-label",labels[2]);create.textContent=labels[3];create.hidden=!Boolean(capabilities?.write.includes("suppliers"));
  const selected=items.find(p=>p.id===selectedSupplierId);if(!selected)selectedSupplierId="";
  const query=search.value.trim().toLocaleLowerCase(lang);
  list.replaceChildren();for(const p of items.filter(p=>[p.name,p.country_code,p.city].join(" ").toLocaleLowerCase(lang).includes(query))){
@@ -636,7 +636,7 @@ function renderSupplierWorkspace(){
  if(!list.children.length)list.textContent=labels[11];
  $("supplier-banner").textContent=selected?selected.name:labels[1];const fields=$("supplier-fields");fields.replaceChildren();
  if(selected)for(const [i,k] of ["name","country_code","city","website","contact_name","email","phone"].entries()){const pair=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=labels[i+4];dd.textContent=selected[k]||"—";pair.append(dt,dd);fields.append(pair)}
- form.hidden=Boolean(selected)||!canWrite("suppliers");
+ form.hidden=Boolean(selected)||!Boolean(capabilities?.write.includes("suppliers"));
  $("suppliers-rows").closest(".scroll").hidden=true;
  syncSupplierSidebars();
 }
