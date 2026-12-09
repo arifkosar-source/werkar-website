@@ -127,3 +127,7 @@ label > .help-icon { justify-self: start; }
 #active-project-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:1rem; }
 #active-project-fields dt { font-weight:600; }
 #active-project-fields dd { margin:.25rem 0 0; }
+
+.active-project-toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:.75rem; margin-bottom:1rem; }
+.active-project-toolbar label { flex:1 1 18rem; margin:0; }
+.active-project-toolbar select { width:100%; }

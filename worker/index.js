@@ -113,6 +113,7 @@ async function submitInquiry(request, env) {
 
 async function adminApi(request, env, pathname, ctx) {
   const legacyInquiry = pathname === "/api/admin/inquiries" || /^\/api\/admin\/inquiries\/[a-f0-9-]+\/status$/i.test(pathname);
+  let canReadProjectCertificates=false;
   let actor;
   if (legacyInquiry) {
     if (!isAdmin(request, env)) return json({error:"Unauthorized"},401);
@@ -150,10 +151,11 @@ async function adminApi(request, env, pathname, ctx) {
     if(request.method!=="GET" && request.headers.get("origin")!==new URL(request.url).origin)return json({error:"Invalid origin"},403);
     await env.DB.prepare("INSERT INTO management_access_events(id,user_id,action,resource,outcome) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),user.id,request.method,resource.slice(0,200),allowed?"allowed":"denied").run();
     if(!allowed)return json({error:"Forbidden"},403);
+    canReadProjectCertificates=permits(user,"product_compliance","GET");
     actor=user.id;
   }
   if (pathname === "/api/admin/dashboard") return dashboardApi(request, env, actor);
-  if (pathname === "/api/admin/projects") return projectApi(request, env, actor);
+  if (pathname === "/api/admin/projects") return projectApi(request, env, actor, canReadProjectCertificates);
   if (["/api/admin/suppliers", "/api/admin/products", "/api/admin/product_compliance"].includes(pathname)) return masterDataApi(request, env, actor);
   if (["/api/admin/project_products","/api/admin/supplier_products"].includes(pathname)) return relationshipsApi(request, env, actor);
   if (["/api/admin/quotations","/api/admin/quotation_totals"].includes(pathname)) return quotationsApi(request, env, actor);

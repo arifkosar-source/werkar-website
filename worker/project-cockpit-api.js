@@ -44,7 +44,8 @@ export async function projectCockpitApi(request,env,user){
   const queries={
     projects:db.prepare(`SELECT p.id,p.code,p.name,p.country_code,p.city,p.project_type,p.base_currency,p.responsible,p.status,
       (SELECT json_extract(details_json,'$.project_classification') FROM project_events e
-        WHERE e.project_id=p.id AND action='created' ORDER BY created_at,id LIMIT 1) AS project_classification
+        WHERE e.project_id=p.id AND (action='created' OR (action='updated' AND json_extract(details_json,'$.kind')='project_profile'))
+        ORDER BY e.rowid DESC LIMIT 1) AS project_classification
       FROM projects p ORDER BY code LIMIT 501`),
     links:db.prepare(`SELECT pp.project_id,p.id AS product_id,p.name,p.category FROM project_products pp
       JOIN products p ON p.id=pp.product_id LIMIT 10001`),

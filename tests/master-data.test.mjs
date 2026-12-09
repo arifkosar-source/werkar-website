@@ -53,6 +53,7 @@ test('certificate market is derived from the saved project', async () => {
    assert.deepEqual(args,["project-test"]);
    return { first:async()=>({country_code:"CA"}) };
   }
+  if(sql.startsWith("SELECT product_id FROM project_products"))return {first:async()=>({product_id:"p"})};
   if(sql.startsWith("SELECT id FROM products"))return {first:async()=>({id:"p"})};
   return {sql,args};
  }}},batch:async rows=>{inserted=rows}};

@@ -41,12 +41,16 @@ export async function masterDataApi(request,env,actor){
  if(!certificates)return json({error:"Invalid certificate selection"},400);
  let certificateMarket=b.certificate_market;
  const projectId=b.certificate_project_id;
- if((table==="product_compliance"||(table==="products"&&certificates.length))&&projectId){
+ if((table==="product_compliance"||table==="products")&&projectId){
   if(typeof projectId!=="string"||projectId.length>80)return json({error:"Invalid project ID"},400);
   const project=await env.DB.prepare("SELECT country_code FROM projects WHERE id=?").bind(projectId).first();
   if(!project)return json({error:"Project not found"},404);
   certificateMarket=project.country_code;
-  if(table==="product_compliance")b.market_country=certificateMarket;
+  if(table==="product_compliance"){
+   b.market_country=certificateMarket;
+   const link=await env.DB.prepare("SELECT product_id FROM project_products WHERE project_id=? AND product_id=?").bind(projectId,b.product_id??"").first();
+   if(!link)return json({error:"Product is not linked to this project"},400);
+  }
  }
  if(table==="products"&&certificates.length&&
    (typeof certificateMarket!=="string"||!/^[A-Z]{2}$/.test(certificateMarket)))
@@ -58,6 +62,20 @@ export async function masterDataApi(request,env,actor){
  for(const k of ["website","catalogue_url","image_url","evidence_url"]){if(row[k]){try{if(!["https:","http:"].includes(new URL(row[k]).protocol))throw Error()}catch{return json({error:"Invalid "+k},400)}}}
  if(table==="product_compliance"){const product=await env.DB.prepare("SELECT id FROM products WHERE id=?").bind(row.product_id).first();if(!product)return json({error:"Product not found"},404)}
  const id=crypto.randomUUID(),keys=Object.keys(row);
+ const links=[];
+ if(table==="products"&&projectId){
+   if(!Number.isFinite(b.project_quantity)||b.project_quantity<=0||typeof b.project_unit!=="string"||!b.project_unit.trim()||b.project_unit.length>40)
+     return json({error:"Invalid quantity or unit"},400);
+   links.push(env.DB.prepare("INSERT INTO project_products(project_id,product_id,quantity,unit) VALUES(?,?,?,?)")
+     .bind(projectId,id,b.project_quantity,b.project_unit.trim()));
+ }
+ if(table==="suppliers"&&b.project_id){
+   if(typeof b.project_id!=="string"||b.project_id.length>80||typeof b.project_product_id!=="string"||b.project_product_id.length>80)
+     return json({error:"Invalid project product"},400);
+   const product=await env.DB.prepare("SELECT product_id FROM project_products WHERE project_id=? AND product_id=?").bind(b.project_id,b.project_product_id).first();
+   if(!product)return json({error:"Product is not linked to this project"},400);
+   links.push(env.DB.prepare("INSERT INTO supplier_products(supplier_id,product_id) VALUES(?,?)").bind(id,product.product_id));
+ }
  try{
   if(table==="product_compliance"&&certificates.length){
    const requirements=new Set([...certificates,...(row.requirement?[row.requirement]:[])]);
@@ -66,8 +84,8 @@ export async function masterDataApi(request,env,actor){
    return json({count:statements.length},201);
   }
   const insert=env.DB.prepare("INSERT INTO "+table+" (id,"+keys.join(",")+") VALUES ("+Array(keys.length+1).fill("?").join(",")+")").bind(id,...Object.values(row));
-  if(table==="products"&&certificates.length){
-   await env.DB.batch([insert,...certificates.map(requirement=>certificateInsert(env.DB,id,certificateMarket,requirement))]);
+  if(links.length||(table==="products"&&certificates.length)){
+   await env.DB.batch([insert,...links,...certificates.map(requirement=>certificateInsert(env.DB,id,certificateMarket,requirement))]);
   }else await insert.run();
  }catch(e){if(String(e).includes("UNIQUE constraint failed"))return json({error:"Duplicate record"},409);throw e}
  return json({id},201);

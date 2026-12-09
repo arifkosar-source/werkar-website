@@ -82,10 +82,13 @@ function renderGrid() {
 async function load(){
   const version=++loadVersion;
   try{
-    const result=await api();
+    const active=$("active-project").value;
+    const result=await api(active?"?"+new URLSearchParams({project_id:active}):"");
     if(version!==loadVersion)return;
     data=result;
-    for(const id of ["supplier","import-supplier"])select(get(id),data.suppliers.map(row=>[row.id,row.name]),id==="supplier"?"Tümü":"—");
+    const visibleSuppliers=new Set(data.items.map(row=>row.supplier_id));
+    select(get("supplier"),data.suppliers.filter(row=>!active||visibleSuppliers.has(row.id)).map(row=>[row.id,row.name]),"Tümü");
+    select(get("import-supplier"),data.suppliers.map(row=>[row.id,row.name]));
     select(get("category"),unique(data.items.map(row=>row.category)).map(value=>[value,value]),"Tümü");
     select(get("origin"),[...unique(data.items.map(row=>row.origin_country)).map(code=>[code,country(code)]),["unknown","Menşei belirtilmemiş"]],"Tümü");
     get("simulator").hidden=!data.can_price;
@@ -368,6 +371,17 @@ document.addEventListener("werkar:projects",event=>{
   queueMicrotask(projectChange);
 });
 document.addEventListener("werkar:catalogue-open",load);
+document.addEventListener("werkar:active-project",()=>{
+  loadVersion++;
+  data=null;
+  chosen.clear();
+  requestKey=null;
+  get("grid").replaceChildren();
+  get("expenses").replaceChildren();
+  get("place").value="";
+  renderLines();
+  if(!$("supplier-catalogue-center").hidden)load();
+});
 $("logout").addEventListener("click",()=>{
   loadVersion++;data=null;target="";chosen.clear();rateCache.clear();requestKey=null;
   mappingKey++;headers=[];sourceRows=[];previewRows=[];

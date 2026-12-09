@@ -121,15 +121,19 @@ export async function supplierCatalogueApi(request,env,user) {
       const current=await rateFor(db,base,target,null);
       return json({current,locked});
     }
-    const [items,suppliers]=await db.batch([
-      db.prepare(`SELECT p.id AS product_id,p.sku,p.name,p.category,p.model,p.technical_specs,
+    const projectId=params.get("project_id");
+    if(projectId!==null&&!str(projectId,80))return json({error:"Invalid project ID"},400);
+    const itemQuery=db.prepare(`SELECT p.id AS product_id,p.sku,p.name,p.category,p.model,p.technical_specs,
         s.id AS supplier_id,s.name AS supplier,s.country_code AS supplier_country,
         ${available?"c.origin_country, COALESCE(c.catalogue_url,p.catalogue_url) AS catalogue_url, COALESCE(c.image_url,p.image_url) AS image_url":"NULL AS origin_country,p.catalogue_url,p.image_url"},
         ${available?"COALESCE(c.unit,'each')":"'each'"} AS unit,
         ${available&&canPrice?"c.unit_price,c.currency":"NULL AS unit_price,NULL AS currency"}
         FROM supplier_products sp JOIN suppliers s ON s.id=sp.supplier_id JOIN products p ON p.id=sp.product_id
         ${available?"LEFT JOIN supplier_catalogue c ON c.supplier_id=s.id AND c.product_id=p.id":""}
-        ORDER BY s.name,p.sku LIMIT 2001`),
+        ${projectId?"WHERE EXISTS (SELECT 1 FROM project_products pp WHERE pp.project_id=? AND pp.product_id=p.id)":""}
+        ORDER BY s.name,p.sku LIMIT 2001`);
+    const [items,suppliers]=await db.batch([
+      projectId?itemQuery.bind(projectId):itemQuery,
       db.prepare("SELECT id,name FROM suppliers ORDER BY name LIMIT 2001")
     ]);
     if(items.results.length>2000||suppliers.results.length>2000)return json({error:"Catalogue capacity exceeded"},413);

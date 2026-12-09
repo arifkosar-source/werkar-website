@@ -147,6 +147,15 @@ const uiTranslations={"Active project":["Aktif proje","Aktives Projekt","Projet 
   ]
 });
 Object.assign(uiTranslations,{
+ "Project product":["Proje ürünü","Projektprodukt","Produit du projet"],
+ "Project quantity":["Proje miktarı","Projektmenge","Quantité du projet"],
+ "Project unit":["Proje ölçü birimi","Projekteinheit","Unité du projet"],
+ "Product is not linked to this project":["Ürün bu projeye bağlı değil.","Das Produkt ist diesem Projekt nicht zugeordnet.","Le produit n’est pas associé à ce projet."],
+ "Project details":["Proje Bilgileri / Künyesi","Projektdaten","Fiche de projet"],
+ "Create new project":["Yeni Proje Oluştur","Neues Projekt erstellen","Créer un projet"],
+ "+ Create new project":["+ Yeni Proje Oluştur","+ Neues Projekt erstellen","+ Créer un projet"],
+ "Update project details":["Proje Bilgilerini Güncelle","Projektdaten aktualisieren","Mettre à jour le projet"],
+ "Project changed. Reload and try again.":["Proje değişti. Sayfayı yenileyip tekrar deneyin.","Das Projekt wurde geändert. Bitte neu laden.","Le projet a changé. Rechargez la page."],
  "Management navigation":["Yönetim menüsü","Verwaltungsmenü","Navigation de gestion"],
  "Select an active project above.":["Yukarıdan aktif projeyi seçin.","Wählen Sie oben ein aktives Projekt aus.","Sélectionnez un projet actif ci-dessus."],
  "User definitions":["Kullanıcı tanımları","Benutzerverwaltung","Gestion des utilisateurs"],
@@ -209,7 +218,40 @@ async function api(method="GET",body,resource="projects"){const r=await fetch("/
 async function load(){const data=await api();populate("projects",data.projects);const rows=$("rows");rows.replaceChildren();for(const p of data.projects){const tr=document.createElement("tr");tr.dataset.projectId=p.id;for(const k of ["code","name","city","base_currency","status"]){const td=document.createElement("td");td.textContent=p[k]??"";tr.append(td)}
  rows.append(tr)}}
 $("auth").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{capabilities=await api("GET",undefined,"session");token="active";applyCapabilities();$("identity-info").textContent=capabilities.name+" · "+capabilities.roles.join(", ");if(capabilities.read.includes("projects"))await load();$("login").hidden=true;$("panel").hidden=false;message("");startJobs()}catch(err){token="";message(err.message)}finally{btn.disabled=false}});
-$("project").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(capabilities?.job_queue){const job=await queueJob("projects",payload);if(token){e.target.reset();queuedMessage(job.sequence)}return}await api("POST",payload);e.target.reset();message("Project saved.");try{await load()}catch{message("Project saved; list refresh failed.")}}catch(err){message(err.message)}finally{btn.disabled=false}});
+$("project").addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!token||!capabilities?.write.includes("projects"))return;
+ const selected=records.projects?.find(item=>item.id===activeProject.value);
+ const current=session;
+ const button=event.submitter;
+ button.disabled=true;
+ try{
+   const payload=Object.fromEntries(new FormData(event.target));
+   if(payload.project_classification===payload.project_type||!payload.project_classification)delete payload.project_classification;
+   payload.certificate_requirements=JSON.parse(payload.certificate_requirements||"[]");
+   if(selected){
+     payload.id=selected.id;
+     payload.version=selected.version;
+     if(!selected.owner_reference&&payload.owner_reference===selected.code)delete payload.owner_reference;
+   }
+   if(!selected&&capabilities.job_queue){
+     const job=await queueJob("projects",payload);
+     if(current===session&&!activeProject.value){event.target.reset();queuedMessage(job.sequence);}
+     return;
+   }
+   const saved=await api("POST",payload);
+   if(current!==session)return;
+   try{
+     await load();
+     if(!selected&&!activeProject.value){
+       activeProject.value=saved.id;
+       activeProject.dispatchEvent(new Event("change"));
+     }
+     message("Project saved.");
+   }catch{message("Project saved; list refresh failed.")}
+ }catch(error){if(current===session)message(error.message)}
+ finally{button.disabled=false}
+});
 $("logout").addEventListener("click",async()=>{const provider=capabilities?.auth_provider;token="";capabilities=null;$("identity-info").textContent="";$("rows").replaceChildren();$("project").reset();$("panel").hidden=true;$("login").hidden=false;message("");if(provider!=="google"){location.assign("/cdn-cgi/access/logout");return}
  try{const response=await fetch("/auth/google/logout",{method:"POST",credentials:"same-origin"});if(!response.ok)throw Error("Sign-out failed.");location.assign("/auth/google/start")}catch(error){message(error.message)}});
 
@@ -269,7 +311,9 @@ async function refreshJobs() {
      try{
        if(job.resource==="projects"&&capabilities.read.includes("projects"))await load();
        if(queuedMasterForms.has(job.resource))await loadMaster(job.resource);
-       if(job.resource==="products")await loadMaster("product_compliance");
+       if(job.resource==="products")await Promise.all([loadMaster("product_compliance"),loadMaster("project_products")]);
+       if(job.resource==="suppliers")await loadMaster("supplier_products");
+       syncProjectSelectors();
        if(job.resource==="users")await loadUsers();
      }catch{if(current===session&&token)$("jobs-status").textContent=translate("Record saved; list refresh failed.");}
      if(current!==session||!token)return;
@@ -329,24 +373,63 @@ function renderProjectSummary(){
    field.textContent=key==="status"&&value?translate(value):value||"—";
  }
 }
-document.addEventListener("werkar:active-project",renderProjectSummary);
-activeProject.addEventListener("change",()=>{
+let currentProjectFormKey;
+function renderProjectForm(){
+ const item=records.projects?.find(project=>project.id===activeProject.value);
+ const writable=Boolean(capabilities?.write.includes("projects"));
+ const label=translate(item?"Project details":"Create new project");
+ const form=$("project");
+ form.closest("section").querySelector("h2").firstChild.textContent=label;
+ const link=document.querySelector('[data-operational-link="new-project"]');
+ link.textContent=label;
+ link.hidden=!item&&!writable;
+ form.closest("section").hidden=!item&&!writable;
+ const submit=form.querySelector("button[type=submit], button[data-t=save]");
+ submit.hidden=!writable;
+ submit.textContent=translate(item?"Update project details":"Save project");
+ const nextKey=JSON.stringify([item?.id,item?.version,writable]);
+ if(nextKey!==currentProjectFormKey){
+   currentProjectFormKey=nextKey;
+   document.dispatchEvent(new CustomEvent("werkar:project-form",{detail:{item,writable}}));
+ }
+}
+document.addEventListener("werkar:active-project",()=>{
+ renderProjectSummary();
+ renderProjectForm();
+});
+$("create-project").addEventListener("click",()=>{
+ currentProjectFormKey=undefined;
+ activeProject.value="";
+ activeProject.dispatchEvent(new Event("change"));
+ showPanelPage("entry-center","new-project");
+});
+function syncProjectSelectors(clear=false){
  for(const field of document.querySelectorAll(
-   "#catalogue-project,#quotation-document-project,#export-expense-form select[name=project_id],#cost-report-form select[name=project_id]"
+   'select[data-source="projects"]:not(#active-project),#catalogue-project,#quotation-document-project'
  )){
+   field.disabled=Boolean(activeProject.value);
+   if(!activeProject.value&&!clear)continue;
    if(field.value===activeProject.value)continue;
    field.value=activeProject.value;
    field.dispatchEvent(new Event("change",{bubbles:true}));
  }
+}
+activeProject.addEventListener("change",()=>{
+ syncProjectSelectors(true);
  document.dispatchEvent(new CustomEvent("werkar:active-project",{detail:activeProject.value}));
+ if(activeProject.value && !$("entry-center").hidden && !$("entry-center").classList.contains("focused-operation"))showPanelPage("entry-center","new-project");
 });
 $("logout").addEventListener("click",()=>{
  activeProject.value="";
+ currentProjectFormKey=undefined;
  $("active-project-control").hidden=true;
+ $("create-project").hidden=true;
 });
 function populate(resource,items){records[resource]=items;if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));document.querySelectorAll("select[data-source="+resource+"]").forEach(el=>{const old=el.value;el.replaceChildren(new Option("—",""));for(const p of items){if(resource==="quotations"&&activeProject.value&&["compare-form","order-preview-form"].includes(el.form?.id)&&p.project_id!==activeProject.value)continue;el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));}el.value=old});if(resource==="projects"){
  $("active-project-control").hidden=!capabilities?.read.includes("projects");
  renderProjectSummary();
+ renderProjectForm();
+ syncProjectSelectors();
 }}
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
 const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")];
@@ -446,7 +529,7 @@ window.werkarCockpit = {
  },
  open(formId,projectId,productId,quotationId) {
    if(!this.canOpen(formId))return;
-   if(formId==="order-preview-form"&&projectId&&activeProject.value!==projectId){
+   if(projectId&&activeProject.value!==projectId){
      activeProject.value=projectId;
      activeProject.dispatchEvent(new Event("change"));
    }
@@ -489,7 +572,8 @@ function applyCapabilities(){
  if(section && resource!=="purchase_orders")section.hidden=!canRead(resource)&&!canWrite(resource);
  if(form)form.hidden=!canWrite(resource);
  }
- $("project").closest("section").hidden=!canWrite("projects");
+ $("create-project").hidden=!canWrite("projects");
+ renderProjectForm();
  $("rows").closest("section").hidden=!canRead("projects");
  for(const [id,resource] of [["compare-form","quotation_totals"],["shipment-summary-form","shipment_summary"],["fx-lookup-form","fx_lookup"],["cost-report-form","cost_report"],["executive-dashboard","dashboard"],["performance-report","dashboard"],["finance-report","dashboard"]]){
  const el=$(id);if(el)el.closest("section").hidden=!canRead(resource);
@@ -519,7 +603,53 @@ supplierDetails.addEventListener("close",()=>{
  $("supplier-details-title").textContent="";
  $("supplier-details-fields").replaceChildren();
 });
-async function loadMaster(resource){if(!token||!capabilities?.read.includes(resource))return;const current=session;const data=await api("GET",undefined,resource);if(current!==session||!token)return;populate(resource,data.items);const rows=$(resource+"-rows");rows.replaceChildren();for(const p of data.items){const tr=document.createElement("tr");for(const k of masterFields[resource]){const td=document.createElement("td");const source={product_id:"products",project_id:"projects",supplier_id:"suppliers",quotation_id:"quotations",purchase_order_id:"purchase_orders",shipment_id:"shipments",cost_id:"cost_entries",fx_rate_id:"fx_rates"}[k];td.textContent=source?(records[source]?.find(x=>x.id===p[k])?.name||records[source]?.find(x=>x.id===p[k])?.reference||records[source]?.find(x=>x.id===p[k])?.order_number||records[source]?.find(x=>x.id===p[k])?.rate_date||p[k]):(k==="volume_m3"?(p.length_cm*p.width_cm*p.height_cm/1000000).toFixed(3):(p[k]??""));tr.append(td)}
+const projectScopedResources=["suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_lines","quotation_costs","cost_entries","cost_conversions"];
+function scopedItems(resource,items){
+ const projectId=activeProject.value;
+ if(!projectId||!projectScopedResources.includes(resource))return items;
+ const links=(records.project_products||[]).filter(row=>row.project_id===projectId);
+ const quotes=(records.quotations||[]).filter(row=>row.project_id===projectId);
+ const products=new Set(links.map(row=>row.product_id));
+ const suppliers=new Set([...quotes.map(row=>row.supplier_id),...(records.supplier_products||[]).filter(row=>products.has(row.product_id)).map(row=>row.supplier_id)]);
+ const project=records.projects?.find(row=>row.id===projectId);
+ const market=["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE"].includes(project?.country_code)?"EU":project?.country_code;
+ switch(resource){
+ case "products":return items.filter(row=>products.has(row.id));
+ case "suppliers":return items.filter(row=>suppliers.has(row.id));
+ case "product_compliance":return items.filter(row=>products.has(row.product_id)&&(row.market_country===project?.country_code||row.market_country===market));
+ case "supplier_products":return items.filter(row=>products.has(row.product_id));
+ case "quotation_lines":case "quotation_costs":return items.filter(row=>quotes.some(quote=>quote.id===row.quotation_id));
+ case "cost_conversions":return items.filter(row=>records.cost_entries?.some(cost=>cost.id===row.cost_id&&cost.project_id===projectId));
+ default:return items.filter(row=>row.project_id===projectId);
+ }
+}
+function refreshProjectTables(){
+ const projectSelected=Boolean(activeProject.value);
+ for(const label of document.querySelectorAll("[data-product-project-field],#supplier-project-product")){
+   label.hidden=!projectSelected;
+   const input=label.querySelector("input,select");
+   input.required=projectSelected;
+ }
+ const linked=scopedItems("products",records.products||[]);
+ for(const input of [$("supplier-project-product").querySelector("select"),$("product_compliance-form").elements.product_id]){
+   const previous=input.value;
+   input.replaceChildren(new Option("—",""),...(projectSelected?linked:records.products||[]).map(product=>new Option(product.sku+" · "+product.name,product.id)));
+   input.value=Array.from(input.options).some(option=>option.value===previous)?previous:"";
+   if(input.value!==previous)input.dispatchEvent(new Event("change"));
+ }
+ for(const resource of projectScopedResources)if(records[resource])renderMasterRows(resource);
+}
+document.addEventListener("werkar:active-project",refreshProjectTables);
+async function loadMaster(resource){
+ if(!token||!capabilities?.read.includes(resource))return;
+ const current=session;
+ const data=await api("GET",undefined,resource);
+ if(current!==session||!token)return;
+ populate(resource,data.items);
+ if(projectScopedResources.includes(resource))refreshProjectTables();
+ else renderMasterRows(resource);
+}
+function renderMasterRows(resource){const rows=$(resource+"-rows");rows.replaceChildren();for(const p of scopedItems(resource,records[resource])){const tr=document.createElement("tr");for(const k of masterFields[resource]){const td=document.createElement("td");const source={product_id:"products",project_id:"projects",supplier_id:"suppliers",quotation_id:"quotations",purchase_order_id:"purchase_orders",shipment_id:"shipments",cost_id:"cost_entries",fx_rate_id:"fx_rates"}[k];td.textContent=source?(records[source]?.find(x=>x.id===p[k])?.name||records[source]?.find(x=>x.id===p[k])?.reference||records[source]?.find(x=>x.id===p[k])?.order_number||records[source]?.find(x=>x.id===p[k])?.rate_date||p[k]):(k==="volume_m3"?(p.length_cm*p.width_cm*p.height_cm/1000000).toFixed(3):(p[k]??""));tr.append(td)}
  if(resource==="suppliers"){
    const button=document.createElement("button");
    button.type="button";
@@ -539,7 +669,51 @@ async function loadMaster(resource){if(!token||!capabilities?.read.includes(reso
    cell.append(button);
  }
  rows.append(tr)}}
-for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resource+"-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(resource==="project_products")payload.quantity=Number(payload.quantity);if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);if(capabilities?.job_queue&&queuedMasterForms.has(resource)){const job=await queueJob(resource,payload);if(current===session&&token){e.target.reset();queuedMessage(job.sequence)}return}await api("POST",payload,resource);if(current!==session)return;e.target.reset();message("Record saved.");try{await loadMaster(resource);if(resource==="products"&&payload.certificate_requirements)await loadMaster("product_compliance");if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
+for(const resource of Object.keys(masterFields).filter(resource=>$(resource+"-form"))){
+ $(resource+"-form").addEventListener("submit",async event=>{
+   event.preventDefault();
+   const current=session, button=event.submitter, form=event.target;
+   const payload=Object.fromEntries(new FormData(form));
+   const projectId=activeProject.value;
+   button.disabled=true;
+   try{
+     if(projectId){
+       if(form.elements.namedItem("project_id")||resource==="suppliers")payload.project_id=projectId;
+       if(resource==="products"||resource==="product_compliance")payload.certificate_project_id=projectId;
+     }
+     if(resource==="products")payload.project_quantity=Number(payload.project_quantity);
+     if(resource==="project_products")payload.quantity=Number(payload.quantity);
+     if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);
+     if(resource==="shipment_packages"){
+       for(const key of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[key]=Number(payload[key]);
+     }
+     if(capabilities?.job_queue&&queuedMasterForms.has(resource)){
+       const job=await queueJob(resource,payload);
+       if(current===session&&token){
+         if(activeProject.value===projectId){form.reset();syncProjectSelectors();}
+         queuedMessage(job.sequence);
+       }
+       return;
+     }
+     await api("POST",payload,resource);
+     if(current!==session)return;
+     if(activeProject.value===projectId)form.reset();
+     message("Record saved.");
+     try{
+       await loadMaster(resource);
+       const related={
+         products:["product_compliance","project_products"],
+         suppliers:["supplier_products"],
+         quotation_decisions:["quotations"],
+         shipment_events:["shipments"]
+       };
+       await Promise.all((related[resource]||[]).map(loadMaster));
+       if(current===session)syncProjectSelectors();
+     }catch{if(current===session)message("Record saved; list refresh failed.");}
+   }catch(error){if(current===session)message(error.message);}
+   finally{button.disabled=false;}
+ });
+}
 $("auth").addEventListener("submit",()=>{session++});
 $("logout").addEventListener("click",()=>{session++;for(const source of ["projects","products","suppliers","quotations","purchase_orders","shipments","fx_rates","cost_entries","cost_conversions"])populate(source,[]);for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
 const masterLoadGroups = [
@@ -600,9 +774,13 @@ $("fx-lookup-form").addEventListener("submit",async e=>{e.preventDefault();clear
 $("fx-copy").addEventListener("click",()=>{if(!referenceRate||!token)return;const form=$("fx_rates-form");for(const k of ["rate_date","source_currency","target_currency","rate_decimal","source_name","source_reference"])form.elements.namedItem(k).value=referenceRate[k];document.dispatchEvent(new Event("werkar:historic-rate"));form.scrollIntoView({block:"start"})});
 $("logout").addEventListener("click",()=>{clearReferenceRate();$("fx-lookup-form").reset()});
 
+document.addEventListener("werkar:active-project",()=>{
+ $("cost-report-rows").replaceChildren();
+ $("cost-report-status").textContent="";
+});
 $("cost-report-form").addEventListener("submit",async e=>{
- e.preventDefault();const current=session,btn=e.submitter,rows=$("cost-report-rows"),out=$("cost-report-status"),params=new URLSearchParams(new FormData(e.target));rows.replaceChildren();out.textContent="";btn.disabled=true;
- try{const report=await api("GET",undefined,"cost_report?"+params.toString());if(current!==session||!token)return;
+ e.preventDefault();const current=session,btn=e.submitter,rows=$("cost-report-rows"),out=$("cost-report-status"),params=new URLSearchParams(new FormData(e.target)),projectId=activeProject.value;if(projectId)params.set("project_id",projectId);rows.replaceChildren();out.textContent="";btn.disabled=true;
+ try{const report=await api("GET",undefined,"cost_report?"+params.toString());if(current!==session||!token||projectId!==activeProject.value)return;
  for(const row of report.rows){const tr=document.createElement("tr");for(const value of [row.type,row.estimatedCount?row.estimated:"—",row.actualCount?row.actual:"—",row.variance??"—",row.missing]){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}rows.append(tr)}
  out.textContent=translate("Recorded subtotals")+" ("+report.currency+"). "+translate("Missing conversions")+": "+report.missing.length+". "+translate("Report completeness has not been verified.");
  }catch(err){if(current===session)out.textContent=err.message}finally{btn.disabled=false}

@@ -136,6 +136,10 @@
     original.form.addEventListener("reset", () => queueMicrotask(sync));
     const control = {
       set, sync, input,
+      restore(value) {
+        if(value&&!options.some(item=>item.value===value))options.push(option(value));
+        set(value,true);
+      },
       update(items, preserve = false) {
         const previous = original.value;
         options = items;
@@ -264,13 +268,14 @@
   type.name = "project_classification";
   type.required = true;
   oldType.replaceWith(type);
-  combo(type, classificationOptions);
+  const legacyTypes = Array.from(oldType.options||[]).filter(item=>item.value).map(item=>option(item.value,item.textContent));
+  combo(type, [...classificationOptions,...legacyTypes]);
   const family = document.createElement("input");
   family.type = "hidden";
   family.name = "project_type";
   project.append(family);
   type.addEventListener("change", () => {
-    family.value = classifications.find(([code]) => code === type.value)?.[1] || "";
+    family.value = classifications.find(([code]) => code === type.value)?.[1] || type.value;
   });
   project.addEventListener("reset", () => { family.value = ""; });
 
@@ -377,7 +382,7 @@
       "Gilt eine Energieförderung oder Anforderung an nachhaltiges Bauen?")}
   ];
   const coastalState = /,\s*(?:FL|LA|TX|MS|AL|GA|SC|NC|VA|MD|DE|NJ|NY|CT|RI|MA|NH|ME|HI|PR|Florida|Louisiana|Texas|Mississippi|Alabama|Georgia|South Carolina|North Carolina|Virginia|Maryland|Delaware|New Jersey|New York|Connecticut|Rhode Island|Massachusetts|New Hampshire|Maine|Hawaii|Puerto Rico)$/i;
-  function certificationPanel(form, getGroup, getContext, dependencies, preview = false) {
+  function certificationPanel(form, getGroup, getContext, dependencies) {
     const panel = document.createElement("fieldset");
     panel.className = "certificate-panel";
     const legend = document.createElement("legend");
@@ -421,19 +426,25 @@
     const questionList = document.createElement("div");
     questionList.className = "certificate-questions";
     panel.append(legend, guidance, marketReadout, questionList, list, empty);
-    if (!preview) panel.append(custom, payload);
+    panel.append(custom, payload);
     panel.append(notesLabel);
     form.insertBefore(panel, form.querySelector("button"));
     let selected = new Map();
     let answers = new Map();
     let entries = [];
     let extras = [];
+    let savedRequirements = null;
     function writeSelection() {
-      const chosen = entries.filter(item => selected.get(item.id) ?? item.automatic);
+      const chosen = entries.filter(isChecked);
       notes.value = chosen.map(item => item.name + " — " + item.notes).join("\n\n");
       payload.value = chosen.length ? JSON.stringify(chosen.map(item => ({
         name: item.name, ...(item.custom ? {description:item.notes} : {})
       }))) : "";
+    }
+    function isChecked(item) {
+      return selected.get(item.id) ?? (savedRequirements
+        ? savedRequirements.some(saved=>fold(saved.name)===fold(item.name))
+        : Boolean(item.automatic));
     }
     function render() {
       const context = getContext();
@@ -476,13 +487,21 @@
         })),
         ...extras
       ];
+      for(const item of savedRequirements||[]){
+        const existing=entries.find(entry=>fold(entry.name)===fold(item.name));
+        if(existing){
+          if(item.description)Object.assign(existing,{notes:item.description,custom:true});
+        }else{
+          entries.push({id:"stored-"+item.name,name:item.name,notes:item.description||"",custom:Boolean(item.description)});
+        }
+      }
       list.replaceChildren(...entries.map(item => {
         const row = document.createElement("div");
         row.className = "certificate-choice";
         const label = document.createElement("label");
         const check = document.createElement("input");
         check.type = "checkbox";
-        check.checked = selected.get(item.id) ?? Boolean(item.automatic);
+        check.checked = isChecked(item);
         check.addEventListener("change", () => {
           selected.set(item.id, check.checked);
           writeSelection();
@@ -517,6 +536,7 @@
     }
     function reset() {
       selected = new Map();
+      savedRequirements = null;
       answers = new Map();
       extras = [];
       custom.open = false;
@@ -554,6 +574,13 @@
     form.addEventListener("reset", () => queueMicrotask(reset));
     catalogs.push(render);
     render();
+    return requirements=>{
+      selected.clear();
+      answers.clear();
+      extras=[];
+      savedRequirements=requirements;
+      render();
+    };
   }
   function setComplianceMarket() {
     market.value = projectContext(complianceProject).country_code || "";
@@ -569,7 +596,7 @@
   const previewLabel = document.createElement("label");
   previewLabel.textContent = tr("Product group for certification preview", "Sertifika önizlemesi için ürün grubu",
     "Groupe de produits pour l’aperçu des certificats", "Produktgruppe für Zertifikatsvorschau");
-  previewGroup.name = "certificate_preview_group";
+  previewGroup.name = "certificate_group";
   previewLabel.append(previewGroup);
   project.insertBefore(previewLabel, project.querySelector("button"));
   combo(previewGroup, [
@@ -577,12 +604,38 @@
     option("pvc", categories.find(item => item.value==="PVC Fenestration Systems").label),
     option("aluminium", categories.find(item => item.value==="Aluminium Façade & Fenestration").label)
   ]);
-  previewGroup.name = "";
   const projectCountry = field("project", "country_code");
   const projectCity = field("project", "city");
-  certificationPanel(project, () => previewGroup.value,
+  const restoreRequirements=certificationPanel(project, () => previewGroup.value,
     () => ({country_code: projectCountry.value, city: projectCity.value}),
-    [previewGroup, projectCountry, projectCity, type], true);
+    [previewGroup, projectCountry, projectCity, type]);
+  let formRevision=0;
+  document.addEventListener("werkar:project-form",({detail:{item,writable}})=>{
+    const revision=++formRevision;
+    project.reset();
+    queueMicrotask(()=>{
+      if(revision!==formRevision)return;
+      if(item){
+        for(const [key,value] of Object.entries({
+          owner_reference:item.owner_reference||item.code,name:item.name,country_code:item.country_code,
+          city:item.city,project_classification:item.project_classification||item.project_type,
+          base_currency:item.base_currency,responsible:item.responsible,certificate_group:item.certificate_group||item.linked_product_categories?.map(groupFor).find(Boolean)
+        })){
+          const input=field("project",key);
+          const control=controls.get(input);
+          if(control)control.restore(value||"");
+          else input.value=value||"";
+        }
+        family.value=item.project_type;
+        restoreRequirements(item.certificate_requirements||[]);
+      }
+      project.setAttribute("aria-readonly",String(!writable));
+      for(const input of project.querySelectorAll("input:not([type=hidden]), textarea, select, button")){
+        if(input.matches("textarea[readonly]"))continue;
+        input.disabled=!writable||input===controls.get(projectCity).input&&!projectCountry.value;
+      }
+    });
+  });
   document.addEventListener("werkar:projects", event => {
     certificateProjects = new Map(event.detail.map(item => [item.id,item]));
     setComplianceMarket();

@@ -33,3 +33,24 @@ test('panel creates distinct project IDs and codes and stores a separate owner r
  assert.equal(batches[0][0].args[1],first.code);
  assert.equal(JSON.parse(batches[0][1].args[4]).owner_reference,"CLIENT-01");
 });
+
+test('project update uses a version guard and keeps the generated code out of the update',async()=>{
+ const batches=[];
+ let changes=1;
+ const DB={
+  prepare:sql=>({bind:(...args)=>({sql,args})}),
+  batch:async statements=>{batches.push(statements);return [{meta:{changes}},{meta:{changes}}];}
+ };
+ const fields={...valid,id:"pilot",version:2,owner_reference:"BUYER-1",certificate_group:"openings",
+  certificate_requirements:[{name:"NAFS"}]};
+ const saved=await projectApi(req(fields),{DB},"operator");
+ assert.deepEqual(await saved.json(),{id:"pilot",version:3});
+ const [event,update]=batches[0];
+ assert.equal(JSON.parse(event.args[2]).kind,"project_profile");
+ assert.deepEqual(event.args.slice(-2),["pilot",2]);
+ assert.deepEqual(update.args.slice(-3),["pilot",2,event.args[0]]);
+ assert.doesNotMatch(update.sql,/SET code/);
+ changes=0;
+ assert.equal((await projectApi(req(fields),{DB},"operator")).status,409);
+ assert.equal((await projectApi(req({...fields,version:0}),{DB},"operator")).status,400);
+});

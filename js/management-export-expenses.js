@@ -134,7 +134,7 @@
   form.addEventListener("submit",async event=>{
     event.preventDefault();const id=project.value;event.submitter.disabled=true;
     try{
-      const result=await api("POST",{},Object.fromEntries(new FormData(form)));
+      const result=await api("POST",{},{...Object.fromEntries(new FormData(form)),project_id:project.value});
       if(project.value!==id)return;
       get("amount").value="";get("description").value="";
       status.textContent=result.conversion_missing?t("Saved. Matching conversion pending.","Kaydedildi. Eşleşen kur bekleniyor."):t("Expense saved.","Gider kaydedildi.");
