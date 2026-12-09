@@ -15,7 +15,8 @@ const callback = 'https://werkar-management-staging.arifkosar.workers.dev/auth/g
 
 if (config.name !== worker || db?.database_id !== databaseId || db.database_name !== worker ||
     config.workers_dev !== true || config.preview_urls !== false || config.routes?.length ||
-    config.route || config.triggers?.crons?.length ||
+    config.route || JSON.stringify(config.triggers?.crons) !== JSON.stringify(["* * * * *"]) ||
+    config.vars?.JOB_QUEUE_ENABLED !== "true" ||
     !['/auth/google/*', '/api/*', '/management.html', '/management', '/management/']
       .every(path => config.assets?.run_worker_first?.includes(path))) {
   throw new Error('Wrangler configuration does not match the isolated WERKAR staging target.');

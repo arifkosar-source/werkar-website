@@ -669,9 +669,14 @@
     try {
       const params = new URLSearchParams({ mode: "latest", base, quote });
       if (force) params.set("refresh", "1");
-      const response = await fetch("/api/admin/fx_lookup?" + params, { signal: controller.signal });
-      if (!response.ok) throw new Error();
-      const data = await response.json();
+      let data;
+      if (window.werkarJobs?.enabled()) {
+        data = await window.werkarJobs.rate({base,quote,refresh:force},controller.signal);
+      } else {
+        const response = await fetch("/api/admin/fx_lookup?" + params, { signal: controller.signal });
+        if (!response.ok) throw new Error();
+        data = await response.json();
+      }
       if (current !== revision) return;
       for (const name of ["rate_date", "rate_decimal", "source_name", "source_reference"]) field("fx_rates-form", name).value = data[name];
       generated = true;

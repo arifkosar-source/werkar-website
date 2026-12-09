@@ -1,3 +1,4 @@
+import {drainJobs, jobQueueApi, queueEnabled} from "./job-queue.js";
 import {finalApprovalApi} from "./final-approval-api.js";
 import {reviewEvidenceApi} from "./review-evidence-api.js";
 import {usersApi} from "./users-api.js";
@@ -105,7 +106,7 @@ async function submitInquiry(request, env) {
   return json({ ok: true, id: row.id, notificationSent: notified }, 201);
 }
 
-async function adminApi(request, env, pathname) {
+async function adminApi(request, env, pathname, ctx) {
   const legacyInquiry = pathname === "/api/admin/inquiries" || /^\/api\/admin\/inquiries\/[a-f0-9-]+\/status$/i.test(pathname);
   let actor;
   if (legacyInquiry) {
@@ -114,6 +115,13 @@ async function adminApi(request, env, pathname) {
     const user=await managementIdentity(request,env);
     if(!user)return json({error:"Unauthorized"},401);
     const resource=pathname.slice("/api/admin/".length);
+    if(resource==="jobs"){
+      const response=await jobQueueApi(request,env,user);
+      if(request.method==="POST"&&response.status===202&&ctx){
+        ctx.waitUntil(drainJobs(env).catch(()=>console.error("WERKAR job drain failed")));
+      }
+      return response;
+    }
     if(resource==="users")return usersApi(request,env,user);
     if(resource==="final_approval")return finalApprovalApi(request,env,user);
     if(resource==="review_evidence")return reviewEvidenceApi(request,env,user);
@@ -125,7 +133,7 @@ async function adminApi(request, env, pathname) {
     }
     if(resource==="session"&&request.method==="GET"){
       const resources=["projects","suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","purchase_order_preview","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
-      return json({name:user.display_name,roles:user.roles,auth_provider:env.AUTH_PROVIDER==="google"?"google":"cloudflare_access",read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
+      return json({name:user.display_name,roles:user.roles,job_queue:await queueEnabled(env),auth_provider:env.AUTH_PROVIDER==="google"?"google":"cloudflare_access",read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
     }
     const allowed=permits(user,resource,request.method);
     if(request.method!=="GET" && request.headers.get("origin")!==new URL(request.url).origin)return json({error:"Invalid origin"},403);
@@ -163,12 +171,15 @@ async function adminApi(request, env, pathname) {
 }
 
 export default {
-  async fetch(request, env) {
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(drainJobs(env).catch(()=>console.error("WERKAR scheduled job drain failed")));
+  },
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
       if (googleAuthPaths.has(url.pathname)) return await googleAuthRoute(request, env);
       if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
-      if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname);
+      if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname, ctx);
       if(["/management.html","/management","/management/"].includes(url.pathname)){
         const user=await managementIdentity(request,env);
         if(!user && env.AUTH_PROVIDER==="google" && request.method==="GET"){
