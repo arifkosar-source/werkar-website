@@ -36,6 +36,20 @@ export async function masterDataApi(request,env,actor){
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  let b;try{b=await request.json()}catch{return json({error:"Invalid JSON"},400)}
  if(!b||typeof b!=="object"||Array.isArray(b))return json({error:"Invalid payload"},400);
+ if(table==="suppliers"&&b.operation==="status"){
+  if(typeof b.id!=="string"||!b.id||b.id.length>80)return json({error:"Invalid supplier ID"},400);
+  if(!["approved","inactive"].includes(b.status))return json({error:"Invalid supplier status"},400);
+  if(typeof b.reason!=="string"||!b.reason.trim()||b.reason.length>500)return json({error:"Change reason required"},400);
+  const old=await env.DB.prepare("SELECT * FROM suppliers WHERE id=?").bind(b.id).first();
+  if(!old)return json({error:"Supplier not found"},404);
+  if(old.status===b.status)return json({error:"Supplier already has requested status"},409);
+  const guard="id=? AND status=? AND NOT EXISTS (SELECT 1 FROM supplier_archives WHERE supplier_id=suppliers.id)";
+  const history=env.DB.prepare("INSERT INTO supplier_change_history(id,supplier_id,actor_id,action,reason,old_values,new_values) SELECT ?,id,?,?,?,?,? FROM suppliers WHERE "+guard).bind(crypto.randomUUID(),actor,b.status==="approved"?"activate":"deactivate",b.reason.trim(),JSON.stringify(old),JSON.stringify({...old,status:b.status}),b.id,old.status);
+  const update=env.DB.prepare("UPDATE suppliers SET status=? WHERE "+guard).bind(b.status,b.id,old.status);
+  const result=await env.DB.batch([history,update]);
+  if(!result[1].meta?.changes)return json({error:"Supplier archived or changed; refresh and retry"},409);
+  return json({id:b.id,status:b.status});
+ }
  const certificates=table==="products"||table==="product_compliance"
   ? parseCertificateRequirements(b.certificate_requirements):[];
  if(!certificates)return json({error:"Invalid certificate selection"},400);
