@@ -142,7 +142,7 @@
       }
     }
     for(const item of menu.querySelectorAll("[data-panel-page], [data-operational-link]")){
-      const key=keyFor((document.getElementById(item.dataset.panelPage)||document.querySelector('[data-operational-page="'+item.dataset.operationalLink+'"]'))) || (item.dataset.panelPage==="entry-center"?"project":"");
+      const key=item.dataset.helpTarget || keyFor((document.getElementById(item.dataset.panelPage)||document.querySelector('[data-operational-page="'+item.dataset.operationalLink+'"]'))) || (item.dataset.panelPage==="entry-center"?"project":"");
       if(!views.has(key)||known.has(item))continue;
       known.add(item);
       const wrapper=element("span");
