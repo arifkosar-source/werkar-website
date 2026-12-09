@@ -1,3 +1,22 @@
+import {finalApprovalApi} from "./final-approval-api.js";
+import {reviewEvidenceApi} from "./review-evidence-api.js";
+import {usersApi} from "./users-api.js";
+import {resolveIdentity} from "./identity.js";
+import {googleAuthRoute, resolveGoogleIdentity} from "./google-identity.js";
+
+const googleAuthPaths = new Set(["/auth/google/start", "/auth/google/callback", "/auth/google/logout"]);
+const managementIdentity = (request, env) => env.AUTH_PROVIDER === "google"
+  ? resolveGoogleIdentity(request, env) : resolveIdentity(request, env);
+import {permits} from "./access-policy.js";
+import {dashboardApi} from "./dashboard-api.js";
+import { fxApi } from "./fx-api.js";
+import { logisticsApi } from "./logistics-api.js";
+import { purchaseApi } from "./purchase-api.js";
+import { quotationItemsApi } from "./quotation-items-api.js";
+import { quotationsApi } from "./quotations-api.js";
+import { relationshipsApi } from "./relationships-api.js";
+import { masterDataApi } from "./master-data-api.js";
+import { projectApi } from "./project-api.js";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
@@ -87,7 +106,42 @@ async function submitInquiry(request, env) {
 }
 
 async function adminApi(request, env, pathname) {
-  if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
+  const legacyInquiry = pathname === "/api/admin/inquiries" || /^\/api\/admin\/inquiries\/[a-f0-9-]+\/status$/i.test(pathname);
+  let actor;
+  if (legacyInquiry) {
+    if (!isAdmin(request, env)) return json({error:"Unauthorized"},401);
+  } else {
+    const user=await managementIdentity(request,env);
+    if(!user)return json({error:"Unauthorized"},401);
+    const resource=pathname.slice("/api/admin/".length);
+    if(resource==="users")return usersApi(request,env,user);
+    if(resource==="final_approval")return finalApprovalApi(request,env,user);
+    if(resource==="review_evidence")return reviewEvidenceApi(request,env,user);
+    if(resource==="audit"){
+      if(!user.roles.includes("administrator")&&!user.roles.includes("auditor"))return json({error:"Forbidden"},403);
+      if(request.method!=="GET")return json({error:"Method not allowed"},405);
+      const result=await env.DB.prepare("SELECT e.id,e.user_id,u.display_name,e.action,e.resource,e.outcome,e.created_at FROM management_access_events e LEFT JOIN management_users u ON u.id=e.user_id ORDER BY e.created_at DESC,e.id DESC LIMIT 200").all();
+      return json({items:result.results||[],limit:200});
+    }
+    if(resource==="session"&&request.method==="GET"){
+      const resources=["projects","suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
+      return json({name:user.display_name,roles:user.roles,auth_provider:env.AUTH_PROVIDER==="google"?"google":"cloudflare_access",read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
+    }
+    const allowed=permits(user,resource,request.method);
+    if(request.method!=="GET" && request.headers.get("origin")!==new URL(request.url).origin)return json({error:"Invalid origin"},403);
+    await env.DB.prepare("INSERT INTO management_access_events(id,user_id,action,resource,outcome) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),user.id,request.method,resource.slice(0,200),allowed?"allowed":"denied").run();
+    if(!allowed)return json({error:"Forbidden"},403);
+    actor=user.id;
+  }
+  if (pathname === "/api/admin/dashboard") return dashboardApi(request, env, actor);
+  if (pathname === "/api/admin/projects") return projectApi(request, env, actor);
+  if (["/api/admin/suppliers", "/api/admin/products", "/api/admin/product_compliance"].includes(pathname)) return masterDataApi(request, env, actor);
+  if (["/api/admin/project_products","/api/admin/supplier_products"].includes(pathname)) return relationshipsApi(request, env, actor);
+  if (["/api/admin/quotations","/api/admin/quotation_totals"].includes(pathname)) return quotationsApi(request, env, actor);
+  if (["/api/admin/quotation_lines","/api/admin/quotation_costs"].includes(pathname)) return quotationItemsApi(request, env, actor);
+  if (["/api/admin/quotation_decisions","/api/admin/purchase_orders"].includes(pathname)) return purchaseApi(request, env, actor);
+  if (["/api/admin/shipments","/api/admin/shipment_packages","/api/admin/shipment_documents","/api/admin/shipment_summary","/api/admin/shipment_events"].includes(pathname)) return logisticsApi(request, env, actor);
+  if (["/api/admin/fx_rates","/api/admin/cost_entries","/api/admin/cost_conversions","/api/admin/fx_lookup","/api/admin/cost_report"].includes(pathname)) return fxApi(request, env, actor);
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
   if (request.method === "GET" && pathname === "/api/admin/inquiries") {
     const result = await env.DB.prepare(`SELECT id, name, email, phone, category, project_type,
@@ -112,8 +166,20 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (googleAuthPaths.has(url.pathname)) return await googleAuthRoute(request, env);
       if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
       if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname);
+      if(["/management.html","/management","/management/"].includes(url.pathname)){
+        const user=await managementIdentity(request,env);
+        if(!user && env.AUTH_PROVIDER==="google" && request.method==="GET"){
+          return new Response(null,{status:303,headers:{location:"/auth/google/start","cache-control":"no-store"}});
+        }
+        if(!user)return json({error:"Unauthorized"},401);
+        const asset=await env.ASSETS.fetch(request);
+        const headers=new Headers(asset.headers);
+        headers.set("cache-control","private, no-store");
+        return new Response(asset.body,{status:asset.status,headers});
+      }
       return env.ASSETS.fetch(request);
     } catch (error) {
       console.error("WERKAR request failed", error);

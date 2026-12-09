@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {permits} from "../worker/access-policy.js";
+import {resolveIdentity} from "../worker/identity.js";
+const user=(role,status="active")=>({status,roles:[role]});
+test("unknown resources denied even to administrator",()=>assert.equal(permits(user("administrator"),"unknown","GET"),false));
+test("disabled users denied",()=>assert.equal(permits(user("administrator","disabled"),"projects","GET"),false));
+test("auditor read only",()=>{assert.equal(permits(user("auditor"),"projects","GET"),true);assert.equal(permits(user("auditor"),"projects","POST"),false)});
+test("finance cannot change shipments",()=>assert.equal(permits(user("finance"),"shipments","POST"),false));
+test("purchase order creation remains locked",()=>assert.equal(permits(user("administrator"),"purchase_orders","POST"),false));
+test("missing identity configuration fails closed",async()=>assert.equal(await resolveIdentity(new Request("https://example.com"),{}),null));
+test("unsigned identity header cannot authenticate",async()=>assert.equal(await resolveIdentity(new Request("https://example.com",{headers:{"Cf-Access-Authenticated-User-Email":"admin@example.com"}}),{ACCESS_ISSUER:"https://example.cloudflareaccess.com",ACCESS_AUDIENCE:"test",DB:{}}),null));
+test("project manager is limited to project writes",()=>{assert.equal(permits(user("project_manager"),"projects","POST"),true);assert.equal(permits(user("project_manager"),"quotations","POST"),false);assert.equal(permits(user("project_manager"),"fx_rates","POST"),false)});
+test("procurement can manage quotations but not finance or logistics",()=>{assert.equal(permits(user("procurement"),"quotations","POST"),true);assert.equal(permits(user("procurement"),"fx_rates","POST"),false);assert.equal(permits(user("procurement"),"shipments","POST"),false)});
+test("logistics can manage shipments but cannot access finance",()=>{assert.equal(permits(user("logistics"),"shipments","POST"),true);assert.equal(permits(user("logistics"),"cost_entries","GET"),false);assert.equal(permits(user("logistics"),"fx_rates","GET"),false)});
+test("finance can manage exchange rates and cost entries only",()=>{assert.equal(permits(user("finance"),"fx_rates","POST"),true);assert.equal(permits(user("finance"),"cost_entries","POST"),true);assert.equal(permits(user("finance"),"shipments","POST"),false)});
+test("auditor has read-only access across known resources",()=>{for(const r of ["projects","quotations","purchase_orders","shipments","fx_rates","cost_entries"])assert.equal(permits(user("auditor"),r,"GET"),true);for(const r of ["projects","quotations","purchase_orders","shipments","fx_rates","cost_entries"])assert.equal(permits(user("auditor"),r,"POST"),false)});

@@ -1,0 +1,397 @@
+(()=>{"use strict";
+const keys=["title","token","connect","new","code","name","country","city","type","residential","commercial","industrial","other","currency","responsible","save","list","status","logout"],dict={"tr":["Proje yönetimi","Yönetici erişim anahtarı","Bağlan","Yeni proje","Proje kodu","Proje adı","Ülke kodu (ISO)","Şehir","Proje türü","Konut","Ticari","Endüstriyel","Diğer","Ana para birimi (ISO)","Proje sorumlusu","Projeyi kaydet","Projeler","Durum","Çıkış"],"de":["Projektverwaltung","Administrator-Zugangsschlüssel","Verbinden","Neues Projekt","Projektcode","Projektname","Ländercode (ISO)","Stadt","Projekttyp","Wohnbau","Gewerbe","Industrie","Sonstige","Basiswährung (ISO)","Projektverantwortlicher","Projekt speichern","Projekte","Status","Abmelden"],"fr":["Gestion de projets","Jeton d’accès administrateur","Connexion","Nouveau projet","Code projet","Nom du projet","Code pays (ISO)","Ville","Type de projet","Résidentiel","Commercial","Industriel","Autre","Devise de référence (ISO)","Responsable du projet","Enregistrer","Projets","Statut","Déconnexion"]};let saved="";try{saved=localStorage.getItem("werkarLang")}catch{}const requested=new URLSearchParams(location.search).get("lang");const lang=[requested,saved,"en"].find(x=>["en","tr","de","fr"].includes(x));document.documentElement.lang=lang;window.werkarRequestedLanguage=lang;try{localStorage.setItem("werkarLang",lang)}catch{}if(dict[lang])document.querySelectorAll("[data-t]").forEach(el=>{const i=keys.indexOf(el.dataset.t);if(i>=0)el.textContent=dict[lang][i]});
+
+
+const masterKeys=["suppliers","suppliers.name","suppliers.country_code","suppliers.city","suppliers.website","suppliers.contact_name","suppliers.email","suppliers.phone","products","products.sku","products.name","products.category","products.model","products.technical_specs","products.catalogue_url","products.image_url","save"],masterDict={"tr":["Tedarikçiler","Firma adı *","Ülke kodu *","Şehir *","İnternet sitesi","Yetkili kişi","E-posta","Telefon","Ürünler","Ürün kodu *","Ürün adı *","Ürün grubu *","Model","Teknik özellikler","Katalog bağlantısı","Görsel bağlantısı","Kaydet"],"de":["Lieferanten","Firmenname *","Ländercode *","Stadt *","Website","Kontaktperson","E-Mail","Telefon","Produkte","Artikelnummer *","Produktname *","Kategorie *","Modell","Technische Daten","Katalog-URL","Bild-URL","Speichern"],"fr":["Fournisseurs","Nom de société *","Code pays *","Ville *","Site web","Contact","Courriel","Téléphone","Produits","Référence *","Nom du produit *","Catégorie *","Modèle","Caractéristiques techniques","URL du catalogue","URL de l’image","Enregistrer"]};
+if(masterDict[lang])document.querySelectorAll("[data-master]").forEach(el=>{const i=masterKeys.indexOf(el.dataset.master);if(i>=0)el.textContent=masterDict[lang][i]});
+const uiTranslations={"Compliance":["Uygunluk belgeleri","Konformität","Conformité"],"Project products":["Proje ürünleri","Projektprodukte","Produits du projet"],"Supplier products":["Tedarikçi ürünleri","Lieferantenprodukte","Produits fournisseurs"],"Product":["Ürün","Produkt","Produit"],"Project":["Proje","Projekt","Projet"],"Supplier":["Tedarikçi","Lieferant","Fournisseur"],"Market country":["Hedef ülke","Zielland","Pays cible"],"Requirement":["Gereklilik","Anforderung","Exigence"],"Evidence URL":["Belge bağlantısı","Nachweis-URL","URL du justificatif"],"Quantity":["Miktar","Menge","Quantité"],"Unit":["Birim","Einheit","Unité"],"Supplier reference":["Tedarikçi referansı","Lieferantenreferenz","Référence fournisseur"],"Record saved.":["Kayıt tamamlandı.","Datensatz gespeichert.","Enregistrement effectué."],"Record saved; list refresh failed.":["Kayıt tamamlandı; liste yenilenemedi.","Gespeichert; Liste konnte nicht aktualisiert werden.","Enregistré ; actualisation impossible."],"Project saved.":["Proje kaydedildi.","Projekt gespeichert.","Projet enregistré."],"Project saved; list refresh failed.":["Proje kaydedildi; liste yenilenemedi.","Projekt gespeichert; Aktualisierung fehlgeschlagen.","Projet enregistré ; actualisation impossible."],"Project service is not configured.":["Proje servisi yapılandırılmamış.","Projektdienst nicht konfiguriert.","Service projet non configuré."],"Request failed":["İşlem başarısız.","Anfrage fehlgeschlagen.","Échec de la requête."]};Object.assign(uiTranslations,{"Quotations":["Teklifler","Angebote","Devis"],"Quotation lines":["Teklif kalemleri","Angebotspositionen","Lignes de devis"],"Export costs":["İhracat giderleri","Exportkosten","Coûts d’exportation"],"Quotation comparison":["Teklif karşılaştırması","Angebotsvergleich","Comparaison des devis"],"Quotation decisions":["Teklif kararları","Angebotsentscheidungen","Décisions sur les devis"],"Purchase orders":["Satın alma siparişleri","Bestellungen","Bons de commande"],"Shipments":["Sevkiyatlar","Sendungen","Expéditions"],"Shipment packages":["Sevkiyat paketleri","Packstücke","Colis"],"Shipment documents":["Sevkiyat belgeleri","Versanddokumente","Documents d’expédition"],"Shipment events":["Sevkiyat hareketleri","Versandereignisse","Événements d’expédition"],"Shipment summary":["Sevkiyat özeti","Versandübersicht","Résumé d’expédition"],"Historical exchange rates":["Tarihsel döviz kurları","Historische Wechselkurse","Taux de change historiques"],"Project costs":["Proje maliyetleri","Projektkosten","Coûts du projet"],"Historical conversions":["Tarihsel kur dönüşümleri","Historische Umrechnungen","Conversions historiques"],"Reference exchange rate lookup":["Referans kur sorgulama","Referenzkursabfrage","Recherche du taux de référence"],"Project cost report":["Proje maliyet raporu","Projektkostenbericht","Rapport des coûts du projet"],"Executive dashboard":["Yönetim panosu","Managementübersicht","Tableau de bord de direction"],"Project and supplier activity":["Proje ve tedarikçi faaliyetleri","Projekt- und Lieferantenaktivität","Activité des projets et fournisseurs"],"Consolidated financial report":["Konsolide finansal rapor","Konsolidierter Finanzbericht","Rapport financier consolidé"],"User management":["Kullanıcı yönetimi","Benutzerverwaltung","Gestion des utilisateurs"],"Quotation readiness":["Teklif hazırlık kontrolü","Angebotsprüfung","Vérification du devis"],"Access audit":["Erişim denetimi","Zugriffsprüfung","Audit des accès"],"Technical and financial review":["Teknik ve finansal inceleme","Technische und finanzielle Prüfung","Examen technique et financier"],"Final approval readiness":["Nihai onay uygunluğu","Prüfung der endgültigen Freigabe","Vérification de l’approbation finale"]});Object.assign(uiTranslations,{"Quotation":["Teklif","Angebot","Devis"],"Quotation reference":["Teklif referansı","Angebotsreferenz","Référence du devis"],"Quotation date":["Teklif tarihi","Angebotsdatum","Date du devis"],"Valid until":["Geçerlilik tarihi","Gültig bis","Valable jusqu’au"],"Currency":["Para birimi","Währung","Devise"],"Named place":["Belirlenen teslim yeri","Benannter Ort","Lieu convenu"],"Unit price":["Birim fiyat","Stückpreis","Prix unitaire"],"Notes":["Notlar","Notizen","Notes"],"Cost type":["Gider türü","Kostenart","Type de coût"],"Amount":["Tutar","Betrag","Montant"],"Included in price":["Fiyata dahil","Im Preis enthalten","Inclus dans le prix"],"First quotation":["İlk teklif","Erstes Angebot","Premier devis"],"Second quotation":["İkinci teklif","Zweites Angebot","Deuxième devis"],"Decision":["Karar","Entscheidung","Décision"],"Reason":["Gerekçe","Begründung","Motif"],"Purchase order":["Satın alma siparişi","Bestellung","Bon de commande"],"Shipment reference":["Sevkiyat referansı","Sendungsreferenz","Référence d’expédition"],"Origin country":["Menşe ülke","Ursprungsland","Pays d’origine"],"Destination country":["Varış ülkesi","Zielland","Pays de destination"],"Destination place":["Varış yeri","Zielort","Lieu de destination"],"Transport mode":["Taşıma şekli","Transportart","Mode de transport"],"Carrier":["Taşıyıcı","Frachtführer","Transporteur"],"Tracking reference":["Takip referansı","Sendungsverfolgung","Référence de suivi"],"Planned departure":["Planlanan çıkış","Geplante Abfahrt","Départ prévu"],"Planned arrival":["Planlanan varış","Geplante Ankunft","Arrivée prévue"],"Shipment":["Sevkiyat","Sendung","Expédition"],"Package reference":["Paket referansı","Packstückreferenz","Référence du colis"],"Length (cm)":["Uzunluk (cm)","Länge (cm)","Longueur (cm)"],"Width (cm)":["Genişlik (cm)","Breite (cm)","Largeur (cm)"],"Height (cm)":["Yükseklik (cm)","Höhe (cm)","Hauteur (cm)"],"Gross weight (kg)":["Brüt ağırlık (kg)","Bruttogewicht (kg)","Poids brut (kg)"],"Document type":["Belge türü","Dokumentart","Type de document"],"Document reference":["Belge referansı","Dokumentreferenz","Référence du document"],"Event":["Hareket","Ereignis","Événement"],"Actual date":["Gerçekleşen tarih","Tatsächliches Datum","Date réelle"],"Rate date":["Kur tarihi","Kursdatum","Date du taux"],"Source currency":["Kaynak para birimi","Ausgangswährung","Devise source"],"Target currency":["Hedef para birimi","Zielwährung","Devise cible"],"Exchange rate":["Döviz kuru","Wechselkurs","Taux de change"],"Source name":["Kaynak adı","Quellenname","Nom de la source"],"Source reference":["Kaynak referansı","Quellenreferenz","Référence de la source"],"Transaction date":["İşlem tarihi","Transaktionsdatum","Date de transaction"],"Cost basis":["Maliyet türü","Kostenbasis","Base de coût"],"Reference":["Referans","Referenz","Référence"],"Cost":["Maliyet","Kosten","Coût"],"Reporting currency":["Rapor para birimi","Berichtswährung","Devise du rapport"],"Verified identity subject":["Doğrulanmış kimlik tanımlayıcısı","Verifizierte Identitätskennung","Identifiant d’identité vérifié"],"Display name":["Görünen ad","Anzeigename","Nom affiché"],"Filter loaded records":["Yüklenen kayıtları filtrele","Geladene Datensätze filtern","Filtrer les enregistrements"],"Review type":["İnceleme türü","Prüfungsart","Type d’examen"],"Outcome":["Sonuç","Ergebnis","Résultat"],"Evidence reference":["Kanıt referansı","Nachweisreferenz","Référence du justificatif"],"Compare":["Karşılaştır","Vergleichen","Comparer"],"Show summary":["Özeti göster","Übersicht anzeigen","Afficher le résumé"],"Look up CAD rate":["CAD kuru sorgula","CAD-Kurs abfragen","Rechercher le taux CAD"],"Use in rate form":["Kur formunda kullan","Im Kursformular verwenden","Utiliser dans le formulaire"],"Show report":["Raporu göster","Bericht anzeigen","Afficher le rapport"],"Refresh indicators":["Göstergeleri yenile","Kennzahlen aktualisieren","Actualiser les indicateurs"],"Refresh performance report":["Performans raporunu yenile","Leistungsbericht aktualisieren","Actualiser le rapport de performance"],"Export CSV":["CSV dışa aktar","CSV exportieren","Exporter en CSV"],"Refresh users":["Kullanıcıları yenile","Benutzer aktualisieren","Actualiser les utilisateurs"],"Create disabled account":["Pasif hesap oluştur","Deaktiviertes Konto erstellen","Créer un compte désactivé"],"Check readiness":["Uygunluğu kontrol et","Bereitschaft prüfen","Vérifier la préparation"],"Refresh access history":["Erişim geçmişini yenile","Zugriffsverlauf aktualisieren","Actualiser l’historique des accès"],"Load reviews":["İncelemeleri yükle","Prüfungen laden","Charger les examens"],"Record review":["İncelemeyi kaydet","Prüfung speichern","Enregistrer l’examen"],"Check independent approval":["Bağımsız onayı kontrol et","Unabhängige Freigabe prüfen","Vérifier l’approbation indépendante"],"Final approval unavailable":["Nihai onay kullanılamıyor","Endgültige Freigabe nicht verfügbar","Approbation finale indisponible"]});Object.assign(uiTranslations,{"packing":["Sandıklama","Verpackung","Emballage"],"insurance":["Sigorta","Versicherung","Assurance"],"freight":["Nakliye","Fracht","Fret"],"customs":["Gümrük","Zoll","Douane"],"tax":["Vergi","Steuer","Taxe"],"local_delivery":["Yerel teslimat","Lokale Zustellung","Livraison locale"],"other":["Diğer","Sonstige","Autre"],"product":["Ürün","Produkt","Produit"],"installation":["Montaj","Montage","Installation"],"estimated":["Tahmini","Geschätzt","Estimé"],"actual":["Gerçekleşen","Tatsächlich","Réel"],"road":["Karayolu","Straße","Route"],"sea":["Denizyolu","See","Mer"],"air":["Havayolu","Luft","Air"],"rail":["Demiryolu","Schiene","Rail"],"multimodal":["Çok modlu","Multimodal","Multimodal"],"invoice":["Fatura","Rechnung","Facture"],"packing_list":["Çeki listesi","Packliste","Liste de colisage"],"transport":["Taşıma","Transport","Transport"],"origin":["Menşe","Ursprung","Origine"],"quality":["Kalite","Qualität","Qualité"],"delivery":["Teslimat","Lieferung","Livraison"],"production":["Üretim","Produktion","Production"],"quality_review":["Kalite kontrolü","Qualitätsprüfung","Contrôle qualité"],"packed":["Paketlendi","Verpackt","Emballé"],"dispatched":["Sevk edildi","Versandt","Expédié"],"cancelled":["İptal edildi","Storniert","Annulé"],"Received":["Alındı","Erhalten","Reçu"],"Reviewed":["İncelendi","Geprüft","Examiné"],"Rejected":["Reddedildi","Abgelehnt","Rejeté"],"Passed":["Başarılı","Bestanden","Validé"],"Failed":["Başarısız","Nicht bestanden","Échoué"],"Yes":["Evet","Ja","Oui"],"No":["Hayır","Nein","Non"],"project_manager":["Proje yöneticisi","Projektleiter","Chef de projet"],"procurement":["Satın alma","Einkauf","Achats"],"logistics":["Lojistik","Logistik","Logistique"],"finance":["Finans","Finanzen","Finance"],"auditor":["Denetçi","Prüfer","Auditeur"],"Roles":["Roller","Rollen","Rôles"],"Status":["Durum","Status","Statut"],"Action":["İşlem","Aktion","Action"],"Name":["Ad","Name","Nom"],"Estimated":["Tahmini","Geschätzt","Estimé"],"Actual":["Gerçekleşen","Tatsächlich","Réel"],"Variance":["Sapma","Abweichung","Écart"],"Missing conversions":["Eksik kur dönüşümleri","Fehlende Umrechnungen","Conversions manquantes"],"Sign in through the configured company identity provider.":["Şirket kimlik sağlayıcısı üzerinden oturum açın.","Melden Sie sich über den Identitätsanbieter des Unternehmens an.","Connectez-vous via le fournisseur d’identité de l’entreprise."]});Object.assign(uiTranslations,{"Unauthorized":["Oturum doğrulanamadı","Nicht authentifiziert","Authentification requise"],"Forbidden":["Erişim yetkiniz yok","Zugriff verweigert","Accès refusé"],"Invalid origin":["Geçersiz istek kaynağı","Ungültiger Anfrageursprung","Origine de requête invalide"],"Database unavailable":["Veri tabanı kullanılamıyor","Datenbank nicht verfügbar","Base de données indisponible"],"Method not allowed":["İşleme izin verilmiyor","Methode nicht erlaubt","Méthode non autorisée"],"Invalid JSON":["Geçersiz veri biçimi","Ungültiges JSON","JSON invalide"],"Invalid payload":["Geçersiz işlem verisi","Ungültige Nutzdaten","Données invalides"],"Not found":["Kayıt bulunamadı","Nicht gefunden","Introuvable"],"Project not found":["Proje bulunamadı","Projekt nicht gefunden","Projet introuvable"],"Quotation not found":["Teklif bulunamadı","Angebot nicht gefunden","Devis introuvable"],"Record not found":["Kayıt bulunamadı","Datensatz nicht gefunden","Enregistrement introuvable"],"Duplicate record":["Mükerrer kayıt","Doppelter Datensatz","Enregistrement en double"],"Invalid rate":["Geçersiz döviz kuru","Ungültiger Wechselkurs","Taux de change invalide"],"Invalid cost":["Geçersiz maliyet","Ungültige Kostenangabe","Coût invalide"],"Matching historical rate required":["İşlem tarihine uygun kur gerekli","Passender historischer Kurs erforderlich","Taux historique correspondant requis"],"Reference provider unavailable":["Kur sağlayıcısına erişilemiyor","Referenzanbieter nicht verfügbar","Fournisseur de référence indisponible"],"No published rate for requested date":["İstenen tarihte yayımlanmış kur yok","Kein veröffentlichter Kurs für das Datum","Aucun taux publié pour cette date"],"Final approval not enabled":["Nihai onay etkin değil","Endgültige Freigabe nicht aktiviert","Approbation finale non activée"],"Accepted quotation required":["Onaylanmış teklif gerekli","Akzeptiertes Angebot erforderlich","Devis accepté requis"],"Quotation changed":["Teklif değişti","Angebot geändert","Devis modifié"],"The request could not be completed.":["İşlem tamamlanamadı.","Anfrage konnte nicht abgeschlossen werden.","La requête n’a pas pu être traitée."]});Object.assign(uiTranslations,{"Recorded subtotals":["Kayıtlı ara toplamlar","Erfasste Zwischensummen","Sous-totaux enregistrés"],"Missing conversions":["Eksik kur dönüşümleri","Fehlende Umrechnungen","Conversions manquantes"],"Report completeness has not been verified.":["Rapor bütünlüğü doğrulanmadı.","Vollständigkeit des Berichts nicht geprüft.","Exhaustivité du rapport non vérifiée."],"Completeness not verified.":["Bütünlük doğrulanmadı.","Vollständigkeit nicht geprüft.","Exhaustivité non vérifiée."],"Updated":["Güncellendi","Aktualisiert","Actualisé"],"Date basis":["Tarih esası","Datumsgrundlage","Base de date"],"Financial totals unavailable.":["Finansal toplamlar mevcut değil.","Finanzsummen nicht verfügbar.","Totaux financiers indisponibles."],"Expired quotations":["Süresi dolan teklifler","Abgelaufene Angebote","Devis expirés"],"Unresolved document records":["Çözümlenmemiş belge kayıtları","Offene Dokumenteinträge","Documents non résolus"],"Record checks passed.":["Kayıt kontrolleri başarılı.","Datensatzprüfungen bestanden.","Contrôles des enregistrements réussis."],"Missing or invalid records.":["Eksik veya geçersiz kayıtlar.","Fehlende oder ungültige Datensätze.","Enregistrements manquants ou invalides."],"Final approval remains disabled.":["Nihai onay devre dışı kalmaya devam ediyor.","Endgültige Freigabe bleibt deaktiviert.","Approbation finale toujours désactivée."],"Eligibility checks passed.":["Uygunluk kontrolleri başarılı.","Eignungsprüfung bestanden.","Contrôles d’éligibilité réussis."],"Eligibility checks failed.":["Uygunluk kontrolleri başarısız.","Eignungsprüfung fehlgeschlagen.","Contrôles d’éligibilité échoués."],"Final approval unavailable.":["Nihai onay kullanılamıyor.","Endgültige Freigabe nicht verfügbar.","Approbation finale indisponible."],"Current reviews passed.":["Güncel incelemeler başarılı.","Aktuelle Prüfungen bestanden.","Examens actuels validés."],"Stale reviews":["Güncelliğini yitirmiş incelemeler","Veraltete Prüfungen","Examens obsolètes"],"Final approval disabled.":["Nihai onay devre dışı.","Endgültige Freigabe deaktiviert.","Approbation finale désactivée."],"technical":["Teknik","Technisch","Technique"],"financial":["Finansal","Finanziell","Financier"],"Disable":["Devre dışı bırak","Deaktivieren","Désactiver"],"Activate":["Etkinleştir","Aktivieren","Activer"],"Save roles":["Rolleri kaydet","Rollen speichern","Enregistrer les rôles"],"Account created (disabled).":["Hesap oluşturuldu (pasif).","Konto erstellt (deaktiviert).","Compte créé (désactivé)."]});Object.assign(uiTranslations, {
+  "Sign in through the configured company identity provider.": [
+    "Yapılandırılmış kurumsal giriş yöntemiyle oturum açın.",
+    "Melden Sie sich über den konfigurierten Unternehmens-Identitätsanbieter an.",
+    "Connectez-vous avec le fournisseur d’identité configuré pour votre organisation."
+  ],
+  "Final approval is disabled until individual authorization and completeness checks are available.": [
+    "Kişisel yetkilendirme ve eksiksizlik kontrolleri hazır olana kadar nihai onay devre dışıdır.",
+    "Die endgültige Freigabe bleibt deaktiviert, bis individuelle Berechtigungen und Vollständigkeitsprüfungen verfügbar sind.",
+    "L’approbation finale reste désactivée tant que les autorisations individuelles et les contrôles d’exhaustivité sont indisponibles."
+  ],
+  "Purchase order creation is disabled pending final approval controls.": [
+    "Nihai onay kontrolleri hazır olana kadar satın alma siparişi oluşturulamaz.",
+    "Bestellungen können erst nach Einrichtung der endgültigen Freigabekontrollen erstellt werden.",
+    "La création de bons de commande est désactivée en attendant les contrôles d’approbation finale."
+  ],
+  "Indicator": [
+    "Gösterge",
+    "Kennzahl",
+    "Indicateur"
+  ],
+  "Count": [
+    "Adet",
+    "Anzahl",
+    "Nombre"
+  ],
+  "Projects": [
+    "Projeler",
+    "Projekte",
+    "Projets"
+  ],
+  "Code": [
+    "Kod",
+    "Code",
+    "Code"
+  ],
+  "Orders": [
+    "Siparişler",
+    "Bestellungen",
+    "Commandes"
+  ],
+  "Overdue shipments": [
+    "Geciken sevkiyatlar",
+    "Überfällige Sendungen",
+    "Expéditions en retard"
+  ],
+  "Suppliers": [
+    "Tedarikçiler",
+    "Lieferanten",
+    "Fournisseurs"
+  ],
+  "Country": [
+    "Ülke",
+    "Land",
+    "Pays"
+  ],
+  "Operational risks": [
+    "Operasyonel riskler",
+    "Betriebsrisiken",
+    "Risques opérationnels"
+  ],
+  "Time (UTC)": [
+    "Saat (UTC)",
+    "Zeit (UTC)",
+    "Heure (UTC)"
+  ],
+  "User": [
+    "Kullanıcı",
+    "Benutzer",
+    "Utilisateur"
+  ],
+  "Resource": [
+    "Kaynak",
+    "Ressource",
+    "Ressource"
+  ],
+  "Access outcome": [
+    "Erişim sonucu",
+    "Zugriffsergebnis",
+    "Résultat de l’accès"
+  ],
+  "Type": [
+    "Tür",
+    "Typ",
+    "Type"
+  ],
+  "Reviewer": [
+    "İnceleyen",
+    "Prüfer",
+    "Examinateur"
+  ],
+  "Evidence": [
+    "Kanıt",
+    "Nachweis",
+    "Justificatif"
+  ],
+  "Time": [
+    "Saat",
+    "Zeit",
+    "Heure"
+  ],
+  "Snapshot": [
+    "Anlık kayıt",
+    "Momentaufnahme",
+    "Instantané"
+  ],
+  "Project service is not configured.": [
+    "Proje hizmeti yapılandırılmamış.",
+    "Der Projektdienst ist nicht konfiguriert.",
+    "Le service de gestion des projets n’est pas configuré."
+  ],
+  "Sign-out failed.": [
+    "Oturum kapatılamadı.",
+    "Abmeldung fehlgeschlagen.",
+    "La déconnexion a échoué."
+  ],
+  "Request failed": [
+    "İstek başarısız oldu",
+    "Anfrage fehlgeschlagen",
+    "Échec de la requête"
+  ],
+  "allowed": [
+    "İzin verildi",
+    "Erlaubt",
+    "Autorisé"
+  ],
+  "denied": [
+    "Reddedildi",
+    "Abgelehnt",
+    "Refusé"
+  ],
+  "active": [
+    "Etkin",
+    "Aktiv",
+    "Actif"
+  ],
+  "disabled": [
+    "Devre dışı",
+    "Deaktiviert",
+    "Désactivé"
+  ]
+});
+const translate=s=>uiTranslations[s]?.[["tr","de","fr"].indexOf(lang)]||s;
+for(const el of document.querySelectorAll("h2,label,button,th,h3,legend,p,option")){for(const n of el.childNodes){if(n.nodeType===3&&n.textContent.trim()){if(el.tagName==="OPTION"&&!el.hasAttribute("value"))el.value=el.textContent; n.textContent=translate(n.textContent.trim())}}}
+document.title = "WERKAR | " + document.querySelector('[data-t="title"]').textContent;
+const languageGroup = document.querySelector(".management-language");
+const languageLabel = { en: "Language", fr: "Langue", de: "Sprache", tr: "Dil" };
+languageGroup?.setAttribute("aria-label", languageLabel[lang]);
+const $=id=>document.getElementById(id);let token="",capabilities=null;
+const message=t=>$("message").textContent=translate(t);
+async function api(method="GET",body,resource="projects"){const r=await fetch("/api/admin/"+resource,{method,headers:{"content-type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});if(!r.headers.get("content-type")?.includes("application/json"))throw Error(translate("Project service is not configured."));const data=await r.json();if(!r.ok)throw Error(translate(data.error||"Request failed"));return data}
+async function load(){const data=await api();populate("projects",data.projects);const rows=$("rows");rows.replaceChildren();for(const p of data.projects){const tr=document.createElement("tr");for(const k of ["code","name","city","base_currency","status"]){const td=document.createElement("td");td.textContent=p[k]??"";tr.append(td)}rows.append(tr)}}
+$("auth").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{capabilities=await api("GET",undefined,"session");token="active";applyCapabilities();$("identity-info").textContent=capabilities.name+" · "+capabilities.roles.join(", ");if(capabilities.read.includes("projects"))await load();$("login").hidden=true;$("panel").hidden=false;message("")}catch(err){token="";message(err.message)}finally{btn.disabled=false}});
+$("project").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{await api("POST",Object.fromEntries(new FormData(e.target)));e.target.reset();message("Project saved.");try{await load()}catch{message("Project saved; list refresh failed.")}}catch(err){message(err.message)}finally{btn.disabled=false}});
+$("logout").addEventListener("click",async()=>{const provider=capabilities?.auth_provider;token="";capabilities=null;$("identity-info").textContent="";$("rows").replaceChildren();$("project").reset();$("panel").hidden=true;$("login").hidden=false;message("");if(provider!=="google"){location.assign("/cdn-cgi/access/logout");return}
+ try{const response=await fetch("/auth/google/logout",{method:"POST",credentials:"same-origin"});if(!response.ok)throw Error("Sign-out failed.");location.assign("/auth/google/start")}catch(error){message(error.message)}});
+
+let session=0;
+const records={};
+function populate(resource,items){records[resource]=items;document.querySelectorAll("select[data-source="+resource+"]").forEach(el=>{const old=el.value;el.replaceChildren(new Option("—",""));for(const p of items)el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));el.value=old})}
+const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
+function applyCapabilities(){
+ $("final-approval-center").hidden=!capabilities?.roles.includes("administrator");
+ $("review-center").hidden=!capabilities?.roles.some(r=>["administrator","auditor","project_manager","finance"].includes(r));
+ $("audit-center").hidden=!capabilities?.roles.some(r=>["administrator","auditor"].includes(r));
+ $("approval-check-center").hidden=!capabilities?.read.includes("quotation_decisions");
+ $("users-center").hidden=!capabilities?.roles.includes("administrator");
+ const canRead=r=>capabilities?.read.includes(r),canWrite=r=>capabilities?.write.includes(r);
+ for(const resource of Object.keys(masterFields)){
+ const form=$(resource+"-form"),rows=$(resource+"-rows"),section=(form||rows)?.closest("section");
+ if(section)section.hidden=!canRead(resource)&&!canWrite(resource);
+ if(form)form.hidden=!canWrite(resource);
+ }
+ $("project").closest("section").hidden=!canWrite("projects");
+ $("rows").closest("section").hidden=!canRead("projects");
+ for(const [id,resource] of [["compare-form","quotation_totals"],["shipment-summary-form","shipment_summary"],["fx-lookup-form","fx_lookup"],["cost-report-form","cost_report"],["executive-dashboard","dashboard"],["performance-report","dashboard"],["finance-report","dashboard"]]){
+ const el=$(id);if(el)el.closest("section").hidden=!canRead(resource);
+ }
+}
+async function loadMaster(resource){if(!token||!capabilities?.read.includes(resource))return;const current=session;const data=await api("GET",undefined,resource);if(current!==session||!token)return;populate(resource,data.items);const rows=$(resource+"-rows");rows.replaceChildren();for(const p of data.items){const tr=document.createElement("tr");for(const k of masterFields[resource]){const td=document.createElement("td");const source={product_id:"products",project_id:"projects",supplier_id:"suppliers",quotation_id:"quotations",purchase_order_id:"purchase_orders",shipment_id:"shipments",cost_id:"cost_entries",fx_rate_id:"fx_rates"}[k];td.textContent=source?(records[source]?.find(x=>x.id===p[k])?.name||records[source]?.find(x=>x.id===p[k])?.reference||records[source]?.find(x=>x.id===p[k])?.order_number||records[source]?.find(x=>x.id===p[k])?.rate_date||p[k]):(k==="volume_m3"?(p.length_cm*p.width_cm*p.height_cm/1000000).toFixed(3):(p[k]??""));tr.append(td)}rows.append(tr)}}
+for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resource+"-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(resource==="project_products")payload.quantity=Number(payload.quantity);if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);await api("POST",payload,resource);if(current!==session)return;e.target.reset();message("Record saved.");try{await loadMaster(resource);if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
+$("auth").addEventListener("submit",()=>{session++});
+$("logout").addEventListener("click",()=>{session++;for(const source of ["projects","products","suppliers","quotations","purchase_orders","shipments","fx_rates","cost_entries","cost_conversions"])populate(source,[]);for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
+const masterLoadGroups = [
+  ["suppliers", "products"],
+  ["product_compliance", "project_products", "supplier_products", "quotations"],
+  ["quotation_lines", "quotation_costs", "quotation_decisions", "purchase_orders"],
+  ["shipments"],
+  ["shipment_packages", "shipment_documents", "shipment_events"],
+  ["fx_rates", "cost_entries"],
+  ["cost_conversions"],
+];
+
+new MutationObserver(async () => {
+  if ($("panel").hidden || !token) return;
+  const current = session;
+  let firstFailure;
+  for (const resources of masterLoadGroups) {
+    const results = await Promise.allSettled(resources.map(loadMaster));
+    if (current !== session || !token || $("panel").hidden) return;
+    firstFailure ??= results.find(result => result.status === "rejected");
+  }
+  if (firstFailure) message(firstFailure.reason.message);
+}).observe($("panel"), { attributes: true, attributeFilter: ["hidden"] });
+
+let comparisonRevision = 0;
+function clearComparison() {
+  comparisonRevision++;
+  $("compare-rows").replaceChildren();
+  $("compare-warning").textContent = "";
+}
+$("compare-form").addEventListener("change", clearComparison);
+$("compare-form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ clearComparison();
+ const current=session, revision=comparisonRevision, btn=e.submitter;
+ const ids=Object.fromEntries(new FormData(e.target)), rows=$("compare-rows"), warning=$("compare-warning");
+ const a=records.quotations?.find(x=>x.id===ids.first),b=records.quotations?.find(x=>x.id===ids.second);
+ if(!a||!b||a.id===b.id||a.project_id!==b.project_id){warning.textContent="Select two different quotations for the same project.";return}
+ btn.disabled=true;
+ try{const [x,y]=await Promise.all([a,b].map(q=>api("GET",undefined,"quotation_totals?id="+encodeURIComponent(q.id))));if(current!==session||revision!==comparisonRevision||!token)return;
+ for(const c of new Set([...Object.keys(x.amounts),...Object.keys(y.amounts)])){const tr=document.createElement("tr");for(const v of [c,x.amounts[c]??"—",y.amounts[c]??"—"]){const td=document.createElement("td");td.textContent=v;tr.append(td)}rows.append(tr)}
+ warning.textContent="Recorded subtotals only; missing costs, quantities, delivery terms and exchange rates must be checked before selection. "+a.incoterm+" / "+b.incoterm;
+ }catch(err){if(current===session&&revision===comparisonRevision)warning.textContent=err.message}finally{btn.disabled=false}
+});
+$("logout").addEventListener("click",()=>{clearComparison();$("compare-form").reset()});
+
+$("shipment-summary-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter,out=$("shipment-summary-output");out.textContent="";btn.disabled=true;try{const id=new FormData(e.target).get("shipment_id"),s=await api("GET",undefined,"shipment_summary?id="+encodeURIComponent(id));if(current!==session||!token)return;out.textContent=s.package_count+" packages · "+Number(s.volume_m3).toFixed(3)+" m³ · "+Number(s.weight_kg).toFixed(2)+" kg"}catch(err){if(current===session)out.textContent=err.message}finally{btn.disabled=false}});
+$("logout").addEventListener("click",()=>{$("shipment-summary-form").reset();$("shipment-summary-output").textContent=""});
+
+let referenceRate=null;
+function clearReferenceRate(){referenceRate=null;$("fx-copy").disabled=true;$("fx-lookup-output").textContent=""}
+$("fx-lookup-form").addEventListener("input",clearReferenceRate);
+$("fx-lookup-form").addEventListener("submit",async e=>{e.preventDefault();clearReferenceRate();const current=session,btn=e.submitter,p=new URLSearchParams(new FormData(e.target));btn.disabled=true;try{const result=await api("GET",undefined,"fx_lookup?"+p.toString());if(current!==session||!token||p.toString()!==new URLSearchParams(new FormData(e.target)).toString())return;referenceRate=result;$("fx-lookup-output").textContent=[result.rate_date,result.source_currency+" / "+result.target_currency,result.rate_decimal,result.source_name].join(" · ");$("fx-copy").disabled=false}catch(err){if(current===session)$("fx-lookup-output").textContent=err.message}finally{btn.disabled=false}});
+$("fx-copy").addEventListener("click",()=>{if(!referenceRate||!token)return;const form=$("fx_rates-form");for(const k of ["rate_date","source_currency","target_currency","rate_decimal","source_name","source_reference"])form.elements.namedItem(k).value=referenceRate[k];form.scrollIntoView({block:"start"})});
+$("logout").addEventListener("click",()=>{clearReferenceRate();$("fx-lookup-form").reset()});
+
+$("cost-report-form").addEventListener("submit",async e=>{
+ e.preventDefault();const current=session,btn=e.submitter,rows=$("cost-report-rows"),out=$("cost-report-status"),params=new URLSearchParams(new FormData(e.target));rows.replaceChildren();out.textContent="";btn.disabled=true;
+ try{const report=await api("GET",undefined,"cost_report?"+params.toString());if(current!==session||!token)return;
+ for(const row of report.rows){const tr=document.createElement("tr");for(const value of [row.type,row.estimatedCount?row.estimated:"—",row.actualCount?row.actual:"—",row.variance??"—",row.missing]){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}rows.append(tr)}
+ out.textContent=translate("Recorded subtotals")+" ("+report.currency+"). "+translate("Missing conversions")+": "+report.missing.length+". "+translate("Report completeness has not been verified.");
+ }catch(err){if(current===session)out.textContent=err.message}finally{btn.disabled=false}
+});
+$("logout").addEventListener("click",()=>{$("cost-report-form").reset();$("cost-report-rows").replaceChildren();$("cost-report-status").textContent=""});
+
+$("dashboard-refresh").addEventListener("click",async ()=>{
+ const current=session,btn=$("dashboard-refresh"),rows=$("dashboard-rows"),out=$("dashboard-status");rows.replaceChildren();out.textContent="";btn.disabled=true;
+ try{const report=await api("GET",undefined,"dashboard");if(current!==session||!token)return;
+ for(const [name,items] of Object.entries(report.metrics)){for(const item of items){const tr=document.createElement("tr");for(const v of [name,item.status??"Total",item.count]){const td=document.createElement("td");td.textContent=String(v);tr.append(td)}rows.append(tr)}}
+ out.textContent=translate("Updated")+": "+report.generated_at+ " · "+translate("Date basis")+": "+report.date_basis+" · "+translate("Financial totals unavailable.");
+ }catch(err){if(current===session)out.textContent=err.message}finally{btn.disabled=false}
+});
+$("logout").addEventListener("click",()=>{$("dashboard-rows").replaceChildren();$("dashboard-status").textContent=""});
+
+function clearPerformance(){for(const id of ["performance-projects","performance-suppliers"])$(id).replaceChildren();for(const id of ["performance-status","performance-risks"])$(id).textContent=""}
+$("performance-refresh").addEventListener("click",async()=>{
+ const current=session,btn=$("performance-refresh");clearPerformance();btn.disabled=true;
+ try{const report=await api("GET",undefined,"dashboard?view=performance");if(current!==session||!token)return;
+ for(const [id,items,keys] of [["performance-projects",report.projects,["code","name","status","quotation_count","order_count","overdue_count"]],["performance-suppliers",report.suppliers,["name","country_code","quotation_count","order_count"]]])for(const item of items){const tr=document.createElement("tr");for(const k of keys){const td=document.createElement("td");td.textContent=String(item[k]??"—");tr.append(td)}$(id).append(tr)}
+ $("performance-risks").textContent=translate("Expired quotations")+": "+report.expired_quotations+ " · "+translate("Unresolved document records")+": "+report.unresolved_document_records;
+ $("performance-status").textContent="Activity counts, not supplier quality ratings. Up to "+report.limit+" records per list. Date basis: "+report.date_basis;
+ }catch(err){if(current===session)$("performance-status").textContent=err.message}finally{btn.disabled=false}
+});
+$("logout").addEventListener("click",clearPerformance);
+
+let financeReport=null;
+function clearFinance(){financeReport=null;$("finance-export").disabled=true;$("finance-rows").replaceChildren();$("finance-status").textContent=""}
+$("finance-form").addEventListener("change",clearFinance);
+$("finance-form").addEventListener("submit",async e=>{
+ e.preventDefault();clearFinance();const current=session,btn=e.submitter,p=new URLSearchParams(new FormData(e.target));btn.disabled=true;
+ try{const report=await api("GET",undefined,"dashboard?view=finance&"+p.toString());if(current!==session||!token||p.toString()!==new URLSearchParams(new FormData(e.target)).toString())return;
+ financeReport=report;for(const row of report.rows){const tr=document.createElement("tr");for(const v of [row.type,row.estimatedCount?row.estimated:"—",row.actualCount?row.actual:"—",row.variance??"—",row.missing]){const td=document.createElement("td");td.textContent=String(v);tr.append(td)}$("finance-rows").append(tr)}
+ $("finance-status").textContent=translate("Recorded subtotals")+" ("+report.currency+"). "+translate("Missing conversions")+": "+report.missing.length+". "+translate("Completeness not verified.");$("finance-export").disabled=false;
+ }catch(err){if(current===session)$("finance-status").textContent=err.message}finally{btn.disabled=false}
+});
+$("finance-export").addEventListener("click",()=>{
+ if(!token||!financeReport)return;const r=financeReport;
+ const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const lines=[["Currency",r.currency],["Generated",r.generated_at],["Completeness","Not verified"],["Missing conversions",r.missing.length],["Cost type","Estimated","Actual","Variance","Missing conversions"],...r.rows.map(x=>[x.type,x.estimatedCount?x.estimated:"",x.actualCount?x.actual:"",x.variance,x.missing])];
+ const url=URL.createObjectURL(new Blob(["\uFEFF"+lines.map(l=>l.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="werkar-finance-"+r.currency+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$("logout").addEventListener("click",()=>{clearFinance();$("finance-form").reset()});
+
+async function loadUsers(){
+ const current=session;const data=await api("GET",undefined,"users");if(current!==session||!token)return;
+ const rows=$("users-rows");rows.replaceChildren();
+ for(const u of data.items){const tr=document.createElement("tr");for(const v of [u.display_name,u.roles,u.status]){const td=document.createElement("td");td.textContent=v??"";tr.append(td)}
+ const td=document.createElement("td"),btn=document.createElement("button");btn.type="button";btn.textContent=translate(u.status==="active"?"Disable":"Activate");btn.disabled=(u.roles||"").split(",").includes("administrator");btn.addEventListener("click",async()=>{btn.disabled=true;try{await api("POST",{action:"set_status",id:u.id,status:u.status==="active"?"disabled":"active"},"users");if(current===session&&token)await loadUsers()}catch(e){if(current===session&&token)$("users-status").textContent=e.message}finally{btn.disabled=false}});td.append(btn);if(u.status==="disabled"&&!btn.disabled){const select=document.createElement("select");select.multiple=true;select.setAttribute("aria-label","Account roles");for(const role of ["project_manager","procurement","logistics","finance","auditor"]){const opt=document.createElement("option");opt.value=role;opt.textContent=translate(role);opt.selected=(u.roles||"").split(",").includes(role);select.append(opt)}const save=document.createElement("button");save.type="button";save.textContent=translate("Save roles");save.addEventListener("click",async()=>{save.disabled=true;try{await api("POST",{action:"set_roles",id:u.id,roles:Array.from(select.selectedOptions,o=>o.value)},"users");if(current===session&&token)await loadUsers()}catch(e){if(current===session&&token)$("users-status").textContent=e.message}finally{save.disabled=false}});td.append(select,save)}tr.append(td);rows.append(tr)}
+}
+$("users-refresh").addEventListener("click",async()=>{try{await loadUsers()}catch(e){if(token)$("users-status").textContent=e.message}});
+$("users-create").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter,f=new FormData(e.target);btn.disabled=true;try{await api("POST",{identity_subject:f.get("identity_subject"),display_name:f.get("display_name"),roles:f.getAll("roles")},"users");if(current!==session||!token)return;e.target.reset();$("users-status").textContent=translate("Account created (disabled).");await loadUsers()}catch(err){if(current===session&&token)$("users-status").textContent=err.message}finally{btn.disabled=false}});
+$("logout").addEventListener("click",()=>{$("users-center").hidden=true;$("users-rows").replaceChildren();$("users-create").reset();$("users-status").textContent=""});
+
+function clearApproval(){ $("approval-check-issues").replaceChildren();$("approval-check-status").textContent=""; }
+$("approval-check-form").addEventListener("change",clearApproval);
+$("approval-check-form").addEventListener("submit",async e=>{
+ e.preventDefault();clearApproval();const current=session,id=new FormData(e.target).get("quotation_id"),btn=e.submitter;btn.disabled=true;
+ try{const report=await api("GET",undefined,"quotation_decisions?check="+encodeURIComponent(id));if(current!==session||!token||id!==new FormData(e.target).get("quotation_id"))return;
+ for(const issue of report.issues){const li=document.createElement("li");li.textContent=issue;$("approval-check-issues").append(li)}
+ $("approval-check-status").textContent=translate(report.recordChecksPassed?"Record checks passed.":"Missing or invalid records.")+" "+translate("Final approval remains disabled.");
+ }catch(err){if(current===session&&token)$("approval-check-status").textContent=err.message}finally{btn.disabled=false}
+});
+$("logout").addEventListener("click",()=>{clearApproval();$("approval-check-form").reset();$("approval-check-center").hidden=true});
+
+let auditItems=[];
+function renderAudit(){const rows=$("audit-rows"),q=$("audit-filter").value.toLowerCase();rows.replaceChildren();for(const item of auditItems){const values=[item.created_at,item.display_name||item.user_id,item.action,item.resource,item.outcome];if(!values.join(" ").toLowerCase().includes(q))continue;const tr=document.createElement("tr");for(const v of values){const td=document.createElement("td");td.textContent=v??"";tr.append(td)}rows.append(tr)}}
+$("audit-filter").addEventListener("input",renderAudit);
+$("audit-refresh").addEventListener("click",async()=>{const current=session,btn=$("audit-refresh");btn.disabled=true;auditItems=[];renderAudit();$("audit-status").textContent="";try{const data=await api("GET",undefined,"audit");if(current!==session||!token)return;auditItems=data.items;renderAudit();$("audit-status").textContent="Latest "+data.limit+" access records; access permission does not establish successful completion."}catch(e){if(current===session&&token)$("audit-status").textContent=e.message}finally{btn.disabled=false}});
+$("logout").addEventListener("click",()=>{auditItems=[];$("audit-filter").value="";renderAudit();$("audit-status").textContent="";$("audit-center").hidden=true});
+
+let reviewId=null, reviewRevision=0;
+function clearReviews(){reviewRevision++;reviewId=null;$("review-rows").replaceChildren();$("review-submit").hidden=true;$("review-status").textContent="";}
+function isCurrentReview(id, current, revision) {
+ return current === session && revision === reviewRevision && token &&
+   id === new FormData($("review-query")).get("quotation_id");
+}
+async function loadReviews(id,current,revision){
+ const data=await api("GET",undefined,"review_evidence?quotation_id="+encodeURIComponent(id));
+ if (!isCurrentReview(id, current, revision)) return;
+ reviewId=id;const rows=$("review-rows");rows.replaceChildren();
+ for(const item of data.items){const tr=document.createElement("tr");for(const k of ["review_type","outcome","reviewer_id","evidence_reference","notes","created_at","quotation_snapshot_hash"]){const td=document.createElement("td");td.textContent=String(item[k]??"");tr.append(td)}rows.append(tr)}
+ const select=$("review-submit").elements.namedItem("review_type");select.replaceChildren();
+ for(const [role,type] of [["project_manager","technical"],["finance","financial"]])if(capabilities.roles.includes(role)){const opt=document.createElement("option");opt.value=type;opt.textContent=translate(type);select.append(opt)}
+ $("review-submit").hidden=!select.options.length;$("review-status").textContent=(data.readiness.currentReviewsPassed?"Current reviews passed.":data.readiness.issues.join(" · "))+" | Stale reviews: "+data.readiness.staleCount+" | Final approval disabled.";
+}
+$("review-query").addEventListener("change",clearReviews);
+$("review-query").addEventListener("submit",async e=>{
+ e.preventDefault();
+ clearReviews();
+ const current=session, revision=reviewRevision, id=new FormData(e.target).get("quotation_id");
+ e.submitter.disabled=true;
+ try {
+   await loadReviews(id,current,revision);
+ } catch (err) {
+   if (isCurrentReview(id,current,revision)) $("review-status").textContent=err.message;
+ } finally {
+   e.submitter.disabled=false;
+ }
+});
+$("review-submit").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const current=session, revision=reviewRevision, id=reviewId;
+ if (!id || !isCurrentReview(id,current,revision)) return;
+ const body=Object.fromEntries(new FormData(e.target));
+ e.submitter.disabled=true;
+ try {
+   await api("POST",{...body,quotation_id:id},"review_evidence");
+   if (!isCurrentReview(id,current,revision)) return;
+   e.target.reset();
+   await loadReviews(id,current,revision);
+ } catch (err) {
+   if (isCurrentReview(id,current,revision)) $("review-status").textContent=err.message;
+ } finally {
+   e.submitter.disabled=false;
+ }
+});
+$("logout").addEventListener("click",()=>{clearReviews();$("review-query").reset();$("review-submit").reset();$("review-center").hidden=true});
+
+let finalApprovalRevision = 0;
+function clearFinalApproval() {
+ finalApprovalRevision++;
+ $("final-approval-status").textContent="";
+ $("final-approval-issues").replaceChildren();
+}
+$("final-approval-query").addEventListener("change",clearFinalApproval);
+$("final-approval-query").addEventListener("submit",async e=>{
+ e.preventDefault();
+ clearFinalApproval();
+ const current=session, revision=finalApprovalRevision, id=new FormData(e.target).get("quotation_id");
+ const btn=e.submitter;
+ const isCurrent=()=>current===session && revision===finalApprovalRevision && token &&
+   id===new FormData(e.target).get("quotation_id");
+ btn.disabled=true;
+ try {
+   const data=await api("GET",undefined,"final_approval?quotation_id="+encodeURIComponent(id));
+   if (!isCurrent()) return;
+   for (const issue of data.issues) {
+     const li=document.createElement("li");
+     li.textContent=issue;
+     $("final-approval-issues").append(li);
+   }
+   $("final-approval-status").textContent=translate(data.eligible?"Eligibility checks passed.":"Eligibility checks failed.")+" "+translate("Final approval unavailable.");
+ } catch (err) {
+   if (isCurrent()) $("final-approval-status").textContent=err.message;
+ } finally {
+   btn.disabled=false;
+ }
+});
+$("logout").addEventListener("click",()=>{clearFinalApproval();$("final-approval-query").reset();$("final-approval-center").hidden=true});
+})();

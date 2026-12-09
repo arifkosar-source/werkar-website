@@ -4,7 +4,9 @@ backups/
 database/
 worker/
 wrangler.jsonc
+wrangler.staging.jsonc
 wrangler.jsonc.example
+wrangler.staging.jsonc.example
 .assetsignore
 .assetsignore.example
 .dev.vars
@@ -12,3 +14,12 @@ wrangler.jsonc.example
 image-manager.html
 image-manager-server.js
 image-manager-server.py
+inquiries.html
+js/inquiries-admin.js
+/worker/
+/database/
+/tests/
+/node_modules/
+/.env*
+/.dev.vars*
+/.wrangler/
