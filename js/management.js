@@ -636,6 +636,13 @@ function renderSupplierWorkspace(){
  if(!list.children.length)list.textContent=labels[11];
  $("supplier-banner").textContent=selected?selected.name:labels[1];const fields=$("supplier-fields");fields.replaceChildren();
  if(selected)for(const [i,k] of ["name","country_code","city","website","contact_name","email","phone"].entries()){const pair=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=labels[i+4];dd.textContent=selected[k]||"—";if(k==="website"&&selected[k]){try{const url=new URL(selected[k]);if(["https:","http:"].includes(url.protocol)){const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=selected[k];dd.replaceChildren(link)}}catch{}}pair.append(dt,dd);fields.append(pair)}
+ let links=$("supplier-catalogue-links");if(!links){links=document.createElement("div");links.id="supplier-catalogue-links";fields.after(links)}links.replaceChildren();
+ if(selected){
+ const heading=document.createElement("h3");heading.textContent={en:"Product catalogues",tr:"Ürün katalogları",de:"Produktkataloge",fr:"Catalogues produits"}[lang];links.append(heading);
+ const productIds=new Set((records.supplier_products||[]).filter(p=>p.supplier_id===selected.id).map(p=>p.product_id));
+ const seen=new Set();for(const product of records.products||[]){if(!productIds.has(product.id)||!product.catalogue_url)continue;try{const url=new URL(product.catalogue_url);if(!["https:","http:"].includes(url.protocol)||seen.has(url.href))continue;seen.add(url.href);const p=document.createElement("p"),a=document.createElement("a");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=product.name;p.append(a);links.append(p)}catch{}}
+ if(!seen.size){const p=document.createElement("p");p.textContent={en:"No linked product catalogues",tr:"Bağlı ürün kataloğu bulunmuyor",de:"Keine verknüpften Produktkataloge",fr:"Aucun catalogue produit associé"}[lang];links.append(p)}
+ }
  form.hidden=!supplierCreating||!Boolean(capabilities?.write.includes("suppliers"));$("supplier-summary").hidden=supplierCreating;
  $("suppliers-rows").closest(".scroll").hidden=true;
  syncSupplierSidebars();
