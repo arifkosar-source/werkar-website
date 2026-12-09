@@ -421,6 +421,10 @@ window.werkarCockpit = {
  },
  open(formId,projectId,productId,quotationId) {
    if(!this.canOpen(formId))return;
+   if(formId==="order-preview-form"&&projectId&&activeProject.value!==projectId){
+     activeProject.value=projectId;
+     activeProject.dispatchEvent(new Event("change"));
+   }
    showPanelPage(formId==="order-preview-form"?"orders-center":"entry-center",$(formId).closest("section").dataset.operationalPage||"");
    const target=$(formId);
    const choose=(name,value)=>{
