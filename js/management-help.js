@@ -13,7 +13,7 @@
   const sourceGuides = {projects:"rows", suppliers:"suppliers-form", products:"products-form", quotations:"quotations-form",
     purchase_orders:"order-preview-form", shipments:"shipments-form", cost_entries:"cost_entries-form",
     fx_rates:"fx_rates-form", cost_conversions:"cost_conversions-form"};
-  const keyFor = section => section.querySelector("form[id]")?.id || section.id || section.querySelector("tbody[id]")?.id;
+  const keyFor = section => section.dataset.helpTarget || section.querySelector("form[id]")?.id || section.id || section.querySelector("tbody[id]")?.id;
   const titleFor = section => [...(section.querySelector("h2")?.childNodes || [])]
     .filter(node=>node.nodeType===3||!node.classList?.contains("help-icon")).map(node=>node.textContent).join("").trim();
   const views = new Map();

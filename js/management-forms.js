@@ -262,7 +262,9 @@
   type.name = "project_classification";
   type.required = true;
   oldType.replaceWith(type);
-  combo(type, classifications.map(([code, , ...names]) => option(code, tr(...names))));
+  const classificationOptions=classifications.map(([code, , ...names])=>option(code,tr(...names)));
+  window.werkarProjectTypeLabel=code=>classificationOptions.find(item=>item.value===code)?.label;
+  combo(type,classificationOptions);
   const family = document.createElement("input");
   family.type = "hidden";
   family.name = "project_type";

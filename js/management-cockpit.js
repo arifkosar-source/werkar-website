@@ -120,11 +120,13 @@
   }
   function drawProjects(){
     if(!data)return;
+    const active=window.werkarActiveProject?.get();
     const f=filterValues();
     const projects=data.projects.filter(p=>(!f.country_code||p.country_code===f.country_code)&&
       (!f.type||(p.project_classification||p.project_type)===f.type)&&(!f.responsible||p.responsible===f.responsible)&&
       (!f.completion||(f.completion==="complete"?p.progress===100:p.progress<100)));
-    if(!projects.some(p=>p.id===selected))selected=projects[0]?.id||"";
+    if(active)selected=active;
+    else if(!projects.some(p=>p.id===selected))selected=projects[0]?.id||"";
     $("cockpit-project").replaceChildren(...projects.map(p=>new Option(p.code+" · "+p.name,p.id)));
     $("cockpit-project").value=selected;
     caption.textContent=projects.length+" / "+data.projects.length+" "+t("projects","proje");
@@ -158,7 +160,8 @@
     }
   }
   filters.addEventListener("change",drawProjects);
-  $("cockpit-project").addEventListener("change",()=>{selected=$("cockpit-project").value;drawProjects();});
+  $("cockpit-project").addEventListener("change",()=>{selected=$("cockpit-project").value;window.werkarActiveProject?.select(selected);drawProjects();});
+  document.addEventListener("werkar:active-project",drawProjects);
   $("cockpit-refresh").addEventListener("click",load);
   currency.addEventListener("change",load);
   new MutationObserver(()=>{

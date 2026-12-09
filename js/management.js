@@ -195,6 +195,21 @@ Object.assign(uiTranslations,{
  "General export expense notes":["Genel ihracat gider notları","Allgemeine Exportkostennotizen","Notes générales sur les frais d’exportation"],
  "Save notes":["Notları kaydet","Notizen speichern","Enregistrer les notes"]
 });
+Object.assign(uiTranslations,{
+ "Project information":["Proje Bilgileri","Projektinformationen","Informations sur le projet"],
+ "Choose active project":["Aktif Proje Seç","Aktives Projekt wählen","Choisir le projet actif"],
+ "Choose a project to see its details.":["Bilgilerini görmek için bir proje seçin.","Wählen Sie ein Projekt aus.","Sélectionnez un projet."],
+ "+ Create new project":["+ Yeni Proje Oluştur","+ Neues Projekt erstellen","+ Créer un projet"],
+ "Saved projects":["Kayıtlı Projeler","Gespeicherte Projekte","Projets enregistrés"],
+ "Search by project name or code":["Proje adı veya kodu ara","Projektname oder Code suchen","Rechercher par nom ou code"],
+ "Certification requirements":["Sertifika Gereklilikleri","Zertifizierungsanforderungen","Exigences de certification"],
+ "Selected certificates / technical notes":["Seçilen Sertifikalar / Teknik Notlar","Zertifikate / technische Hinweise","Certificats / notes techniques"],
+ "No matching projects":["Eşleşen proje yok","Keine passenden Projekte","Aucun projet correspondant"],
+ "Evidence pending":["Kanıt bekleniyor","Nachweis ausstehend","Preuve en attente"],
+ "draft":["Taslak","Entwurf","Brouillon"],"planning":["Planlama","Planung","Planification"],
+ "active":["Devam Ediyor","Aktiv","Actif"],"on_hold":["Beklemede","Pausiert","En attente"],
+ "completed":["Tamamlandı","Abgeschlossen","Terminé"],"archived":["Arşivlendi","Archiviert","Archivé"]
+});
 const translate=s=>uiTranslations[s]?.[["tr","de","fr"].indexOf(lang)]||s;
 for(const el of document.querySelectorAll("h2,label,button,th,h3,legend,p,option")){for(const n of el.childNodes){if(n.nodeType===3&&n.textContent.trim()){if(el.tagName==="OPTION"&&!el.hasAttribute("value"))el.value=el.textContent; n.textContent=translate(n.textContent.trim())}}}
 document.title = document.querySelector('[data-t="title"]').textContent;
@@ -307,7 +322,134 @@ window.werkarJobs = {
 };
 
 const records={};
-function populate(resource,items){records[resource]=items;if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));document.querySelectorAll("select[data-source="+resource+"]").forEach(el=>{const old=el.value;el.replaceChildren(new Option("—",""));for(const p of items)el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));el.value=old})}
+let activeProjectId="";
+try{activeProjectId=sessionStorage.getItem("werkar.activeProject")||"";}catch{}
+const projectFields=[
+ ["code","Project code","Proje Kodu","Projektcode","Code du projet"],
+ ["name","Project name","Proje Adı","Projektname","Nom du projet"],
+ ["project_number","Project number","Proje Numarası","Projektnummer","Numéro du projet"],
+ ["country_code","ISO country code","Ülke Kodu (ISO)","ISO-Ländercode","Code pays ISO"],
+ ["city","City","Şehir","Stadt","Ville"],
+ ["project_type","Project type","Proje Türü","Projekttyp","Type de projet"],
+ ["base_currency","ISO base currency","Ana Para Birimi (ISO)","ISO-Basiswährung","Devise de base ISO"],
+ ["responsible","Project lead","Proje Sorumlusu","Projektleitung","Responsable du projet"],
+ ["product_group","Product group for certification","Sertifika Önizlemesi İçin Ürün Grubu","Produktgruppe für Zertifizierung","Groupe de produits pour certification"],
+ ["start_date","Start date","Başlangıç Tarihi","Startdatum","Date de début"],
+ ["end_date","End date","Bitiş Tarihi","Enddatum","Date de fin"],
+ ["status","Project status","Proje Durumu","Projektstatus","Statut du projet"],
+ ["parent_project","Parent project / group","Üst Proje / Grup","Übergeordnetes Projekt / Gruppe","Projet parent / groupe"],
+ ["customer","Customer / owner","Müşteri / İş Sahibi","Kunde / Auftraggeber","Client / maître d’ouvrage"]
+];
+
+const projectLanguage=["en","tr","de","fr"].indexOf(lang);
+const projectLabel=translate;
+const activeProject=()=>records.projects?.find(project=>project.id===activeProjectId);
+const regionNames=new Intl.DisplayNames([lang],{type:"region",fallback:"none"});
+function projectRows(resource,items){
+ const project=activeProject();
+ if(!project)return items;
+ const links=(records.project_products||[]).filter(row=>row.project_id===project.id);
+ const products=new Set(links.map(row=>row.product_id));
+ const quotes=(records.quotations||[]).filter(row=>row.project_id===project.id);
+ const quoteIds=new Set(quotes.map(row=>row.id));
+ const suppliers=new Set([...quotes.map(row=>row.supplier_id),...(records.supplier_products||[]).filter(row=>products.has(row.product_id)).map(row=>row.supplier_id)]);
+ const market="AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE".split(" ").includes(project.country_code)?"EU":project.country_code;
+ switch(resource){
+ case "projects":return [project];
+ case "products":return items.filter(row=>products.has(row.id));
+ case "suppliers":return items.filter(row=>suppliers.has(row.id));
+ case "supplier_products":return items.filter(row=>products.has(row.product_id));
+ case "product_compliance":return items.filter(row=>products.has(row.product_id)&&[project.country_code,market].includes(row.market_country));
+ case "quotations":case "project_products":case "cost_entries":return items.filter(row=>row.project_id===project.id);
+ case "quotation_lines":case "quotation_costs":case "quotation_decisions":case "purchase_orders":return items.filter(row=>quoteIds.has(row.quotation_id));
+ case "cost_conversions":return items.filter(row=>records.cost_entries?.some(cost=>cost.id===row.cost_id&&cost.project_id===project.id));
+ case "shipments":return items.filter(row=>records.purchase_orders?.some(order=>order.id===row.purchase_order_id&&quoteIds.has(order.quotation_id)));
+ case "shipment_packages":case "shipment_documents":case "shipment_events":{
+   const shipments=new Set(projectRows("shipments",records.shipments||[]).map(row=>row.id));
+   return items.filter(row=>shipments.has(row.shipment_id));
+ }
+ default:return items;
+ }
+}
+function renderProjectLists(){
+ const projects=records.projects||[];
+ const search=$("project-search").value.trim().toLocaleLowerCase(lang);
+ for(const [id,items,detailed] of [
+   ["project-picker-items",projects,false],
+   ["project-directory-items",projects.filter(p=>(p.code+" "+p.name).toLocaleLowerCase(lang).includes(search)),true]
+ ]){
+   const container=$(id);
+   container.replaceChildren(...items.map(project=>{
+     const button=document.createElement("button");
+     button.type="button";button.dataset.projectId=project.id;
+     button.setAttribute("aria-pressed",String(project.id===activeProjectId));
+     button.textContent=project.code+" · "+project.name;
+     if(detailed){
+       const detail=document.createElement("small");
+       detail.textContent=[project.city,projectLabel(project.status)].filter(Boolean).join(" · ");
+       button.append(detail);
+     }
+     return button;
+   }));
+   if(!items.length)container.textContent=projectLabel("No matching projects");
+ }
+}
+function renderProjectInformation(){
+ const project=activeProject();
+ $("project-summary").hidden=!project;
+ $("project-summary-empty").hidden=Boolean(project);
+ const details=$("project-summary-fields"), certificates=$("project-summary-certificates");
+ details.replaceChildren();certificates.replaceChildren();
+ if(!project)return;
+ $("project-summary-banner").textContent=project.code+" · "+project.name;
+ const products=projectRows("products",records.products||[]);
+ const groups=[...new Set(products.map(row=>row.category).filter(Boolean))];
+ for(const [key,...titles] of projectFields){
+   let value=project[key];
+   if(key==="project_type")value=window.werkarProjectTypeLabel?.(project.project_classification)||value;
+   if(key==="product_group")value=groups.join(", ");
+   if(key==="country_code"&&value)value=[value,regionNames.of(value)].filter(Boolean).join(" – ");
+   if(key==="status")value=projectLabel(value);
+   const pair=document.createElement("div"), term=document.createElement("dt"), content=document.createElement("dd");
+   term.textContent=titles[projectLanguage]||titles[0];content.textContent=value||"—";pair.append(term,content);details.append(pair);
+ }
+ const requirements=projectRows("product_compliance",records.product_compliance||[]);
+ for(const requirement of new Set(requirements.map(row=>row.requirement))){
+   const li=document.createElement("li");li.textContent=requirement;certificates.append(li);
+ }
+ $("project-summary-notes").textContent=requirements.some(row=>row.status!=="verified")?projectLabel("Evidence pending"):"—";
+}
+function syncProjectOptions(){
+ for(const el of document.querySelectorAll("select[data-source]")){
+   const resource=el.dataset.source;
+   if(!records[resource])continue;
+   const old=el.value, project=activeProject();
+   const items=projectRows(resource,records[resource]);
+   el.replaceChildren(new Option("—",""));
+   for(const p of items)el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));
+   el.value=resource==="projects"&&project?project.id:items.some(p=>p.id===old)?old:"";
+   if(el.value!==old)el.dispatchEvent(new Event("change",{bubbles:true}));
+ }
+}
+function selectActiveProject(id,open=false){
+ if(id&&!records.projects?.some(project=>project.id===id))return;
+ activeProjectId=id;
+ try{if(id)sessionStorage.setItem("werkar.activeProject",id);else sessionStorage.removeItem("werkar.activeProject");}catch{}
+ renderProjectLists();renderProjectInformation();syncProjectOptions();refreshProjectRows();
+ document.dispatchEvent(new CustomEvent("werkar:active-project",{detail:id}));
+ if(open)showPanelPage("entry-center");
+}
+window.werkarActiveProject={get:()=>activeProjectId,select:id=>selectActiveProject(id)};
+function populate(resource,items){
+ records[resource]=items;
+ if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));
+ if(resource==="projects"){
+   if(!items.some(project=>project.id===activeProjectId))activeProjectId=items[0]?.id||"";
+   renderProjectLists();
+ }
+ renderProjectInformation();
+ syncProjectOptions();
+}
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
 const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")];
 const operationalLinks=[...document.querySelectorAll("[data-operational-link]")];
@@ -342,6 +484,22 @@ function showPanelPage(page,operation="",writeUrl=true) {
  if(page==="cockpit-center")document.dispatchEvent(new Event("werkar:cockpit-open"));
  if(page==="brand-center")document.dispatchEvent(new Event("werkar:brand-open"));
 }
+for(const id of ["project-picker-items","project-directory-items"]){
+ $(id).addEventListener("click",event=>{
+   const button=event.target.closest("[data-project-id]");
+   if(button){
+     const projectId=button.dataset.projectId;
+     selectActiveProject(projectId,true);
+     $(id).querySelector('button[aria-pressed="true"]')?.focus();
+   }
+ });
+}
+$("project-search").addEventListener("input",renderProjectLists);
+$("project-create").addEventListener("click",()=>{
+ if(!capabilities?.write.includes("projects"))return;
+ $("project").reset();
+ operationalLinks.find(link=>link.dataset.operationalLink==="new-project")?.click();
+});
 for (const button of panelPages) button.addEventListener("click",()=>showPanelPage(button.dataset.panelPage));
 for(const link of operationalLinks) link.addEventListener("click",()=>{
  const operation=link.dataset.operationalLink;
@@ -379,6 +537,7 @@ window.werkarCockpit = {
  },
  open(formId,projectId,productId,quotationId) {
    if(!this.canOpen(formId))return;
+   if(projectId&&activeProjectId!==projectId)selectActiveProject(projectId);
    showPanelPage(formId==="order-preview-form"?"orders-center":"entry-center",$(formId).closest("section").dataset.operationalPage||"");
    const target=$(formId);
    const choose=(name,value)=>{
@@ -397,6 +556,8 @@ window.werkarCockpit = {
  }
 };
 function applyCapabilities(){
+ $("project-picker").hidden=$("project-directory").hidden=!capabilities.read.includes("projects");
+ $("project-create-card").hidden=!capabilities.write.includes("projects");
  const exportAllowed=capabilities.roles.some(role=>role==="administrator"||role==="finance");
  $("export-expense-center").hidden=!exportAllowed;
  $("order-export-expenses").hidden=!exportAllowed;
@@ -422,7 +583,11 @@ function applyCapabilities(){
  for(const link of operationalLinks)link.hidden=$(routeSections[link.dataset.operationalLink]).closest("section").hidden;
  openPanelRoute();
 }
-async function loadMaster(resource){if(!token||!capabilities?.read.includes(resource))return;const current=session;const data=await api("GET",undefined,resource);if(current!==session||!token)return;populate(resource,data.items);const rows=$(resource+"-rows");rows.replaceChildren();for(const p of data.items){const tr=document.createElement("tr");for(const k of masterFields[resource]){const td=document.createElement("td");const source={product_id:"products",project_id:"projects",supplier_id:"suppliers",quotation_id:"quotations",purchase_order_id:"purchase_orders",shipment_id:"shipments",cost_id:"cost_entries",fx_rate_id:"fx_rates"}[k];td.textContent=source?(records[source]?.find(x=>x.id===p[k])?.name||records[source]?.find(x=>x.id===p[k])?.reference||records[source]?.find(x=>x.id===p[k])?.order_number||records[source]?.find(x=>x.id===p[k])?.rate_date||p[k]):(k==="volume_m3"?(p.length_cm*p.width_cm*p.height_cm/1000000).toFixed(3):(p[k]??""));tr.append(td)}
+async function loadMaster(resource){if(!token||!capabilities?.read.includes(resource))return;const current=session;const data=await api("GET",undefined,resource);if(current!==session||!token)return;populate(resource,data.items);refreshProjectRows();}
+function refreshProjectRows(){
+ for(const resource of Object.keys(masterFields))if(records[resource])renderMasterRows(resource);
+}
+function renderMasterRows(resource){const rows=$(resource+"-rows");rows.replaceChildren();for(const p of projectRows(resource,records[resource])){const tr=document.createElement("tr");for(const k of masterFields[resource]){const td=document.createElement("td");const source={product_id:"products",project_id:"projects",supplier_id:"suppliers",quotation_id:"quotations",purchase_order_id:"purchase_orders",shipment_id:"shipments",cost_id:"cost_entries",fx_rate_id:"fx_rates"}[k];td.textContent=source?(records[source]?.find(x=>x.id===p[k])?.name||records[source]?.find(x=>x.id===p[k])?.reference||records[source]?.find(x=>x.id===p[k])?.order_number||records[source]?.find(x=>x.id===p[k])?.rate_date||p[k]):(k==="volume_m3"?(p.length_cm*p.width_cm*p.height_cm/1000000).toFixed(3):(p[k]??""));tr.append(td)}
  const printType={quotations:"quotation",purchase_orders:"order",product_compliance:"certificate"}[resource];
  if(printType){
    const cell=tr.insertCell();
@@ -436,7 +601,7 @@ async function loadMaster(resource){if(!token||!capabilities?.read.includes(reso
  rows.append(tr)}}
 for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resource+"-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(resource==="project_products")payload.quantity=Number(payload.quantity);if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);if(capabilities?.job_queue&&queuedMasterForms.has(resource)){const job=await queueJob(resource,payload);if(current===session&&token){e.target.reset();queuedMessage(job.sequence)}return}await api("POST",payload,resource);if(current!==session)return;e.target.reset();message("Record saved.");try{await loadMaster(resource);if(resource==="products"&&payload.certificate_requirements)await loadMaster("product_compliance");if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
 $("auth").addEventListener("submit",()=>{session++});
-$("logout").addEventListener("click",()=>{session++;for(const source of ["projects","products","suppliers","quotations","purchase_orders","shipments","fx_rates","cost_entries","cost_conversions"])populate(source,[]);for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
+$("logout").addEventListener("click",()=>{session++;for(const source of Object.keys(records))delete records[source];selectActiveProject("");for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
 const masterLoadGroups = [
   ["suppliers", "products"],
   ["product_compliance", "project_products", "supplier_products", "quotations"],
@@ -466,6 +631,7 @@ function clearComparison() {
   $("compare-warning").textContent = "";
 }
 $("compare-form").addEventListener("change", clearComparison);
+document.addEventListener("werkar:active-project",clearComparison);
 $("compare-form").addEventListener("submit",async e=>{
  e.preventDefault();
  clearComparison();
@@ -552,6 +718,7 @@ function clearOrderPreview() {
  orderRevision++;
  orderStatus.textContent="";
 }
+document.addEventListener("werkar:active-project",clearOrderPreview);
 orderForm.addEventListener("input",clearOrderPreview);
 orderForm.addEventListener("change",clearOrderPreview);
 orderForm.addEventListener("submit",async event=>{
