@@ -660,6 +660,24 @@ function renderSupplierWorkspace(){
  const editing=supplierCreating&&!!selected;
  edit.textContent=editLabels[0];cancel.textContent=editLabels[1];reason.firstChild.textContent=editLabels[2];
  edit.hidden=!selected||!Boolean(capabilities?.write.includes("suppliers"));
+ let lifecycle=$("supplier-status-action"),dialog=$("supplier-status-dialog");
+ if(!lifecycle){
+  lifecycle=document.createElement("button");lifecycle.id="supplier-status-action";lifecycle.type="button";edit.after(lifecycle);
+  dialog=document.createElement("dialog");dialog.id="supplier-status-dialog";
+  const title=document.createElement("h3"),label=document.createElement("label"),caption=document.createElement("span"),input=document.createElement("textarea"),save=document.createElement("button"),close=document.createElement("button"),error=document.createElement("p");
+  title.id="supplier-status-title";caption.id="supplier-status-reason-label";input.id="supplier-status-reason";input.maxLength=500;input.required=true;save.id="supplier-status-save";close.id="supplier-status-cancel";error.id="supplier-status-error";error.setAttribute("role","alert");label.append(caption,input);dialog.append(title,label,error,save,close);document.body.append(dialog);
+  close.onclick=()=>dialog.close();
+ }
+ const lifecycleLabels=({en:["Deactivate","Activate","Change reason","Confirm","Cancel"],tr:["Pasife al","Aktife al","Değişiklik gerekçesi","Onayla","İptal"],de:["Deaktivieren","Aktivieren","Änderungsgrund","Bestätigen","Abbrechen"],fr:["Désactiver","Activer","Motif","Confirmer","Annuler"]})[document.documentElement.lang]||["Deactivate","Activate","Change reason","Confirm","Cancel"];
+ const targetStatus=selected?.status==="approved"?"inactive":"approved";
+ lifecycle.textContent=lifecycleLabels[targetStatus==="inactive"?0:1];lifecycle.hidden=!selected||!Boolean(capabilities?.write.includes("suppliers"));
+ lifecycle.onclick=()=>{
+  const id=selected.id,current=session,reasonInput=$("supplier-status-reason"),save=$("supplier-status-save"),error=$("supplier-status-error");
+  $("supplier-status-title").textContent=lifecycle.textContent+" — "+selected.name;$("supplier-status-reason-label").textContent=lifecycleLabels[2];save.textContent=lifecycleLabels[3];$("supplier-status-cancel").textContent=lifecycleLabels[4];reasonInput.value="";error.textContent="";
+  save.onclick=async()=>{if(!reasonInput.value.trim()){reasonInput.reportValidity();return}save.disabled=true;try{await api("POST",{operation:"status",id,status:targetStatus,reason:reasonInput.value.trim()},"suppliers");if(current!==session)return;dialog.close();await loadMaster("suppliers")}catch(e){if(current===session)error.textContent=e.message}finally{save.disabled=false}};
+  dialog.showModal();reasonInput.focus();
+ };
+
  edit.onclick=()=>{form.reset();for(const k of ["name","country_code","city","website","contact_name","email","phone","status"]){form.elements.namedItem(k).value=selected[k]||""}supplierCreating=true;renderSupplierWorkspace();form.querySelector("input")?.focus()};
  cancel.onclick=()=>{supplierCreating=false;form.reset();renderSupplierWorkspace()};
  reason.hidden=!editing;reason.querySelector("input").required=editing;reason.querySelector("input").disabled=!editing;
