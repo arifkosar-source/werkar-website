@@ -479,7 +479,7 @@ function showPanelPage(page,operation="",writeUrl=true) {
    else link.removeAttribute("aria-current");
  }
  if(operation)document.querySelector('[data-panel-page="entry-center"]').removeAttribute("aria-current");
- supplierRoute=operation==="suppliers";if(!supplierRoute)supplierCreating=false;if(supplierRoute&&records.suppliers)renderSupplierWorkspace();else syncSupplierSidebars();
+ supplierRoute=operation==="suppliers";if(!supplierRoute){supplierCreating=false;supplierEditingId="";}if(supplierRoute&&records.suppliers)renderSupplierWorkspace();else syncSupplierSidebars();
  $("route-status").hidden=true;
  if(writeUrl && location.hash!=="#"+(operation||page)) history.pushState(null,"","#"+(operation||page));
  if(page==="cockpit-center")document.dispatchEvent(new Event("werkar:cockpit-open"));
@@ -588,7 +588,7 @@ async function loadMaster(resource){if(!token||!capabilities?.read.includes(reso
 function refreshProjectRows(){
  for(const resource of Object.keys(masterFields))if(records[resource])renderMasterRows(resource);
 }
-let selectedSupplierId="", supplierCreating=false;
+let selectedSupplierId="", supplierCreating=false, supplierEditingId="";
 let supplierRoute=false;
 function syncSupplierSidebars(){
  const allowed=Boolean(capabilities?.read.includes("suppliers")), active=supplierRoute&&allowed;
@@ -609,7 +609,7 @@ function syncSupplierSidebars(){
  const left=$("supplier-active-sidebar"),right=$("supplier-saved-sidebar");
  left.className=picker.className;right.className="";
  const heading=document.createElement("h2");heading.textContent=labels[0];const activeList=document.createElement("div");activeList.className="project-list";
- for(const p of (records.suppliers||[]).filter(p=>["approved","active"].includes(String(p.status||"").toLowerCase()))){const btn=document.createElement("button");btn.type="button";btn.textContent=p.name;btn.setAttribute("aria-pressed",String(p.id===selectedSupplierId));btn.onclick=()=>{selectedSupplierId=p.id;supplierCreating=false;renderSupplierWorkspace()};activeList.append(btn)}
+ for(const p of (records.suppliers||[]).filter(p=>["approved","active"].includes(String(p.status||"").toLowerCase()))){const btn=document.createElement("button");btn.type="button";btn.textContent=p.name;btn.setAttribute("aria-pressed",String(p.id===selectedSupplierId));btn.onclick=()=>{selectedSupplierId=p.id;supplierCreating=false;supplierEditingId="";renderSupplierWorkspace()};activeList.append(btn)}
  left.replaceChildren(heading,activeList);
  const title=document.createElement("h2");title.textContent=labels[1];right.replaceChildren($("supplier-create"),title,$("supplier-search"),$("supplier-directory"));
 }
@@ -623,7 +623,7 @@ function renderSupplierWorkspace(){
    const summary=document.createElement("div"), banner=document.createElement("p"), fields=document.createElement("dl"), directory=document.createElement("div"), search=document.createElement("input"), list=document.createElement("div"), create=document.createElement("button");
    summary.id="supplier-summary";banner.id="supplier-banner";banner.className="project-banner";fields.id="supplier-fields";fields.className="project-information-grid";summary.append(banner,fields);
    search.id="supplier-search";search.type="search";search.autocomplete="off";search.addEventListener("input",renderSupplierWorkspace);
-   list.id="supplier-directory";list.className="project-list";create.id="supplier-create";create.type="button";create.addEventListener("click",()=>{selectedSupplierId="";supplierCreating=true;form.reset();renderSupplierWorkspace();form.querySelector("input")?.focus()});
+   list.id="supplier-directory";list.className="project-list";create.id="supplier-create";create.type="button";create.addEventListener("click",()=>{selectedSupplierId="";supplierEditingId="";supplierCreating=true;form.reset();renderSupplierWorkspace();form.querySelector("input")?.focus()});
    directory.append(search,list,create);workspace.append(summary,directory);directory.hidden=true;workspace.style.marginBottom="20px";form.before(workspace);
  }
  const items=records.suppliers||[], search=$("supplier-search"), list=$("supplier-directory"), create=$("supplier-create");
@@ -631,7 +631,7 @@ function renderSupplierWorkspace(){
  const selected=items.find(p=>p.id===selectedSupplierId);if(!selected)selectedSupplierId="";
  const query=search.value.trim().toLocaleLowerCase(lang);
  list.replaceChildren();for(const p of items.filter(p=>[p.name,p.country_code,p.city].join(" ").toLocaleLowerCase(lang).includes(query))){
-   const button=document.createElement("button");button.type="button";button.setAttribute("aria-pressed",String(p.id===selectedSupplierId));button.textContent=p.name;const small=document.createElement("small");small.textContent=[p.city,p.country_code].filter(Boolean).join(" · ");button.append(small);button.addEventListener("click",()=>{selectedSupplierId=p.id;supplierCreating=false;renderSupplierWorkspace();list.querySelector('[aria-pressed="true"]')?.focus()});list.append(button);
+   const button=document.createElement("button");button.type="button";button.setAttribute("aria-pressed",String(p.id===selectedSupplierId));button.textContent=p.name;const small=document.createElement("small");small.textContent=[p.city,p.country_code].filter(Boolean).join(" · ");button.append(small);button.addEventListener("click",()=>{selectedSupplierId=p.id;supplierCreating=false;supplierEditingId="";renderSupplierWorkspace();list.querySelector('[aria-pressed="true"]')?.focus()});list.append(button);
  }
  if(!list.children.length)list.textContent=labels[11];
  const statusLabels={en:{approved:"Active",pending:"Pending review",inactive:"Inactive"},tr:{approved:"Aktif",pending:"İnceleme bekliyor",inactive:"Pasif"},de:{approved:"Aktiv",pending:"Prüfung ausstehend",inactive:"Inaktiv"},fr:{approved:"Actif",pending:"En attente",inactive:"Inactif"}}[lang]||{};
@@ -657,7 +657,7 @@ function renderSupplierWorkspace(){
   cancel=document.createElement("button");cancel.id="supplier-cancel";cancel.type="button";form.append(cancel);
   reason=document.createElement("label");reason.id="supplier-edit-reason";const caption=document.createElement("span"),input=document.createElement("input");input.name="reason";input.maxLength=500;reason.append(caption,input);form.querySelector("button").before(reason);
  }
- const editing=supplierCreating&&!!selected;
+ const editing=supplierCreating&&!!selected&&supplierEditingId===selected.id;
  edit.textContent=editLabels[0];cancel.textContent=editLabels[1];reason.firstChild.textContent=editLabels[2];
  edit.hidden=!selected||!Boolean(capabilities?.write.includes("suppliers"));
  let lifecycle=$("supplier-status-action"),dialog=$("supplier-status-dialog");
@@ -678,8 +678,8 @@ function renderSupplierWorkspace(){
   dialog.showModal();reasonInput.focus();
  };
 
- edit.onclick=()=>{form.reset();for(const k of ["name","country_code","city","website","contact_name","email","phone","status"]){form.elements.namedItem(k).value=selected[k]||""}supplierCreating=true;renderSupplierWorkspace();form.querySelector("input")?.focus()};
- cancel.onclick=()=>{supplierCreating=false;form.reset();renderSupplierWorkspace()};
+ edit.onclick=()=>{form.reset();for(const k of ["name","country_code","city","website","contact_name","email","phone","status"]){form.elements.namedItem(k).value=selected[k]||""}supplierEditingId=selected.id;supplierCreating=true;renderSupplierWorkspace();form.querySelector("input")?.focus()};
+ cancel.onclick=()=>{supplierCreating=false;supplierEditingId="";form.reset();renderSupplierWorkspace()};
  reason.hidden=!editing;reason.querySelector("input").required=editing;reason.querySelector("input").disabled=!editing;
  form.elements.namedItem("status").disabled=editing;
  form.hidden=!supplierCreating||!Boolean(capabilities?.write.includes("suppliers"));$("supplier-summary").hidden=supplierCreating;
@@ -698,9 +698,9 @@ function renderMasterRows(resource){if(resource==="suppliers"){renderSupplierWor
    cell.append(button);
  }
  rows.append(tr)}}
-for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resource+"-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(resource==="suppliers"&&supplierCreating&&selectedSupplierId){payload.operation="update";payload.id=selectedSupplierId;}if(resource==="project_products")payload.quantity=Number(payload.quantity);if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);if(capabilities?.job_queue&&queuedMasterForms.has(resource)&&payload.operation!=="update"){const job=await queueJob(resource,payload);if(current===session&&token){e.target.reset();if(resource==="suppliers"){supplierCreating=false;renderSupplierWorkspace()}queuedMessage(job.sequence)}return}await api("POST",payload,resource);if(current!==session)return;e.target.reset();if(resource==="suppliers"){supplierCreating=false;renderSupplierWorkspace()}message("Record saved.");try{await loadMaster(resource);if(resource==="products"&&payload.certificate_requirements)await loadMaster("product_compliance");if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
+for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resource+"-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(resource==="suppliers"&&supplierCreating&&supplierEditingId){payload.operation="update";payload.id=supplierEditingId;}if(resource==="project_products")payload.quantity=Number(payload.quantity);if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);if(capabilities?.job_queue&&queuedMasterForms.has(resource)&&payload.operation!=="update"){const job=await queueJob(resource,payload);if(current===session&&token){e.target.reset();if(resource==="suppliers"){supplierCreating=false;supplierEditingId="";renderSupplierWorkspace()}queuedMessage(job.sequence)}return}await api("POST",payload,resource);if(current!==session)return;e.target.reset();if(resource==="suppliers"){supplierCreating=false;supplierEditingId="";renderSupplierWorkspace()}message("Record saved.");try{await loadMaster(resource);if(resource==="products"&&payload.certificate_requirements)await loadMaster("product_compliance");if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
 $("auth").addEventListener("submit",()=>{session++});
-$("logout").addEventListener("click",()=>{session++;selectedSupplierId="";supplierCreating=false;supplierRoute=false;syncSupplierSidebars();$("supplier-active-sidebar")?.remove();$("supplier-saved-sidebar")?.remove();$("supplier-workspace")?.remove();for(const source of Object.keys(records))delete records[source];selectActiveProject("");for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
+$("logout").addEventListener("click",()=>{session++;selectedSupplierId="";supplierCreating=false;supplierEditingId="";supplierRoute=false;syncSupplierSidebars();$("supplier-active-sidebar")?.remove();$("supplier-saved-sidebar")?.remove();$("supplier-workspace")?.remove();for(const source of Object.keys(records))delete records[source];selectActiveProject("");for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
 const masterLoadGroups = [
   ["suppliers", "products"],
   ["product_compliance", "project_products", "supplier_products", "quotations"],
