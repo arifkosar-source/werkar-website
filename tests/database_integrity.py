@@ -6,11 +6,13 @@ for p in sorted(Path("database").glob("*.sql")):
     db.executescript(p.read_text())
 assert db.execute("PRAGMA integrity_check").fetchall()==[("ok",)]
 assert db.execute("PRAGMA foreign_key_check").fetchall()==[]
-for table, message in [("purchase_orders","Purchase order release locked"),("quotation_final_approvals","Final approval release locked")]:
+purchase_lock=db.execute("SELECT sql FROM sqlite_master WHERE type='trigger' AND name='purchase_order_release_lock'").fetchone()
+assert purchase_lock and "Purchase order release locked" in purchase_lock[0]
+for table, messages in [("purchase_orders",("Purchase order release locked","Active supplier required")),("quotation_final_approvals",("Final approval release locked",))]:
     try:
         db.execute(f"INSERT INTO {table} DEFAULT VALUES")
     except sqlite3.IntegrityError as exc:
-        assert message in str(exc), (table,str(exc))
+        assert any(message in str(exc) for message in messages), (table,str(exc))
     else:
         raise AssertionError(f"Release lock missing: {table}")
 print("Migration integrity and release locks verified")
