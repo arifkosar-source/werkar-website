@@ -1,0 +1,21 @@
+name: Supplier lifecycle hardening tests
+on:
+  push:
+    branches: [feature/supplier-lifecycle-hardening]
+  pull_request:
+    branches: [stage-4-project-management]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module --test tests/*.test.mjs
+      - run: node --check js/management.js
+      - run: for f in worker/*.js; do node --experimental-default-type=module --check "$f" || exit 1; done
+      - run: python -c "import sqlite3,pathlib; db=sqlite3.connect(':memory:'); db.execute('PRAGMA foreign_keys=ON'); [db.executescript(p.read_text()) for p in sorted(pathlib.Path('database').glob('*.sql'))]; print(db.execute('PRAGMA integrity_check').fetchall())"
+      - run: python tests/database_integrity.py
