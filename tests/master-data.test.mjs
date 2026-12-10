@@ -93,7 +93,7 @@ test("supplier archive requires a reason and records an immutable lifecycle even
  assert.equal(statements.length,2);
  assert.match(statements[0].sql,/INSERT INTO supplier_archives/);
  assert.match(statements[1].sql,/supplier_change_history/);
- assert.equal(statements[1].args[2],"archive");
+ assert.equal(statements[1].args[3],"archive");
 });
 
 test("supplier restore records history before removing the archive marker", async () => {
