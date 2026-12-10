@@ -63,3 +63,62 @@ test('certificate market is derived from the saved project', async () => {
  assert.equal(response.status,201);
  assert.equal(inserted[0].args[2],"CA");
 });
+
+
+test("supplier creation and its initial audit record are committed together", async () => {
+ const statements=[];
+ const DB={prepare:sql=>({bind:(...args)=>({sql,args})}),batch:async rows=>{statements.push(...rows)}};
+ const response=await masterDataApi(req("suppliers",{
+  name:"Example Supplier",country_code:"CA",city:"Toronto",status:"pending"
+ }),{DB},"actor-1");
+ assert.equal(response.status,201);
+ assert.equal(statements.length,2);
+ assert.match(statements[0].sql,/INSERT INTO suppliers/);
+ assert.match(statements[1].sql,/supplier_change_history/);
+ assert.deepEqual(statements[1].args.slice(1),["actor-1",JSON.stringify({
+  name:"Example Supplier",country_code:"CA",city:"Toronto",website:null,
+  contact_name:null,email:null,phone:null,status:"pending"
+ }), (await response.clone().json()).id]);
+});
+
+test("supplier archive requires a reason and records an immutable lifecycle event", async () => {
+ const statements=[];
+ const old={id:"supplier-1",name:"Example",status:"approved"};
+ const DB={prepare:sql=>({bind:(...args)=>({
+  first:async()=>sql.startsWith("SELECT * FROM suppliers")?old:null,
+  sql,args
+ })}),batch:async rows=>{statements.push(...rows)}};
+ const response=await masterDataApi(req("suppliers",{operation:"archive",id:"supplier-1",reason:"Contract ended"}),{DB},"actor-1");
+ assert.equal(response.status,200);
+ assert.equal(statements.length,2);
+ assert.match(statements[0].sql,/INSERT INTO supplier_archives/);
+ assert.match(statements[1].sql,/supplier_change_history/);
+ assert.equal(statements[1].args[2],"archive");
+});
+
+test("supplier restore records history before removing the archive marker", async () => {
+ const statements=[];
+ const old={id:"supplier-1",name:"Example",status:"inactive"};
+ const DB={prepare:sql=>({bind:(...args)=>({
+  first:async()=>sql.startsWith("SELECT * FROM suppliers")?old:({supplier_id:"supplier-1"}),
+  sql,args
+ })}),batch:async rows=>{statements.push(...rows)}};
+ const response=await masterDataApi(req("suppliers",{operation:"restore",id:"supplier-1",reason:"Reactivated after review"}),{DB},"actor-1");
+ assert.equal(response.status,200);
+ assert.equal(statements.length,2);
+ assert.match(statements[0].sql,/supplier_change_history/);
+ assert.match(statements[1].sql,/DELETE FROM supplier_archives/);
+});
+
+test("supplier audit history is available only after authorization", async () => {
+ const history=[{id:"event-1",action:"create"}];
+ const DB={prepare:sql=>({bind:()=>({
+  first:async()=>({id:"supplier-1"}),
+  all:async()=>({results:history})
+ })})};
+ const url="https://example.com/api/admin/suppliers?history=supplier-1";
+ assert.equal((await masterDataApi(new Request(url),{DB},null)).status,401);
+ const response=await masterDataApi(new Request(url),{DB},"auditor");
+ assert.equal(response.status,200);
+ assert.deepEqual((await response.json()).items,history);
+});
