@@ -1,75 +1,77 @@
 # WERKAR GLOBAL PLATFORM — Ortak Proje Durumu
 
-Tarih: 2026-12-04
+Son güncelleme: 2026-12-11
 
 ## Yönetim kuralları
 - Depo sahibi arifkosar-source ve mevcut yayın adresi korunur.
 - İki ChatGPT hesabı aynı depoda çalışır; her oturum önce güncel kaynakları ve commit geçmişini kontrol eder.
 - Çalışan özellikler, geçmiş ve yayın sistemi korunur; gereksiz dosya silinmez.
-- Doğrulanmış kaynak kodu bulguları ile canlı işlev testleri ayrı tutulur.
+- Kaynak kodu bulguları ile canlı işlev testleri ayrı tutulur.
 - Onaylanmış mimari ve tasarım korunur; önemli değişiklikler kullanıcı onayına sunulur.
+- Değişiklikler önce ayrı bir çalışma dalında hazırlanır; ana dala ve canlı yayına test edilmeden alınmaz.
 
-## Bu oturumda doğrulananlar
-- main dalına okuma/yazma erişimi mevcut.
-- 1-index.html, index.html, de-index.html, fr-index.html ve catalogues.html kaynakları erişilebilir.
-- Dört dilde ana sayfa ve ortak katalog sayfası bağlantıları mevcut.
-- Katalog sayfasında Enderpen ve Kleidco için dört katalog bağlantısı mevcut.
-
-## Doğrulama bekleyenler
-- Stage 3.2.3: dört dilde katalog ve flipbook çalışma testleri.
-- Dil seçimi: Türkçe ana sayfa statik HTML içinde English aktif; çalışma anındaki davranış test edilmeli.
-- Cloudflare API ve GitHub Pages canlı yayın doğrulaması.
-- Önceki commit ve PR durumlarının güncel geçmişten teyidi.
-- İletişim telefon numarası örnek değer içeriyor; gerçek bilgi kullanıcıdan teyit edilmeli.
-
-## Sıradaki işler
-1. Stage 3.2.3 işlevsel doğrulama ve gerekli küçük düzeltmeler.
-2. Stage 3.3 Resource Center kapsamının onaylı yol haritasıyla karşılaştırılması.
-3. Sonraki aşamalar, onaylı yol haritasına göre.
-
-## Yayın
-https://arifkosar-source.github.io/werkar-website/1-index.html
-
-Bu belge kaynak incelemesi kaydıdır; canlı tarayıcı testlerinin tamamlandığı anlamına gelmez. Bu oturumda uygulama kodu değiştirilmemiştir.
-
-## Stage 3.2.3 — Panorama pilot (2026-12-04)
-- Commit `72c6e3d619fbe1c75bdcd52aeefc696665b5b80a`: footer EN/FR/DE/TR buttons synchronized with existing selector and active language state.
-- Embedded catalogue image strings unchanged in pre-commit comparison.
-- Live browser interaction and deployment verification pending; do not mark Stage 3.2.3 complete.
-- Next: verify Panorama in four languages, then inspect and adapt remaining readers.
-
-
-## Güncelleme — 2026-12-07 (GitHub doğrulaması)
-
-### Yayın ve erişim
+## Depo ve yayın durumu
 - Depo: `arifkosar-source/werkar-website`, varsayılan dal: `main`.
-- GitHub bağlantısında `admin/maintain/pull/push` izinleri doğrulandı.
-- Son kaynak commit'i: `9f583f5c47edbe0b7fc7c90c34188cda5f660b2f` — `fix: publish only public website assets`.
-- GitHub Actions run `47893225482`, 2026-12-07 18:39–18:40 UTC: `success`. Deploy job içindeki Checkout, Setup Pages, Prepare public website, Upload artifact ve Deploy to GitHub Pages adımlarının tamamı başarılı.
-- Bu kayıt GitHub Pages iş akışının başarılı olduğunu kanıtlar; gerçek kullanıcı tarayıcısında tüm sayfaların ve etkileşimlerin test edildiğini tek başına kanıtlamaz.
+- Son doğrulanan ana dal commit'i: `8d277a5579010a0a9a66deab71773d96917ab28b`.
+- Bu commit için GitHub Pages deploy job'u ve `Deploy to GitHub Pages` adımı başarıyla tamamlanmış.
+- Bu, GitHub Pages iş akışının başarılı olduğunu gösterir; tüm sayfaların tarayıcıda ve tüm etkileşimlerin gerçek kullanımda test edildiğini kanıtlamaz.
+- Yayın adresi: https://arifkosar-source.github.io/werkar-website/1-index.html
+- Sonraki inceleme çalışması için `chore/werkar-readiness-audit-20261211` dalı açıldı. Bu dal henüz ana dala birleştirilmedi.
 
-### Yayın güvenliği
-- `.github/workflows/static.yml` artık yalnızca genel web varlıklarını `_site` içine kopyalıyor.
-- `management.html`, `image-manager.html`, `inquiries.html`, `js/management.js` ve `js/inquiries-admin.js` yayın çıktısına alınmıyor; bunlar için açık dışlama kontrolleri var.
-- Katalog okuyucu dosyaları `catalogs/` altında, katalog görselleri `images/catalogue-covers/` altında bulunuyor; iş akışı bu dizinleri yayın paketine dahil ediyor.
-- Kaynak dosyalar korunmuştur; bu kontrolde yönetim paneli veya veri dosyaları silinmemiştir.
+## Mevcut kaynak yapısı
+- Ana sayfalar: TR `1-index.html`, EN `index.html`, DE `de-index.html`, FR `fr-index.html`.
+- Katalog sayfası: `catalogues.html`.
+- Resource Center: `resource-center.html`, `css/resource-center.css`, `js/resource-center-data.js`, `js/resource-center.js`.
+- Cloudflare Worker: `worker/index.js`.
+- Cloudflare yapılandırması: `wrangler.jsonc`.
+- D1 migration: `database/0001_create_inquiries.sql`.
+- GitHub Pages iş akışı: `.github/workflows/static.yml`.
 
-### Kaynak incelemesi
-- Dört ana dil dosyası mevcut: TR `1-index.html`, EN `index.html`, DE `de-index.html`, FR `fr-index.html`.
-- `catalogues.html` içinde dört katalog bağlantısı ve dört katalog kapak görseli mevcut.
-- `resource-center.html`, `css/resource-center.css`, `js/resource-center-data.js` ve `js/resource-center.js` kaynakları mevcut.
-- Ana sayfalar ve Resource Center için yapılan statik yerel dosya referansı taramasında eksik dosya bulunmadı. Katalog sayfasındaki dil bazlı logo yolu dinamik oluşturulduğundan ayrıca dört dil logo dosyası doğrulandı.
-- Katalog sayfasının başlık ve meta açıklaması yanlışlıkla “About Werkar / Vancouver” içeriğini gösteriyordu. Bu güncellemede katalog kütüphanesine uygun başlık ve açıklama düzeltildi.
+## 2026-12-11 kaynak kodu denetimi
 
-### Hâlâ doğrulanması gerekenler
-1. Stage 3.2.3: Panorama ve diğer katalog okuyucularında dört dilde gerçek tarayıcı etkileşim testi; bu nedenle aşama henüz tamamlandı sayılmaz.
-2. Stage 3.3 Resource Center: arama, ülke/üretici/kategori filtreleri ve mobil kullanımın canlı testleri.
-3. Cloudflare Worker: `wrangler.jsonc` içinde D1 veritabanı kimliği ve `database/0001_create_inquiries.sql` migration dosyası mevcut; ancak migration'ın uzak D1'e uygulandığı, Worker'ın dağıtıldığı ve gerekli gizli değişkenlerin ayarlandığı bu GitHub Pages run'ından doğrulanamaz.
-4. İletişim telefon numarası örnek değer konusu kullanıcı teyidi bekliyor.
+### Katalog ve dil sistemi
+- Dört dilde ana sayfa kaynakları mevcut.
+- Katalog sayfası ve okuyucu bağlantıları kaynakta mevcut; gerçek tarayıcı etkileşim testi hâlâ gerekli.
+- Dil başlatıcısı URL'deki `lang` parametresini, kayıtlı dili ve ana sayfa dosyasını dikkate alıyor. Dört dilde sayfa geçişleri canlı tarayıcıda doğrulanmalı.
 
-### Sıradaki işlem sırası
-1. Bu metadata düzeltmesinin yayınını doğrula.
-2. Stage 3.2.3 katalog/flipbook testlerini sürdür.
-3. Stage 3.3 Resource Center testlerini tamamla.
-4. Cloudflare Worker + D1 + e-posta bildirimini ayrı bir dağıtım ve API testiyle doğrula.
-5. Sonuçları bu ortak proje kaydına ekle.
+### Resource Center
+- Ülke, üretici ve belge türü filtreleri ile arama alanının kaynak kodu mevcut.
+- Veri dosyasında 4 üretici kayıtlı: Kleidco, Saray, Enderpen ve Kompen. Dördünün durumu `evaluation`.
+- `documents` dizisi şu anda boş. Bu nedenle Resource Center belge kütüphanesi içerik bakımından tamamlanmış değil.
+- Kod yalnızca doğrulanmış statüde, kaynak ve belge URL'si güvenli olan ve geçerli üretici/kategoriye bağlı belgeleri listeliyor. Gerçek belgeler ve doğrulama tarihleri olmadan örnek kayıt eklenmemeli.
+
+### İletişim API'si ve yönetim
+- Worker kaynak kodunda `POST /api/inquiries`, yönetici başvuru listeleme ve durum güncelleme uçları mevcut.
+- Yönetici uçları en az 32 karakterli `ADMIN_TOKEN` ve Bearer yetkilendirmesi bekliyor.
+- E-posta bildirimi için `RESEND_API_KEY`, `MAIL_FROM` ve `MAIL_TO` ortam değişkenleri gerekiyor.
+- D1 migration dosyası başvuru tablosunu ve durum/bildirim alanlarını oluşturuyor.
+- Kod ve yapılandırma dosyalarının mevcut olması, Cloudflare'da Worker dağıtımının, D1 migration'ının veya gizli değişkenlerin kurulduğunu kanıtlamaz. Bu kontroller Cloudflare hesabında yapılmalı.
+- `wrangler.jsonc` statik varlık dizinini depo kökü (`.`) olarak tanımlıyor. Worker dağıtımı öncesinde bu ayarın yönetim HTML/JS dosyalarını istemeden statik olarak sunmadığı ayrıca güvenlik açısından doğrulanmalı.
+- GitHub Pages iş akışı yönetim HTML/JS dosyalarını yayın paketinden dışlıyor. Bu koruma GitHub Pages içindir; Cloudflare Worker varlık ayarının ayrıca denetlenmesi gerekir.
+
+### Kullanıcıdan teyit bekleyen bilgi
+- İletişim telefon numarası için gerçek numara teyidi gerekli.
+- Resource Center'a eklenecek gerçek üretici dokümanları ve bunların herkese açık URL'leri gerekli.
+- Cloudflare hesabında Worker, D1 ve e-posta servisinin mevcut dağıtım/ayar durumu doğrulanmalı.
+
+## Bitirme sırası
+1. Dört dilde katalog/flipbook okuyucularının ve dil seçiminin tarayıcı testleri.
+2. Resource Center arama ve filtrelerinin testleri; ardından doğrulanmış üretici belgelerinin eklenmesi.
+3. İletişim formunun Worker API'ye bağlanması ve gerçek gönderim testi.
+4. Cloudflare D1 migration, Worker deployment ve e-posta değişkenlerinin doğrulanması.
+5. Worker statik varlık kapsamı ve yönetim uçları için güvenlik kontrolü.
+6. Yönetim panelinde giriş, listeleme ve durum güncelleme testleri.
+7. Telefon/e-posta bilgilerinin teyidi, son regresyon testi ve yayın.
+8. Bu dosyayı test sonuçlarıyla güncelle ve yalnızca başarılı kontrollerden sonra ana dala birleştir.
+
+## Test kaydı
+- 2026-12-11: GitHub kaynak dosyaları ve son Pages workflow job'u incelendi.
+- 2026-12-11: Worker, Wrangler yapılandırması, D1 migration ve Resource Center veri/arayüz kodu statik olarak incelendi.
+- 2026-12-11: Gerçek tarayıcı testi yapılmadı.
+- 2026-12-11: Cloudflare hesabına doğrudan erişim mevcut değil; gerçek Worker/D1 durumu doğrulanmadı.
+- 2026-12-11: Bu denetim sırasında canlı siteye veya Cloudflare altyapısına değişiklik yapılmadı.
+
+
+## 2026-12-11 ek güvenlik düzeltmesi
+- Worker artık `/inquiries.html`, `/js/inquiries-admin.js`, `/wrangler.jsonc` yollarını ve `/docs/`, `/database/`, `/worker/`, `/.github/` dizinlerini statik varlık katmanına iletmeden önce 404 ile engelliyor. Bu, Wrangler varlık dizini depo kökü olduğu sürece yönetim arayüzü ve proje kaynak dosyalarının yanlışlıkla herkese sunulmasını önleyen ek bir korumadır.
+- Düzeltme yalnızca çalışma dalında hazırlandı; Cloudflare'a dağıtılmadı ve canlıda doğrulanmadı.
