@@ -73,5 +73,5 @@ Son güncelleme: 2026-12-11
 
 
 ## 2026-12-11 ek güvenlik düzeltmesi
-- Worker artık `/inquiries.html` ve `/js/inquiries-admin.js` yollarını statik varlık katmanına iletmeden önce 404 ile engelliyor. Bu, Wrangler varlık dizini depo kökü olduğu sürece yönetim arayüzü dosyalarının yanlışlıkla herkese sunulmasını önleyen ek bir korumadır.
+- Worker artık `/inquiries.html`, `/js/inquiries-admin.js`, `/wrangler.jsonc` yollarını ve `/docs/`, `/database/`, `/worker/`, `/.github/` dizinlerini statik varlık katmanına iletmeden önce 404 ile engelliyor. Bu, Wrangler varlık dizini depo kökü olduğu sürece yönetim arayüzü ve proje kaynak dosyalarının yanlışlıkla herkese sunulmasını önleyen ek bir korumadır.
 - Düzeltme yalnızca çalışma dalında hazırlandı; Cloudflare'a dağıtılmadı ve canlıda doğrulanmadı.
