@@ -4,7 +4,10 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-10-18",
   "compatibility_flags": ["fetch_redirect_error"],
-  "vars": { "JOB_QUEUE_ENABLED": "true" },
+  "vars": {
+    "JOB_QUEUE_ENABLED": "true",
+    "INQUIRY_ALLOWED_ORIGIN": "https://arifkosar-source.github.io"
+  },
   "triggers": { "crons": ["* * * * *"] },
   "workers_dev": true,
   "preview_urls": false,

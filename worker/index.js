@@ -70,11 +70,40 @@ async function notifyByEmail(row, env) {
   return response.ok;
 }
 
+async function inquiryApi(request, env) {
+  const origin = request.headers.get("origin");
+  const sameOrigin = origin === new URL(request.url).origin;
+  const allowedOrigin = Boolean(origin && origin === env.INQUIRY_ALLOWED_ORIGIN);
+  const headers = new Headers({ vary: "Origin" });
+
+  if (origin && !sameOrigin && !allowedOrigin) {
+    const response = json({ error: "Invalid origin" }, 403);
+    response.headers.append("vary", "Origin");
+    return response;
+  }
+  if (allowedOrigin) headers.set("access-control-allow-origin", origin);
+
+  if (request.method === "OPTIONS" && allowedOrigin &&
+      request.headers.get("access-control-request-method") === "POST") {
+    headers.set("access-control-allow-methods", "POST");
+    headers.set("access-control-allow-headers", "content-type");
+    return new Response(null, { status: 204, headers });
+  }
+
+  let response;
+  try {
+    response = await submitInquiry(request, env);
+  } catch (error) {
+    console.error("WERKAR inquiry request failed", error);
+    response = json({ error: "The request could not be completed." }, 500);
+  }
+  for (const [name, value] of headers) response.headers.append(name, value);
+  return response;
+}
+
 async function submitInquiry(request, env) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
-  const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== new URL(request.url).host) return json({ error: "Invalid origin" }, 403);
 
   let payload;
   try { payload = await request.json(); } catch { return json({ error: "Invalid request body" }, 400); }
@@ -186,7 +215,7 @@ export default {
     try {
       if (googleAuthPaths.has(url.pathname)) return await googleAuthRoute(request, env);
       if (url.pathname === "/api/branding" || url.pathname.startsWith("/api/branding/assets/")) return await brandingPublicApi(request,env);
-      if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
+      if (url.pathname === "/api/inquiries") return await inquiryApi(request, env);
       if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname, ctx);
       if(["/management.html","/management","/management/"].includes(url.pathname)){
         const user=await managementIdentity(request,env);
