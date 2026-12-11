@@ -70,3 +70,8 @@ Son güncelleme: 2026-12-11
 - 2026-12-11: Gerçek tarayıcı testi yapılmadı.
 - 2026-12-11: Cloudflare hesabına doğrudan erişim mevcut değil; gerçek Worker/D1 durumu doğrulanmadı.
 - 2026-12-11: Bu denetim sırasında canlı siteye veya Cloudflare altyapısına değişiklik yapılmadı.
+
+
+## 2026-12-11 ek güvenlik düzeltmesi
+- Worker artık `/inquiries.html` ve `/js/inquiries-admin.js` yollarını statik varlık katmanına iletmeden önce 404 ile engelliyor. Bu, Wrangler varlık dizini depo kökü olduğu sürece yönetim arayüzü dosyalarının yanlışlıkla herkese sunulmasını önleyen ek bir korumadır.
+- Düzeltme yalnızca çalışma dalında hazırlandı; Cloudflare'a dağıtılmadı ve canlıda doğrulanmadı.
