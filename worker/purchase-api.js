@@ -12,8 +12,9 @@ export async function purchaseApi(request,env,actor){
    const id=input?.quotation_id, number=input?.order_number;
    if(typeof id!=="string"||!id.trim()||id.length>80||typeof number!=="string"||!number.trim()||number.length>80)
      return json({error:"Invalid quotation or order number"},400);
-   const quote=await env.DB.prepare("SELECT id, status FROM quotations WHERE id=?").bind(id).first();
+   const quote=await env.DB.prepare("SELECT q.id,q.status,COALESCE(s.status,p.status) AS project_status FROM quotations q JOIN projects p ON p.id=q.project_id LEFT JOIN project_lifecycle_state s ON s.project_id=p.id WHERE q.id=?").bind(id).first();
    if(!quote)return json({error:"Quotation not found"},404);
+   if(["inactive","cancelled","archived"].includes(quote.project_status))return json({error:"Project is inactive, cancelled, or archived"},409);
    const duplicate=await env.DB.prepare("SELECT id FROM purchase_orders WHERE order_number=?").bind(number.trim()).first();
    if(duplicate)return json({error:"Duplicate purchase order"},409);
    return json({quotationAccepted:quote.status==="accepted",releaseEnabled:false});
@@ -33,7 +34,7 @@ export async function purchaseApi(request,env,actor){
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  let b;try{b=await request.json()}catch{return json({error:"Invalid JSON"},400)}
  if(!b||typeof b.quotation_id!=="string"||!b.quotation_id||b.quotation_id.length>80)return json({error:"Invalid quotation ID"},400);
- const q=await env.DB.prepare("SELECT * FROM quotations WHERE id=?").bind(b.quotation_id).first();
+ const q=await env.DB.prepare("SELECT q.*,COALESCE(s.status,p.status) AS project_status FROM quotations q JOIN projects p ON p.id=q.project_id LEFT JOIN project_lifecycle_state s ON s.project_id=p.id WHERE q.id=?").bind(b.quotation_id).first();
  if(!q)return json({error:"Quotation not found"},404);
  if(path==="quotation_decisions"){
  const transitions={draft:["received"],received:["reviewed","rejected"],reviewed:["accepted","rejected"]};
@@ -46,6 +47,7 @@ export async function purchaseApi(request,env,actor){
  return json({id:event},201);
  }
  if(q.status!=="accepted")return json({error:"Accepted quotation required"},409);
+ if(["inactive","cancelled","archived"].includes(q.project_status))return json({error:"Project is inactive, cancelled, or archived"},409);
  if(typeof b.order_number!=="string"||!b.order_number.trim()||b.order_number.length>80)return json({error:"Invalid order number"},400);
  const id=crypto.randomUUID();
  try{await env.DB.prepare("INSERT INTO purchase_orders(id,quotation_id,order_number,created_by) VALUES(?,?,?,?)").bind(id,q.id,b.order_number.trim(),actor).run()}catch(e){if(String(e).includes("UNIQUE constraint failed"))return json({error:"Duplicate purchase order"},409);throw e}

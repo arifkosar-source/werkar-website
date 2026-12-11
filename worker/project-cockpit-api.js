@@ -42,10 +42,10 @@ export async function projectCockpitApi(request,env,user){
   const canSeeProducts=permits(user,"products","GET");
   const db=env.DB;
   const queries={
-    projects:db.prepare(`SELECT p.id,p.code,p.name,p.country_code,p.city,p.project_type,p.base_currency,p.responsible,p.status,
+    projects:db.prepare(`SELECT p.id,p.code,p.name,p.country_code,p.city,p.project_type,p.base_currency,p.responsible,COALESCE(ls.status,p.status) AS status,
       (SELECT json_extract(details_json,'$.project_classification') FROM project_events e
         WHERE e.project_id=p.id AND action='created' ORDER BY created_at,id LIMIT 1) AS project_classification
-      FROM projects p ORDER BY code LIMIT 501`),
+      FROM projects p LEFT JOIN project_lifecycle_state ls ON ls.project_id=p.id ORDER BY code LIMIT 501`),
     links:db.prepare(`SELECT pp.project_id,p.id AS product_id,p.name,p.category FROM project_products pp
       JOIN products p ON p.id=pp.product_id LIMIT 10001`),
     suppliers:db.prepare(`SELECT project_id,COUNT(DISTINCT supplier_id) AS count FROM (

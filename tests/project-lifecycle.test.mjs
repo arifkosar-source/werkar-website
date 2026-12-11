@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {projectApi} from '../worker/project-api.js';
+import {permits} from '../worker/access-policy.js';
+
+const id='project-1',url=`https://example.test/api/admin/projects/${id}`;
+const project={id,code:'P-1',name:'Project',country_code:'CA',city:'Toronto',project_type:'commercial',base_currency:'CAD',responsible:'Owner',status:'active',version:2};
+const req=(body,path=url)=>new Request(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+function dbFor({status=project.status,version=project.version}={}){let batchRows;const DB={prepare(sql){return{sql,bind(...args){return{sql,args,first:async()=>sql.includes('FROM projects')?{...project,status,version}:null}}}},async batch(rows){batchRows=rows;return rows.map(()=>({meta:{changes:1}}))}};return{DB,get batchRows(){return batchRows}}}
+
+test('project management remains guarded by server role policy',()=>{
+ const admin={status:'active',roles:['administrator']},manager={status:'active',roles:['project_manager']},auditor={status:'active',roles:['auditor']};
+ assert.equal(permits(admin,'projects','POST'),true);assert.equal(permits(manager,'projects','POST'),true);assert.equal(permits(auditor,'projects','POST'),false);assert.equal(permits(auditor,'projects','GET'),true);
+});
+test('project lifecycle refuses missing change reason before writing',async()=>{const mock=dbFor();const response=await projectApi(req({action:'deactivate'}),{DB:mock.DB},'actor');assert.equal(response.status,400);assert.equal(mock.batchRows,undefined)});
+test('project edit saves versioned change and old/new audit values atomically',async()=>{const mock=dbFor(),response=await projectApi(req({action:'update',reason:'Correct project title',name:'Updated'}),{DB:mock.DB},'actor');const data=await response.json();assert.equal(response.status,200);assert.equal(data.version,3);assert.equal(mock.batchRows.length,2);assert.match(mock.batchRows[0].sql,/UPDATE projects SET name=\?,updated_at/);assert.match(mock.batchRows[1].sql,/INSERT INTO project_change_events/);assert.equal(mock.batchRows[1].args[2],'actor');assert.equal(mock.batchRows[1].args[4],'Correct project title');assert.equal(JSON.parse(mock.batchRows[1].args[5]).name,'Project');assert.equal(JSON.parse(mock.batchRows[1].args[6]).name,'Updated')});
+test('archive records status change without a delete and keeps a restore point',async()=>{const mock=dbFor(),response=await projectApi(req({action:'archive',reason:'No longer proceeding'}),{DB:mock.DB},'actor');assert.equal(response.status,200);assert.equal(mock.batchRows.length,3);assert.match(mock.batchRows[1].sql,/INSERT INTO project_lifecycle_state/);assert.match(mock.batchRows[2].sql,/INSERT INTO project_change_events/);assert.ok(mock.batchRows.every(row=>!/^DELETE/i.test(row.sql)));assert.equal(JSON.parse(mock.batchRows[2].args[6]).status,'archived')});
+test('cancel action is represented as cancelled in the audit record',async()=>{const mock=dbFor(),response=await projectApi(req({action:'cancel',reason:'Client cancelled'}),{DB:mock.DB},'actor');assert.equal(response.status,200);assert.equal(mock.batchRows[1].args[1],'cancelled');assert.equal(JSON.parse(mock.batchRows[2].args[6]).status,'cancelled')});
+test('impact preview is scoped to project and reports counts only',async()=>{let called;const DB={prepare(sql){return{bind(...args){called={sql,args};return this},async first(){return{products:1,quotations:2,orders:1,financial_records:3,suppliers:1}}}},async first(){return project}};const response=await projectApi(new Request(url+'/impact'),{DB},'actor');const data=await response.json();assert.equal(response.status,200);assert.equal(data.counts.financial_records,3);assert.deepEqual(called.args,[id,id,id,id,id,id])});
