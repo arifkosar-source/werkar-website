@@ -1,6 +1,15 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
+// These tools are not part of the public website. GitHub Pages excludes them;
+// block them here as well because Wrangler's asset directory currently points
+// at the repository root.
+const PRIVATE_ASSET_PATHS = new Set([
+  "/inquiries.html",
+  "/js/inquiries-admin.js"
+]);
+
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
 }
@@ -112,6 +121,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (PRIVATE_ASSET_PATHS.has(url.pathname)) {
+        return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+      }
       if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
       if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname);
       return env.ASSETS.fetch(request);
