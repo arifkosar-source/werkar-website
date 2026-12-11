@@ -6,8 +6,10 @@ const RESEND_ENDPOINT = "https://api.resend.com/emails";
 // at the repository root.
 const PRIVATE_ASSET_PATHS = new Set([
   "/inquiries.html",
-  "/js/inquiries-admin.js"
+  "/js/inquiries-admin.js",
+  "/wrangler.jsonc"
 ]);
+const PRIVATE_ASSET_PREFIXES = ["/docs/", "/database/", "/worker/", "/.github/"];
 
 
 function json(data, status = 200) {
@@ -121,7 +123,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
-      if (PRIVATE_ASSET_PATHS.has(url.pathname)) {
+      if (PRIVATE_ASSET_PATHS.has(url.pathname) || PRIVATE_ASSET_PREFIXES.some(prefix => url.pathname.startsWith(prefix))) {
         return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
       }
       if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
