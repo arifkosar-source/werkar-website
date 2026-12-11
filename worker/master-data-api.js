@@ -32,10 +32,62 @@ export async function masterDataApi(request,env,actor){
  if(!env.DB)return json({error:"Database unavailable"},503);
  const table=new URL(request.url).pathname.split("/").pop();
  if(!Object.hasOwn(schemas,table))return json({error:"Not found"},404);
- if(request.method==="GET"){const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY "+(table==="product_compliance"?"id":"created_at")+" DESC LIMIT 500").all();return json({items:r.results||[]})}
+ if(request.method==="GET"){
+  if(table==="suppliers"){
+   const historyId=new URL(request.url).searchParams.get("history");
+   if(historyId){
+    if(historyId.length>80)return json({error:"Invalid supplier ID"},400);
+    const supplier=await env.DB.prepare("SELECT id FROM suppliers WHERE id=?").bind(historyId).first();
+    if(!supplier)return json({error:"Supplier not found"},404);
+    const history=await env.DB.prepare("SELECT id,supplier_id,actor_id,action,reason,old_values,new_values,created_at FROM supplier_change_history WHERE supplier_id=? ORDER BY created_at DESC,id DESC LIMIT 200").bind(historyId).all();
+    return json({items:history.results||[]});
+   }
+   const rows=await env.DB.prepare("SELECT s.*,a.archived_at FROM suppliers s LEFT JOIN supplier_archives a ON a.supplier_id=s.id ORDER BY s.created_at DESC LIMIT 500").all();
+   return json({items:rows.results||[]});
+  }
+  const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY "+(table==="product_compliance"?"id":"created_at")+" DESC LIMIT 500").all();
+  return json({items:r.results||[]});
+ }
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  let b;try{b=await request.json()}catch{return json({error:"Invalid JSON"},400)}
  if(!b||typeof b!=="object"||Array.isArray(b))return json({error:"Invalid payload"},400);
+ if(table==="suppliers"&&["archive","restore"].includes(b.operation)){
+  if(typeof b.id!=="string"||!b.id||b.id.length>80)return json({error:"Invalid supplier ID"},400);
+  if(typeof b.reason!=="string"||!b.reason.trim()||b.reason.length>500)return json({error:"Change reason required"},400);
+  const old=await env.DB.prepare("SELECT * FROM suppliers WHERE id=?").bind(b.id).first();
+  if(!old)return json({error:"Supplier not found"},404);
+  const archived=await env.DB.prepare("SELECT supplier_id FROM supplier_archives WHERE supplier_id=?").bind(b.id).first();
+  if(b.operation==="archive"){
+   if(archived)return json({error:"Supplier already archived"},409);
+   try{
+    await env.DB.batch([
+     env.DB.prepare("INSERT INTO supplier_archives(supplier_id,actor_id,reason) VALUES(?,?,?)").bind(b.id,actor,b.reason.trim()),
+     env.DB.prepare("INSERT INTO supplier_change_history(id,supplier_id,actor_id,action,reason,old_values,new_values) VALUES(?,?,?,'archive',?,?,?)").bind(crypto.randomUUID(),b.id,actor,b.reason.trim(),JSON.stringify({...old,archived:false}),JSON.stringify({...old,archived:true}))
+    ]);
+   }catch(e){if(String(e).includes("UNIQUE constraint failed"))return json({error:"Supplier already archived"},409);throw e}
+   return json({id:b.id,archived:true});
+  }
+  if(!archived)return json({error:"Supplier is not archived"},409);
+  await env.DB.batch([
+   env.DB.prepare("INSERT INTO supplier_change_history(id,supplier_id,actor_id,action,reason,old_values,new_values) VALUES(?,?,?,'restore',?,?,?)").bind(crypto.randomUUID(),b.id,actor,b.reason.trim(),JSON.stringify({...old,archived:true}),JSON.stringify({...old,archived:false})),
+   env.DB.prepare("DELETE FROM supplier_archives WHERE supplier_id=?").bind(b.id)
+  ]);
+  return json({id:b.id,archived:false});
+ }
+ if(table==="suppliers"&&b.operation==="status"){
+  if(typeof b.id!=="string"||!b.id||b.id.length>80)return json({error:"Invalid supplier ID"},400);
+  if(!["approved","inactive"].includes(b.status))return json({error:"Invalid supplier status"},400);
+  if(typeof b.reason!=="string"||!b.reason.trim()||b.reason.length>500)return json({error:"Change reason required"},400);
+  const old=await env.DB.prepare("SELECT * FROM suppliers WHERE id=?").bind(b.id).first();
+  if(!old)return json({error:"Supplier not found"},404);
+  if(old.status===b.status)return json({error:"Supplier already has requested status"},409);
+  const guard="id=? AND status=? AND NOT EXISTS (SELECT 1 FROM supplier_archives WHERE supplier_id=suppliers.id)";
+  const history=env.DB.prepare("INSERT INTO supplier_change_history(id,supplier_id,actor_id,action,reason,old_values,new_values) SELECT ?,id,?,?,?,?,? FROM suppliers WHERE "+guard).bind(crypto.randomUUID(),actor,b.status==="approved"?"activate":"deactivate",b.reason.trim(),JSON.stringify(old),JSON.stringify({...old,status:b.status}),b.id,old.status);
+  const update=env.DB.prepare("UPDATE suppliers SET status=? WHERE "+guard).bind(b.status,b.id,old.status);
+  const result=await env.DB.batch([history,update]);
+  if(!result[1].meta?.changes)return json({error:"Supplier archived or changed; refresh and retry"},409);
+  return json({id:b.id,status:b.status});
+ }
  const certificates=table==="products"||table==="product_compliance"
   ? parseCertificateRequirements(b.certificate_requirements):[];
  if(!certificates)return json({error:"Invalid certificate selection"},400);
@@ -61,8 +113,29 @@ export async function masterDataApi(request,env,actor){
   if(!["pending","approved","inactive"].includes(b.status))return json({error:"Invalid supplier status"},400);
   row.status=b.status;
  }
+ if(table==="suppliers"&&b.operation==="update"){
+  if(typeof b.id!=="string"||!b.id||b.id.length>80)return json({error:"Invalid supplier ID"},400);
+  if(typeof b.reason!=="string"||!b.reason.trim()||b.reason.length>500)return json({error:"Change reason required"},400);
+  const existing=await env.DB.prepare("SELECT * FROM suppliers WHERE id=?").bind(b.id).first();
+  if(!existing)return json({error:"Supplier not found"},404);
+  if(row.status!==undefined&&row.status!==existing.status)return json({error:"Use supplier lifecycle operation"},400);
+  delete row.status;
+  const keys=Object.keys(row), guard=keys.map(k=>k+" IS ?").join(" AND ");
+  const values=keys.map(k=>existing[k]??null);
+  const history=env.DB.prepare("INSERT INTO supplier_change_history (id,supplier_id,actor_id,action,reason,old_values,new_values) SELECT ?,id,?,'update',?,?,? FROM suppliers WHERE id=? AND status=? AND "+guard+" AND NOT EXISTS (SELECT 1 FROM supplier_archives WHERE supplier_id=suppliers.id)").bind(crypto.randomUUID(),actor,b.reason.trim(),JSON.stringify(existing),JSON.stringify({...existing,...row}),b.id,existing.status,...values);
+  const update=env.DB.prepare("UPDATE suppliers SET "+keys.map(k=>k+"=?").join(",")+" WHERE id=? AND status=? AND "+guard+" AND NOT EXISTS (SELECT 1 FROM supplier_archives WHERE supplier_id=suppliers.id)").bind(...Object.values(row),b.id,existing.status,...values);
+  const results=await env.DB.batch([history,update]);
+  if(!results[1].meta?.changes)return json({error:"Supplier archived or changed; refresh and retry"},409);
+  return json({id:b.id,updated:true});
+ }
  const id=crypto.randomUUID(),keys=Object.keys(row);
  try{
+  if(table==="suppliers"){
+   const insert=env.DB.prepare("INSERT INTO suppliers (id,"+keys.join(",")+") VALUES ("+Array(keys.length+1).fill("?").join(",")+")").bind(id,...Object.values(row));
+   const history=env.DB.prepare("INSERT INTO supplier_change_history(id,supplier_id,actor_id,action,reason,old_values,new_values) SELECT ?,id,?,'create','Supplier created',NULL,? FROM suppliers WHERE id=?").bind(crypto.randomUUID(),actor,JSON.stringify(row),id);
+   await env.DB.batch([insert,history]);
+   return json({id},201);
+  }
   if(table==="product_compliance"&&certificates.length){
    const requirements=new Set([...certificates,...(row.requirement?[row.requirement]:[])]);
    const statements=[...requirements].map(requirement=>certificateInsert(env.DB,row.product_id,row.market_country,requirement,row.evidence_url));
