@@ -75,3 +75,20 @@ test('Large PDF stays accessible from the Worker',async()=>{
   const res=await worker.fetch(new Request('https://example.org/catalogs/turkey/peksan/peksan.pdf'),{});
   assert.equal(res.headers.get('location'),'https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/peksan.pdf');
 });
+
+test('Public channel check reports availability without exposing settings', async()=>{
+  const request=new Request('https://example.org/api/inquiries/channels');
+  const env={RESEND_API_KEY:'test-key',MAIL_FROM:'  '};
+  assert.deepEqual(await (await worker.fetch(request,env)).json(),{automaticEmailConfigured:false});
+  env.MAIL_FROM='sender@example.org';
+  assert.deepEqual(await (await worker.fetch(request,env)).json(),{automaticEmailConfigured:true});
+});
+
+test('Missing provider settings are listed only for authenticated administrators',async()=>{
+  const url='https://example.org/api/admin/inquiries';
+  const env={ADMIN_TOKEN:'x'.repeat(32),DB:{prepare:()=>({all:async()=>({results:[]})})}};
+  assert.equal((await worker.fetch(new Request(url),env)).status,401);
+  const request=new Request(url,{headers:{Authorization:'Bearer '+env.ADMIN_TOKEN}});
+  const data=await (await worker.fetch(request,env)).json();
+  assert.deepEqual(data.missingMailSettings,['RESEND_API_KEY','MAIL_FROM']);
+});

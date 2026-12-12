@@ -39,14 +39,16 @@
       const email = document.createElement('a'); email.href = `mailto:${encodeURIComponent(item.email)}`; email.textContent = item.email;
       const date = new Date(item.created_at);
       const when = document.createElement('span'); when.textContent = Number.isNaN(date.valueOf()) ? item.created_at : date.toLocaleString('tr-TR');
-      meta.append(email, when);
+      const reference = document.createElement('span');
+      reference.textContent = 'Kayıt numarası ' + item.id;
+      meta.append(email, when, reference);
       const extra = document.createElement('p');
       extra.className = 'meta';
       extra.textContent = [`Telefon: ${item.phone || '—'}`, `Proje türü: ${item.project_type || '—'}`, `Konum: ${item.location || '—'}`].join(' · ');
       const details = document.createElement('p'); details.className = 'details'; details.textContent = item.details;
       const footer = document.createElement('footer');
       const status = document.createElement('span'); status.className = 'status'; status.textContent = item.status === 'reviewed' ? 'İncelendi' : 'Yeni';
-      const sent = document.createElement('span'); sent.className = 'muted'; sent.textContent = item.notification_sent ? 'E-posta bildirimi gönderildi' : 'E-posta bildirimi gönderilemedi / yapılandırılmadı';
+      const sent = document.createElement('span'); sent.className = 'muted'; sent.textContent = item.notification_sent ? 'Bildirim servisi e-postayı kabul etti' : 'E-posta bildirimi doğrulanmadı';
       const button = document.createElement('button'); button.textContent = item.status === 'reviewed' ? 'Yeni olarak işaretle' : 'İncelendi olarak işaretle';
       button.addEventListener('click', async () => {
         button.disabled = true;
@@ -69,7 +71,10 @@
     try {
       const data = await api('/api/admin/inquiries');
       render(data.inquiries || []);
-      setMessage(`${(data.inquiries || []).length} kayıt gösteriliyor.`);
+      const missing = data.missingMailSettings || [];
+      const pending = data.inquiries.filter(item => !item.notification_sent && item.status === 'new').length;
+      const settings = missing.length ? ' Cloudflare ayarları eksik (' + missing.join(', ') + ').' : '';
+      setMessage(`${data.inquiries.length} kayıt. Bildirimi doğrulanmamış yeni talep sayısı ${pending}.${settings}`, missing.length>0);
     } catch (error) { list.replaceChildren(); setMessage(error.message, true); }
   }
 

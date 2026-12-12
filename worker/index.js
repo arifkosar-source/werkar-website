@@ -23,19 +23,23 @@ function isAdmin(request, env) {
   return expected.length >= 32 && supplied.startsWith("Bearer ") && secureEqual(supplied.slice(7), expected);
 }
 
+function missingMailSettings(env) {
+  return ["RESEND_API_KEY", "MAIL_FROM"].filter(key => !env[key]?.trim());
+}
+
 async function notifyByEmail(row, env) {
-  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
+  if (missingMailSettings(env).length) return false;
   const lines = [
-    `Name: ${row.name}`, `Email: ${row.email}`, `Phone: ${row.phone || "—"}`,
+    `Reference: ${row.id}`, `Name: ${row.name}`, `Email: ${row.email}`, `Phone: ${row.phone || "—"}`,
     `Category: ${row.category}`, `Project type: ${row.project_type || "—"}`,
     `Location: ${row.location || "—"}`, "", "Project details:", row.details
   ];
   const response = await fetch(RESEND_ENDPOINT, {
     method: "POST",
     signal: AbortSignal.timeout(8000),
-    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY.trim()}`, "Idempotency-Key": `inquiry-${row.id}`, "content-type": "application/json" },
     body: JSON.stringify({
-      from: env.MAIL_FROM,
+      from: env.MAIL_FROM.trim(),
       to: ["info@werkar.ca"],
       reply_to: row.email,
       subject: `WERKAR project enquiry — ${row.category}`,
@@ -43,7 +47,8 @@ async function notifyByEmail(row, env) {
     })
   });
   if (!response.ok) {
-    console.warn("Inquiry notification rejected", response.status);
+    const result = await response.json().catch(() => null);
+    console.warn("Inquiry notification rejected", row.id, response.status, result?.name);
     return false;
   }
   const receipt = await response.json();
@@ -91,7 +96,7 @@ async function submitInquiry(request, env) {
     .run();
 
   let notified = false;
-  try { notified = await notifyByEmail(row, env); } catch (error) { console.error("Inquiry notification failed", error); }
+  try { notified = await notifyByEmail(row, env); } catch (error) { console.error("Inquiry notification unconfirmed", row.id, error.name); }
   try {
     await env.DB.prepare("UPDATE inquiries SET notification_sent = ? WHERE id = ?")
       .bind(notified ? 1 : 0, row.id).run();
@@ -106,7 +111,7 @@ async function adminApi(request, env, pathname) {
     const result = await env.DB.prepare(`SELECT id, name, email, phone, category, project_type,
       location, details, created_at, status, notification_sent FROM inquiries
       ORDER BY created_at DESC LIMIT 500`).all();
-    return json({ inquiries: result.results || [] });
+    return json({ inquiries: result.results || [], missingMailSettings: missingMailSettings(env) });
   }
   const match = pathname.match(/^\/api\/admin\/inquiries\/([a-f0-9-]+)\/status$/i);
   if (request.method === "PATCH" && match) {
@@ -127,6 +132,9 @@ export default {
     try {
       if (url.pathname === "/catalogs/turkey/peksan/peksan.pdf") {
         return Response.redirect("https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/peksan.pdf", 302);
+      }
+      if (url.pathname === "/api/inquiries/channels" && request.method === "GET") {
+        return json({ automaticEmailConfigured: missingMailSettings(env).length === 0 });
       }
       if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
       if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname);

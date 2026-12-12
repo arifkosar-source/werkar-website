@@ -2,6 +2,9 @@
 :root{--ink:#202326;--dark:#171c21;--red:#bd202b;--silver:#a7aaad;--paper:#f6f6f4;--muted:#6a7075;--line:#e1e3e4}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:var(--paper);font-family:Inter,Arial,sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(1200px,calc(100% - 40px));margin:auto}.topline{background:var(--dark);color:#eee;font-size:12px;padding:9px 0}.topline .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.navbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}.navinner{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:82px}.brand img{width:250px;height:70px;object-fit:contain}.navlinks{display:flex;align-items:center;gap:22px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}.navlinks a:hover,.navlinks a.active{color:var(--red)}.lang{display:flex;gap:5px}.lang button{border:1px solid #ddd;background:#fff;padding:8px 10px;cursor:pointer;border-radius:3px;font-size:12px}.lang button.active{background:var(--dark);color:#fff}.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--red);color:#fff;border:0;border-radius:4px;padding:13px 18px;font-weight:700;font-size:13px;cursor:pointer}.eyebrow{color:var(--red);font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}.pagehero{padding:70px 0;background:linear-gradient(90deg,rgba(15,23,32,.88),rgba(15,23,32,.44)),var(--hero) center/cover;color:#fff}.pagehero h1{font-size:clamp(32px,5vw,56px);line-height:1.05;max-width:780px;margin:14px 0}.pagehero p{font-size:17px;line-height:1.7;max-width:700px;color:#f0f1f2}.section{padding:58px 0}.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:25px;margin-bottom:28px}.sectionhead h2{font-size:clamp(25px,3vw,36px);margin:9px 0}.sectionhead p{max-width:600px;color:var(--muted);line-height:1.7}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.card{background:#fff;border:1px solid var(--line);border-radius:5px;overflow:hidden;box-shadow:0 6px 20px #1111}.cardimg{height:220px;background-size:cover;background-position:center}.cardbody{padding:20px}.cardbody h3{margin:0 0 10px;font-size:19px}.cardbody p{margin:0 0 17px;color:var(--muted);line-height:1.65;font-size:14px}.more{color:var(--red);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.05em}.band{background:#202830;color:#fff;padding:35px 0}.bandinner{display:flex;justify-content:space-between;align-items:center;gap:24px}.band h2{margin:0 0 8px}.band p{color:#d0d4d7;margin:0;line-height:1.6}.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.visual{min-height:350px;border-radius:5px;background-size:cover;background-position:center}.copy h2{font-size:32px;margin:10px 0 16px}.copy p{color:var(--muted);line-height:1.8}.checks{padding:0;list-style:none;line-height:2}.checks li:before{content:'✓';color:var(--red);font-weight:900;margin-right:10px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}.field label{font-size:12px;font-weight:800}.field input,.field select,.field textarea{width:100%;padding:13px;border:1px solid #d9dcde;border-radius:4px;background:#fff}.field textarea{min-height:130px;resize:vertical}.contactgrid{display:grid;grid-template-columns:.8fr 1.2fr;gap:28px}.contactbox{background:#202830;color:#fff;padding:28px;border-radius:5px}.contactbox p{color:#d2d5d8;line-height:1.7}.foot{background:#11171c;color:#ddd;padding:30px 0;font-size:12px}.footgrid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:25px}.foot img{width:140px;max-height:60px;object-fit:contain}.foot a:hover{color:#fff}.small{font-size:12px;color:var(--muted);line-height:1.6}.mobiletoggle{display:none}@media(max-width:850px){.navlinks{gap:10px;font-size:10px}.grid{grid-template-columns:repeat(2,1fr)}.two,.contactgrid{grid-template-columns:1fr}.sectionhead,.bandinner{align-items:flex-start;flex-direction:column}.footgrid{grid-template-columns:1fr 1fr}}@media(max-width:600px){.navinner{min-height:70px;flex-wrap:wrap;padding:10px 0}.brand img{width:185px;height:54px}.mobiletoggle{display:block;background:#fff;border:1px solid #ddd;padding:8px}.navlinks{display:none;order:5;width:100%;flex-direction:column;align-items:flex-start;padding:12px 0}.navlinks.open{display:flex}.grid,.formgrid,.footgrid{grid-template-columns:1fr}.pagehero{padding:52px 0}.cardimg{height:200px}}
 .language-flag{width:18px;height:13px;object-fit:cover;display:inline-block;vertical-align:middle;flex:none}
 .lang button{display:inline-flex;align-items:center;gap:6px}
+#enquiryStatus.saved{color:#174c36;background:#edf8f1;border-left:4px solid #237048;padding:14px;line-height:1.55;overflow-wrap:anywhere}
+#enquiryStatus.saved strong{display:block;font-size:17px}
+#enquiryStatus.saved a{text-decoration:underline}
 </style><link rel="stylesheet" href="css/site-content.css"><script src="js/language-fr.js"></script><script src="js/language-fr-init.js"></script><link rel="stylesheet" href="js/language-picker.css"><link rel="stylesheet" href="js/global-network.css"><link rel="stylesheet" href="js/mobile-responsive.css"></head><body><div class="topline"><div class="wrap"><span data-en="Vancouver, British Columbia, Canada" data-tr="Vancouver, British Columbia, Kanada">Vancouver, British Columbia, Canada</span><span data-en="Import · Sales · Installation" data-tr="İthalat · Satış · Uygulama">Import · Sales · Installation</span></div></div><header class="navbar"><div class="wrap navinner"><a class="brand" href="index.html"><img alt="WERKAR — Doors, Windows & Architectural Solutions" src="images/brand/werkar-logo-acik-yatay.svg" /></a><button class="mobiletoggle" id="toggle">☰</button><nav class="navlinks" id="nav"><a href="index.html" data-en="Home" data-tr="Ana Sayfa">Home</a><a href="products.html" data-en="Products" data-tr="Ürünler">Products</a><a href="projects.html" data-en="Projects" data-tr="Projeler">Projects</a><a href="about.html" data-en="About Us" data-tr="Hakkımızda">About Us</a><a href="contact.html" data-en="Contact" data-tr="İletişim">Contact</a></nav><div class="lang"><button id="tr" type="button"><img class="language-flag" src="images/flags/turkey.svg" alt=""> Türkçe</button><button id="en" type="button" class="active"><img class="language-flag" src="images/flags/canada.svg" alt=""> English</button><button id="de" type="button"><img class="language-flag" src="images/flags/germany.svg" alt=""> Deutsch</button><button id="frBtn" type="button">Français</button></div><a class="btn" href="contact.html" data-en="Get a Quote" data-tr="Teklif Al">Get a Quote</a></div></header><main><section class="pagehero" style="--hero:url('images/site/remote-13.jpg')"><div class="wrap"><div class="eyebrow" data-en="CONTACT & PROJECT ENQUIRIES" data-tr="İLETİŞİM VE PROJE TALEPLERİ">CONTACT & PROJECT ENQUIRIES</div><h1 data-en="Tell us what you’re planning." data-tr="Planladığınız projeyi bize anlatın.">Tell us what you’re planning.</h1><p data-en="Share a few details and we can start a conversation about products, scope and next steps." data-tr="Birkaç ayrıntı paylaşın; ürünleri, proje kapsamını ve sonraki adımları birlikte değerlendirelim.">Share a few details and we can start a conversation about products, scope and next steps.</p></div></section><section class="section"><div class="wrap contactgrid"><aside class="contactbox"><div class="eyebrow" style="color:#ff6670" data-en="WERKAR VANCOUVER" data-tr="WERKAR VANCOUVER">WERKAR VANCOUVER</div><h2 data-en="Let’s connect" data-tr="İletişime geçelim">Let’s connect</h2><p data-en="For product information, project discussions and quote requests, contact our team using the details below." data-tr="Ürün bilgisi, proje görüşmesi ve teklif talepleri için aşağıdaki bilgiler üzerinden bize ulaşın.">For product information, project discussions and quote requests, contact our team using the details below.</p><p><strong>Location</strong><br>Vancouver, British Columbia, Canada</p><p><strong>Email</strong><br><a href="mailto:info@werkar.ca">info@werkar.ca</a></p></aside><div><div class="eyebrow" data-en="REQUEST A QUOTE" data-tr="TEKLİF TALEBİ">REQUEST A QUOTE</div><h2 style="margin-top:8px" data-en="Project enquiry form" data-tr="Proje talep formu">Project enquiry form</h2><div id="enquiryOptions" hidden style="margin:16px 0">
 <a id="onlineForm" class="btn" target="_blank" rel="noopener noreferrer"></a>
 <p id="mailGuide" class="small" style="margin-top:14px"></p></div>
@@ -26,6 +29,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   de:['Onlineformular öffnen ↗','Das Formular öffnet sich in einem neuen Tab. Für eine E-Mail füllen Sie die Felder unten aus.','Anfrage kopieren','Kopiert. Fügen Sie den Text in Ihre E-Mail ein und senden Sie sie ab.','Text markieren und kopieren.','Lange Nachricht. Kopieren Sie den gesamten Text und senden Sie ihn an'],
   fr:['Ouvrir le formulaire en ligne ↗','Le formulaire s’ouvre dans un nouvel onglet. Pour envoyer un e-mail, remplissez les champs ci-dessous.','Copier la demande','Texte copié. Collez-le dans votre e-mail et envoyez-le.','Sélectionnez et copiez le texte.','Message long. Copiez le texte complet et envoyez-le à']
  })[locale];
+ const placeholders={
+   tr:['Adınız ve soyadınız','Şehir / posta kodu','Projenizi, yaklaşık ölçüleri ve planladığınız tarihi yazın.'],
+   de:['Vor- und Nachname','Stadt / Postleitzahl','Beschreiben Sie Ihr Projekt, die Maße und den Zeitplan.'],
+   fr:['Prénom et nom','Ville / code postal','Décrivez votre projet, ses dimensions et votre calendrier.']
+ }[locale];
+ if(placeholders)['name','location','message'].forEach((key,i)=>form.elements.namedItem(key).placeholder=placeholders[i]);
  const panel=document.getElementById('copyPanel');
  const copyStatus=document.getElementById('copyResult');
  const body=document.getElementById('copyBody');
@@ -84,6 +93,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  form.addEventListener('submit',async event=>{
    event.preventDefault();
    if(emailOnly)return draft();
+   feedback.classList.remove('saved');
    const snapshot=messageText();
    button.disabled=true;
    feedback.textContent=copy[2];
@@ -94,20 +104,24 @@ document.addEventListener('DOMContentLoaded',()=>{
      });
      const result=await response.json();
      if(!response.ok||result.ok!==true||!result.id)throw new Error('Unconfirmed');
-     feedback.textContent=copy[3];
-     if(result.notificationSent===false){
-       const notice={
-         tr:'Ekibe otomatik e-posta gönderilemedi. Dilerseniz kayıt numaranızı e-postayla iletebilirsiniz.',
-         en:'The automatic email failed. You can email us your reference number.',
-         de:'Die automatische E-Mail ist fehlgeschlagen. Sie können uns die Referenznummer per E-Mail senden.',
-         fr:'L’e-mail automatique a échoué. Vous pouvez nous envoyer la référence par e-mail.'
-       };
+     const receipt={
+       tr:['Talebiniz kaydedildi.','Tekrar göndermeniz gerekmiyor.','Kayıt numaranız','Sorularınız için'],
+       en:['Your enquiry was saved.','No need to submit it again.','Reference number','Questions?'],
+       de:['Ihre Anfrage wurde gespeichert.','Sie müssen sie nicht erneut senden.','Referenznummer','Bei Fragen'],
+       fr:['Votre demande a été enregistrée.','Inutile de la renvoyer.','Numéro de référence','Des questions ?']
+     }[locale];
+     const title=document.createElement('strong');
+     title.textContent=receipt[0];
+     const reference=document.createElement('div');
+     reference.textContent=receipt[2]+' · '+result.id;
+     feedback.replaceChildren(title,' '+receipt[1],reference);
+     if(result.notificationSent!==true){
        const link=document.createElement('a');
        link.href='mailto:'+address+'?subject=WERKAR%20'+encodeURIComponent(result.id);
        link.textContent=address;
-       feedback.append(' '+notice[locale]+' ',link);
+       feedback.append(receipt[3]+' ',link);
      }
-     feedback.append(' · '+result.id);
+     feedback.classList.add('saved');
      panel.hidden=true;
      copyStatus.textContent=body.value='';
      if(messageText()===snapshot)form.reset();
