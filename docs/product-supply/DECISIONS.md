@@ -1,0 +1,11 @@
+# WERKAR decision register
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-12 | Preserve existing website, features, records and multilingual identity; extend rather than replace | Approved |
+| 2026-12-12 | Professional B2B architectural project and procurement platform, not retail | Approved direction |
+| 2026-12-12 | GitHub and local working copy; separate local/staging/production data | Approved direction |
+| 2026-12-12 | Maintain latest decisions in GitHub and remind agents to read them | Approved |
+| 2026-12-12 | Foundation branch isolated from main; verify staging configuration before deploy | Active safeguard |
+
+Append dated decisions with scope, approval status and superseded decision references. Never publish private commercial or personal information. Do not treat proposals as approved. Read HANDOVER.md and ROADMAP.md for implementation status. Update after every material decision and task; if GitHub write fails, report pending synchronization.
