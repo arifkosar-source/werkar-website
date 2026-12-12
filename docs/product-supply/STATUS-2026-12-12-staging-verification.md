@@ -1,0 +1,7 @@
+# 2026-12-12 — Staging verification
+
+User-provided Cloudflare dashboard screenshots show active staging deployment 4acf028b from stage-4-project-management, DB binding to werkar-management-staging, and 27 database tables. User confirmed email one-time-code Cloudflare Access login and management panel opening. Direct Google OAuth remains unverified.
+
+Repository inspection: both development branches have a separate wrangler.staging.jsonc matching the observed Worker and D1 target. The generic wrangler.jsonc targets the website/inquiries environment; do not replace it with staging values. The Stage 4 manual deployment workflow calls worker/deploy-staging.mjs --deploy. The foundation copy of that script explicitly selects the staging config and checks target identity, packages selected assets, and supports --deploy-build with --keep-vars. The manual --deploy path applies remote migrations; do not invoke it for this verification. Cloudflare Builds command and branch settings still require read-only confirmation before any change.
+
+No runtime settings, application code, main, database, or deployment changed; no tests rerun or paid operations. Next: inspect current Stage 4 changes and Cloudflare Builds settings, reconcile foundation branch with ongoing Stage 4 work without overwriting it, then inventory schema for additive product master implementation. Local Windows access remains unverified.
