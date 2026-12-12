@@ -29,7 +29,12 @@ export async function purchaseApi(request,env,actor){
  const reviews=reviewReadiness(hash,e.results||[]);
  return json({...checks,issues:[...checks.issues,...reviews.issues],reviews,recordChecksPassed:checks.recordChecksPassed&&reviews.currentReviewsPassed,approvalEnabled:false});
  }
- if(request.method==="GET"){const table=path==="quotation_decisions"?"quotation_events":"purchase_orders";const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY created_at DESC LIMIT 500").all();return json({items:r.results||[]})}
+ if(path==="purchase_orders"&&request.method==="GET"){
+   const rows=await env.DB.prepare(`SELECT o.*,q.project_id FROM purchase_orders o
+     JOIN quotations q ON q.id=o.quotation_id ORDER BY o.created_at DESC,o.id LIMIT 500`).all();
+   return json({items:rows.results||[]});
+ }
+ if(request.method==="GET"){const r=await env.DB.prepare("SELECT * FROM quotation_events ORDER BY created_at DESC LIMIT 500").all();return json({items:r.results||[]})}
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  let b;try{b=await request.json()}catch{return json({error:"Invalid JSON"},400)}
  if(!b||typeof b.quotation_id!=="string"||!b.quotation_id||b.quotation_id.length>80)return json({error:"Invalid quotation ID"},400);

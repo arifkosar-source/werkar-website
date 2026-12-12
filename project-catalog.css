@@ -30,3 +30,13 @@ button.wk-preview:not([hidden]){display:flex;align-items:center;gap:10px;backgro
 .wk-paper p{margin:6px 0}
 .wk-paper h3{border-top:2px solid #be1728;padding-top:12px}
 .wk-specs summary{cursor:pointer;font-weight:bold}
+#shipment-board select{max-width:100%;font-size:16px}
+#shipment-board>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px;margin:16px 0}
+#shipment-board article{border:1px solid #d9dfe5;border-left:4px solid #567384;background:#fff;border-radius:10px;padding:14px;color:#162a36;overflow-wrap:anywhere}
+#shipment-board article[data-group="11"]{border-left-color:#bb172b}
+#shipment-board article[data-group="11"] b{color:#ae1426}
+#shipment-board article:is([data-group="12"],[data-group="13"]){border-left-color:#c98913}
+#shipment-board b{display:block;margin-top:6px}
+#shipment-board p{margin:8px 0}
+#shipment-board summary{cursor:pointer}
+#shipment-board button{margin-top:12px}

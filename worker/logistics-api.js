@@ -6,6 +6,12 @@ export async function logisticsApi(request,env,actor){
  if(!env.DB)return json({error:"Database unavailable"},503);
  const table=new URL(request.url).pathname.split("/").pop();
  if(!["shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events"].includes(table))return json({error:"Not found"},404);
+ if(table==="shipments"&&request.method==="GET"){
+   const rows=await env.DB.prepare(`SELECT s.*,q.project_id FROM shipments s
+     JOIN purchase_orders o ON o.id=s.purchase_order_id JOIN quotations q ON q.id=o.quotation_id
+     ORDER BY s.created_at DESC,s.id LIMIT 500`).all();
+   return json({items:rows.results||[]});
+ }
  if(table==="shipment_events"){
  if(request.method==="GET"){const r=await env.DB.prepare("SELECT * FROM shipment_events ORDER BY created_at DESC LIMIT 500").all();return json({items:r.results||[]})}
  if(request.method!=="POST")return json({error:"Method not allowed"},405);

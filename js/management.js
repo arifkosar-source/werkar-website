@@ -361,9 +361,10 @@ function projectRows(resource,items){
  case "supplier_products":return items.filter(row=>products.has(row.product_id));
  case "product_compliance":return items.filter(row=>products.has(row.product_id)&&[project.country_code,market].includes(row.market_country));
  case "quotations":case "project_products":case "cost_entries":return items.filter(row=>row.project_id===project.id);
- case "quotation_lines":case "quotation_costs":case "quotation_decisions":case "purchase_orders":return items.filter(row=>quoteIds.has(row.quotation_id));
+ case "purchase_orders":return items.filter(row=>row.project_id?row.project_id===project.id:quoteIds.has(row.quotation_id));
+ case "quotation_lines":case "quotation_costs":case "quotation_decisions":return items.filter(row=>quoteIds.has(row.quotation_id));
  case "cost_conversions":return items.filter(row=>records.cost_entries?.some(cost=>cost.id===row.cost_id&&cost.project_id===project.id));
- case "shipments":return items.filter(row=>records.purchase_orders?.some(order=>order.id===row.purchase_order_id&&quoteIds.has(order.quotation_id)));
+ case "shipments":return items.filter(row=>row.project_id?row.project_id===project.id:records.purchase_orders?.some(order=>order.id===row.purchase_order_id&&quoteIds.has(order.quotation_id)));
  case "shipment_packages":case "shipment_documents":case "shipment_events":{
    const shipments=new Set(projectRows("shipments",records.shipments||[]).map(row=>row.id));
    return items.filter(row=>shipments.has(row.shipment_id));
@@ -448,7 +449,7 @@ function selectActiveProject(id,open=false){
  renderProjectLists();renderProjectInformation();syncProjectOptions();refreshProjectRows();
  document.dispatchEvent(new CustomEvent("werkar:active-project",{detail:id}));
  updateCatalog();
- if(open)showPanelPage("entry-center");
+ if(open)showPanelPage("entry-center",location.hash==="#tracking"&&capabilities?.read.includes("shipments")?"tracking":"");
 }
 window.werkarActiveProject={get:()=>activeProjectId,select:id=>selectActiveProject(id)};
 function populate(resource,items){
@@ -469,6 +470,7 @@ const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")
 const operationalLinks=[...document.querySelectorAll("[data-operational-link]")];
 const operationalSections=[...document.querySelectorAll("[data-operational-page]")];
 const routeSections={
+ "tracking":"shipments-form",
  "new-project":"project","suppliers":"suppliers-form","products":"products-form",
  "compliance":"product_compliance-form","exchange-rates":"fx_rates-form","costs":"export-expense-form"
 };
@@ -599,7 +601,10 @@ function applyCapabilities(){
  openPanelRoute();
 }
 async function loadMaster(resource){if(!token||!capabilities?.read.includes(resource))return;const current=session;const data=await api("GET",undefined,resource);if(current!==session||!token)return;populate(resource,data.items);refreshProjectRows();}
+const updateTracking=window.werkarTracking.mount(lang);
+$("logout").addEventListener("click",()=>updateTracking(null,[],[],false));
 function refreshProjectRows(){
+ if(capabilities?.read.includes("shipments"))updateTracking(activeProject(),projectRows("shipments",records.shipments||[]),records.shipment_events||[],capabilities.write.includes("shipment_events"));
  for(const resource of Object.keys(masterFields))if(records[resource])renderMasterRows(resource);
 }
 let selectedSupplierId="", supplierCreating=false;
