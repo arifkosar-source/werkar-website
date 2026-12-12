@@ -18,3 +18,8 @@ button.wk-preview:not([hidden]){display:flex;align-items:center;gap:10px;backgro
 .wk-specs fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;min-width:0;border:1px solid #d6dbe1;border-radius:10px;margin:0 0 12px}
 .wk-specs input{box-sizing:border-box;width:100%;min-width:0}
 #project_products-rows td div{white-space:normal;min-width:180px;overflow-wrap:anywhere;padding:5px 0}
+#wk-estimate:not(:empty){margin:18px 0;padding:16px;background:#f5f7fa;color:#1a2734;border-radius:12px;overflow-wrap:anywhere}
+#wk-estimate button{margin:14px 0;white-space:normal}
+.wk-rates{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));align-items:center}
+.wk-rates input{width:100%;min-width:0;box-sizing:border-box}
+#wk-estimate [aria-live]{font-weight:bold}

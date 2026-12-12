@@ -1,0 +1,87 @@
+(()=>{
+ const scale=10n**12n;
+ function decimal(value){
+   if(!/^\d{1,34}(\.\d{1,12})?$/.test(value))throw Error('decimal');
+   const [a,b='']=String(value).split('.');
+   return BigInt(a)*scale+BigInt(b.padEnd(12,'0'));
+ }
+ function money(cents){return cents/100n+'.'+String(cents%100n).padStart(2,'0')}
+ function estimate(amounts,rates,shipping,margin){
+   let total=decimal(shipping)*scale;
+   for(const [currency,amount] of Object.entries(amounts)){
+     const fx=currency==='CAD'?scale:decimal(rates[currency]);
+     if(!fx)throw Error('rate');
+     total+=decimal(amount)*fx;
+   }
+   const m=decimal(margin);
+   if(m>=100n*scale)throw Error('margin');
+   const cost=(total*100n+scale*scale/2n)/(scale*scale);
+   const divisor=100n*scale-m;
+   const sale=(cost*100n*scale+divisor-1n)/divisor;
+   return [cost,sale,sale-cost].map(money);
+ }
+ function csv(rows){
+   const cell=v=>'"'+String(v??'').replace(/^[\s\u0000-\u001f]*[=+@-]/,v=>"'"+v).replaceAll('"','""')+'"';
+   return '\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n');
+ }
+ function draft(q,supplier,lines,products,links){
+   const rows=[['WERKAR','DRAFT / TASLAK','NOT AN ORDER'],['Supplier',supplier.name],['Quote',q.reference,q.quote_date,q.status],['Incoterm',q.incoterm,q.named_place],['SKU','Product','Quantity','Unit','Unit price','Currency','Project specifications (mm)']];
+   for(const line of lines){
+     const p=products.find(p=>p.id===line.product_id);
+     const link=links.find(r=>r.project_id===q.project_id&&r.product_id===p?.id);
+     if(!p||!link||line.quotation_id!==q.id)throw Error('incomplete');
+     let detail='';
+     if(link.variants?.length){
+       detail=lines.filter(l=>l.product_id===p.id).length===1&&decimal(line.quantity_decimal)===decimal(String(link.quantity))&&line.unit===link.unit
+       ?link.variants.map(v=>Object.entries(v).map(([k,value])=>k+' '+value).join(', ')).join(' / ')
+       :'VERIFY VARIANT QUANTITIES';
+     }
+     rows.push([p.sku,p.name,line.quantity_decimal,line.unit,line.unit_price_decimal,q.currency,detail]);
+   }
+   return csv(rows);
+ }
+ function mount(root,lang,q,supplier,lines,costs,products,links,totals){
+   const t=(tr,en,fr,de)=>({tr,en,fr,de}[lang]||en);
+   const add=(tag,text,parent=root)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n};
+   const missing=t('Teklif verileri eksik. Paneli yenileyin.','Incomplete quote. Refresh panel.','Devis incomplet. Actualisez.','Daten fehlen. Neu laden.');
+   root.replaceChildren();
+   if(!supplier||!lines.length||lines.length!==totals.lineCount||costs.length!==totals.costCount){add('p',missing);return}
+   const file=draft(q,supplier,lines,products,links);
+   add('h3',supplier.name+' · '+q.reference+' · '+q.status);
+   add('p',[q.quote_date,q.valid_until,q.incoterm,q.named_place].filter(Boolean).join(' · '));
+   for(const line of lines)add('div',products.find(p=>p.id===line.product_id).name+' · '+line.quantity_decimal+' '+line.unit+' × '+line.unit_price_decimal+' '+q.currency);
+   for(const c of costs)add('div',c.cost_type+' · '+c.amount_decimal+' '+c.currency+(c.included_in_price?' · '+t('Dahil','Included','Inclus','Inklusive'):' +'));
+   const download=add('button',t('Firma taslağını indir · CSV','Supplier draft · CSV','Brouillon fournisseur · CSV','Lieferantenentwurf · CSV'));
+   download.type='button';
+   download.onclick=()=>{
+     const a=document.createElement('a');
+     a.href=URL.createObjectURL(new Blob([file],{type:'text/csv;charset=utf-8'}));
+     a.download='WERKAR-DRAFT-'+(supplier.name+'-'+q.reference).replace(/[^\p{L}\p{N}_-]/gu,'_')+'.csv';
+     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+   };
+   add('h3',t('İç maliyet tahmini · CAD','Internal estimate · CAD','Estimation interne · CAD','Interne Kalkulation · CAD'));
+   add('p',t('Yalnızca kayıtlı giderler ve aşağıdaki ek tutar hesaba katılır. Kur ve marj kaydedilmez.','Only recorded costs and the supplement below are counted. Rates and margin are temporary.','Frais enregistrés et supplément uniquement. Taux et marge temporaires.','Nur erfasste Kosten und Zuschlag. Kurs und Marge werden nicht gespeichert.'));
+   const inputs=add('div','');inputs.className='wk-rates';
+   function field(title,value=''){
+     const el=add('input','',add('label',title,inputs));
+     el.inputMode='decimal';el.value=value;el.maxLength=18;el.placeholder='—';return el;
+   }
+   const rates={};
+   for(const [currency,amount] of Object.entries(totals.amounts)){
+     add('b',amount+' '+currency,inputs);
+     if(currency!=='CAD')rates[currency]=field('1 '+currency+' → CAD');
+   }
+   const shipping=field(t('Ek nakliye · CAD','Extra freight · CAD','Fret supplémentaire · CAD','Zusatzfracht · CAD'),'0');
+   const margin=field(t('Hedef brüt marj %','Gross margin %','Marge brute %','Bruttomarge %'));
+   const result=add('p','');result.setAttribute('aria-live','polite');
+   function recalc(){
+     const value=el=>el.value.trim().replace(',','.');
+     try{
+       const [cost,sale,profit]=estimate(totals.amounts,Object.fromEntries(Object.entries(rates).map(([c,i])=>[c,value(i)])),value(shipping),value(margin));
+       result.textContent=[t('Maliyet','Cost','Coût','Kosten')+' '+cost,t('Hedef satış','Target sale','Vente cible','Zielpreis')+' '+sale,t('Brüt kâr','Gross profit','Profit brut','Bruttogewinn')+' '+profit].join(' CAD · ')+' CAD';
+     }catch{result.textContent=t('Geçerli kur, nakliye ve %0 ile %100 arası marj girin. %100 kabul edilmez.','Enter valid rates, freight and margin (0–<100%).','Vérifiez taux, fret et marge (0–<100 %).','Kurs, Fracht und Marge prüfen (0–<100 %).')}
+   }
+   inputs.oninput=recalc;recalc();
+ }
+ window.werkarCosting={mount,estimate,draft};
+})();

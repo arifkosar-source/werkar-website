@@ -10,6 +10,12 @@ with sync_playwright() as w:
    page.on('pageerror',lambda e:print('ERR',e))
    resources=['projects','products','project_products']
    data={'session':dict(read=resources,write=resources if admin else [],roles=['administrator' if admin else 'auditor'],name='Test'),'projects':{'projects':[dict(id=i,name=i,code=i,country_code='CA',currency='CAD') for i in ['A','B']]},'products':{'items':[dict(id='p',sku='WK-PEKSAN-1',name='Test',category='Door')]},'project_products':{'items':[dict(product_id='p',project_id='B',unit='pcs',quantity=1)]}}
+   if admin:
+    resources.extend(['suppliers','quotations','quotation_lines','quotation_costs','quotation_totals','purchase_order_preview'])
+    data.update(suppliers={'items':[dict(id='s',name='Supplier A')]},
+     quotations={'items':[dict(id='q',project_id='B',supplier_id='s',reference='Q1',currency='USD',status='draft')]},
+     quotation_lines={'items':[dict(quotation_id='q',product_id='p',quantity_decimal='1',unit_price_decimal='200',unit='pcs'),dict(quotation_id='other',product_id='p',quantity_decimal='1',unit_price_decimal='999',unit='pcs')]},
+     quotation_costs={'items':[]},quotation_totals=dict(amounts={'USD':'200.00'},lineCount=1,costCount=0))
    def handle(r):
     path=urlparse(r.request.url).path
     if path.startswith('/api/'):return r.fulfill(json=data.get(path.split('/')[-1],{'items':[]}))
@@ -46,6 +52,16 @@ with sync_playwright() as w:
     page.locator('#wk-detail button').last.click()
     print(page.input_value('#products-form [name=category]'))
     assert page.input_value('#products-form [name=category]').startswith('08')
+    page.evaluate("document.querySelector('[data-panel-page=orders-center]').click()")
+    page.select_option('#order-preview-form [name=quotation_id]','q')
+    page.click('#order-preview-status + button')
+    for i,v in enumerate(['1,35','30','25']):page.locator('.wk-rates input').nth(i).fill(v)
+    assert '400.00' in page.inner_text('#wk-estimate')
+    with page.expect_download() as dl:page.click('#wk-estimate button')
+    content=dl.value.path().read_text()
+    assert 'Supplier A' in content and '999' not in content and '400.00' not in content
+    page.evaluate("window.werkarActiveProject.select('A')")
+    assert page.inner_text('#wk-estimate')==''
    else:assert page.locator('#wk-detail button').count()==1
    page.close()
   b.close()

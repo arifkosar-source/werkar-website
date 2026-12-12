@@ -453,6 +453,7 @@ function selectActiveProject(id,open=false){
 window.werkarActiveProject={get:()=>activeProjectId,select:id=>selectActiveProject(id)};
 function populate(resource,items){
  records[resource]=items;
+ if(["quotations","quotation_lines","quotation_costs","project_products","products","suppliers"].includes(resource))resetCost();
  if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));
  if(resource==="projects"){
    if(!items.some(project=>project.id===activeProjectId))activeProjectId=items[0]?.id||"";
@@ -807,6 +808,32 @@ $("order-export-expenses").addEventListener("click",()=>{
  const quote=records.quotations?.find(item=>item.id===orderForm.elements.quotation_id.value);
  window.werkarCockpit.open("export-expense-form",quote?.project_id);
 });
+const estimate=document.createElement("div"),costButton=document.createElement("button");
+estimate.id="wk-estimate";
+costButton.type="button";
+costButton.textContent={tr:"Maliyet ve firma taslağı",en:"Cost and supplier draft",fr:"Coût et brouillon fournisseur",de:"Kosten und Lieferantenentwurf"}[lang];
+orderStatus.after(costButton,estimate);
+let costRevision=0;
+function resetCost(){costRevision++;estimate.replaceChildren();costButton.disabled=false}
+orderForm.elements.quotation_id.addEventListener("change",resetCost);
+document.addEventListener("werkar:active-project",resetCost);
+$("logout").addEventListener("click",resetCost);
+costButton.onclick=async()=>{
+ resetCost();
+ if(!token||!canPreviewOrder())return;
+ const q=records.quotations?.find(row=>row.id===orderForm.elements.quotation_id.value&&row.project_id===activeProject()?.id);
+ if(!q){estimate.textContent=translate("Quotation");return}
+ const rev=costRevision;
+ costButton.disabled=true;
+ try{
+   const totals=await api("GET",undefined,"quotation_totals?id="+encodeURIComponent(q.id));
+   if(rev!==costRevision||!token)return;
+   const selected=key=>(records[key]||[]).filter(r=>r.quotation_id===q.id);
+   window.werkarCosting.mount(estimate,lang,q,records.suppliers?.find(s=>s.id===q.supplier_id),selected("quotation_lines"),selected("quotation_costs"),records.products||[],records.project_products||[],totals);
+ }catch{
+   if(rev===costRevision)estimate.textContent={tr:"Teklif veya proje bilgileri eksik. Paneli yenileyin.",en:"Incomplete quote. Refresh panel.",fr:"Devis incomplet. Actualisez.",de:"Daten fehlen. Neu laden."}[lang];
+ }finally{if(rev===costRevision)costButton.disabled=false}
+};
 let orderRevision=0;
 function clearOrderPreview() {
  orderRevision++;
