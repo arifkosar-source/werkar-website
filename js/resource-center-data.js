@@ -38,14 +38,63 @@ window.WKResources = {
       "name": "Kompen",
       "country": "TR",
       "status": "evaluation"
+    },
+    {
+      "id": "peksan",
+      "name": "PEKSAN",
+      "country": "TR",
+      "status": "evaluation"
+    },
+    {
+      "id": "tali-doors",
+      "name": "TALI DOORS",
+      "country": "CN",
+      "status": "evaluation"
+    },
+    {
+      "id": "kent-kapi-urban",
+      "name": "KENT KAPI",
+      "country": "TR",
+      "status": "evaluation"
     }
   ],
   "documents": [],
   "publishedReaders": [
-    {"manufacturerId":"enderpen","originalTitle":"Enderpen 2027","url":"catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html"},
-    {"manufacturerId":"kleidco","originalTitle":"Icon 75 D","url":"catalogs/turkey/kleidco/WERKAR_Icon_75_D.html"},
-    {"manufacturerId":"kleidco","originalTitle":"Kleidco 2026","url":"catalogs/turkey/kleidco/WERKAR_Kleidco_2026.html"},
-    {"manufacturerId":"kleidco","originalTitle":"Panorama","url":"catalogs/turkey/kleidco/WERKAR_Panorama.html"}
+    {
+      "manufacturerId": "enderpen",
+      "originalTitle": "Enderpen 2027",
+      "url": "catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html"
+    },
+    {
+      "manufacturerId": "kleidco",
+      "originalTitle": "Icon 75 D",
+      "url": "catalogs/turkey/kleidco/WERKAR_Icon_75_D.html"
+    },
+    {
+      "manufacturerId": "kleidco",
+      "originalTitle": "Kleidco 2026",
+      "url": "catalogs/turkey/kleidco/WERKAR_Kleidco_2026.html"
+    },
+    {
+      "manufacturerId": "kleidco",
+      "originalTitle": "Panorama",
+      "url": "catalogs/turkey/kleidco/WERKAR_Panorama.html"
+    },
+    {
+      "manufacturerId": "peksan",
+      "originalTitle": "PEKSAN 2026",
+      "url": "catalogs/turkey/peksan/index.html"
+    },
+    {
+      "manufacturerId": "tali-doors",
+      "originalTitle": "TALI DOORS",
+      "url": "catalogs/china/tali-doors/index.html"
+    },
+    {
+      "manufacturerId": "kent-kapi-urban",
+      "originalTitle": "KENT KAPI Urban Seri",
+      "url": "catalogs/turkey/kent-kapi-urban/index.html"
+    }
   ],
   "translations": {
     "tr": {

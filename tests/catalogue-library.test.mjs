@@ -1,84 +1,25 @@
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import test from "node:test";
-import vm from "node:vm";
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import test from 'node:test';
 
-const script = readFileSync(new URL("../js/global-network.js", import.meta.url), "utf8");
-const expected = [
-  { id: "peksan", name: "PEKSAN 2026", origin: "tr" },
-  { id: "tali-doors", name: "TALI DOORS", origin: "cn" },
-  { id: "kent-kapi-urban", name: "KENT KAPI Urban Seri", origin: "tr" }
-];
-const translatedPending = {
-  en: "This catalogue is not yet available on the site.",
-  tr: "Katalog henüz sitede mevcut değil.",
-  de: "Dieser Katalog ist auf der Website noch nicht verfügbar.",
-  fr: "Ce catalogue n’est pas encore disponible sur le site."
-};
-
-function render(language) {
-  class Element {
-    constructor(tagName) {
-      this.tagName = tagName.toUpperCase();
-      this.dataset = {};
-      this.children = [];
-      this.attributes = {};
-      this.textContent = "";
-      this.disabled = false;
-    }
-    append(...items) { this.children.push(...items); }
-    setAttribute(name, value) { this.attributes[name] = value; }
-    querySelector() { return null; }
-    add(option) { this.children.push(option); }
-  }
-
-  const grid = new Element("div");
-  const maker = new Element("select");
-  let onReady;
-  const document = {
-    head: new Element("head"),
-    querySelector(selector) { return selector === ".wk-global-grid" ? grid : null; },
-    querySelectorAll() { return []; },
-    getElementById(id) { return id === "maker" ? maker : null; },
-    createElement(tagName) { return new Element(tagName); },
-    addEventListener(event, callback) { if (event === "DOMContentLoaded") onReady = callback; }
-  };
-  class Option {
-    constructor(text, value) {
-      this.text = text;
-      this.value = value;
-    }
-  }
-  vm.runInNewContext(script, {
-    document,
-    window: { werkarRequestedLanguage: language },
-    Option
-  });
-  onReady();
-  return { grid, maker };
-}
-
-for (const language of ["en", "tr", "de", "fr"]) {
-  test(`adds localized pending catalogue cards in ${language}`, () => {
-    const { grid, maker } = render(language);
-    assert.equal(grid.children.length, 3);
-    assert.deepEqual(
-      grid.children.map(card => ({
-        maker: card.dataset.maker,
-        origin: card.dataset.origin,
-        name: card.children[1].textContent
-      })),
-      expected.map(item => ({ maker: item.id, origin: item.origin, name: item.name }))
-    );
-    for (const card of grid.children) {
-      assert.equal(card.children[3].textContent, translatedPending[language]);
-      assert.equal(card.children[4].disabled, true);
-      assert.equal(card.children[4].attributes["aria-disabled"], "true");
-      assert.equal(card.children[4].tagName, "BUTTON");
-    }
-    assert.deepEqual(
-      maker.children.map(option => option.value),
-      expected.map(item => item.id)
-    );
+const root = new URL('../', import.meta.url);
+const library = readFileSync(new URL('catalogues.html', root), 'utf8');
+for (const [maker, directory, pages, format] of [
+  ['peksan','turkey',31,'webp'],
+  ['tali-doors','china',2,'webp'],
+  ['kent-kapi-urban','turkey',32,'jpg']
+]) {
+  test(maker + ' is filterable with a complete reader and PDF', () => {
+    const path = 'catalogs/' + directory + '/' + maker + '/';
+    const card = library.split('<article ').find(c => c.includes('data-maker="'+maker+'"')).split('</article>')[0];
+    assert.ok(library.includes('<option value="'+maker+'"'));
+    assert.ok(card.includes('href="'+path+'index.html?lang=en"'));
+    const dir = new URL(path,root);
+    const html = readFileSync(new URL('index.html',dir),'utf8');
+    assert.ok(html.includes('max="'+pages+'"'));
+    assert.ok(html.includes('href="'+maker+'.pdf"'));
+    assert.ok(existsSync(new URL('cover.webp',dir)));
+    assert.ok(existsSync(new URL(maker+'.pdf',dir)));
+    for(let i=1;i<=pages;i++) assert.ok(existsSync(new URL(i+'.'+format,dir)));
   });
 }

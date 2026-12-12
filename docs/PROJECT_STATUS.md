@@ -82,3 +82,6 @@ Bu belge kaynak incelemesi kaydıdır; canlı tarayıcı testlerinin tamamlandı
 - Node.js 24 ile `node --test tests/*.mjs` çalıştırın. Talep testi gerçek migration dosyasını bellekteki SQLite üzerinde kullanır. Uzak D1, Worker dağıtımı ve e-posta teslimini sınamaz.
 - Açık konular arasında uzak hizmetin bağlantı ve teslim testi, gizlilik ve kullanım metinlerinin işletme tarafından teyidi ve docs/catalogue-source-status.md içindeki üç kataloğun önceden yüklenmiş PDF dosyalarına erişim var.
 - PEKSAN 2026, TALI DOORS ve KENT KAPI Urban Seri için proje sahibi önceki yayın onayını 12 Aralık 2026 tarihinde teyit etti.
+
+## 2026-12-12 — Katalog güncellemesi
+Üç kaynak temin edildi. Önceki dosya bekleme kaydı kapatıldı. Kaynaklar ve sürüm bilgileri docs/catalogue-source-status.md içinde.

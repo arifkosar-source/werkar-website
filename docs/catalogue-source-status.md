@@ -1,11 +1,11 @@
-# Digital catalogue source status
+# Catalogue sources · 2026-12-12
 
-The project owner confirmed on 2026-12-12 that all three PDF files had already been uploaded to a library and approved for publication. The files were not accessible in this session's mounted library or the Git history examined. Keep the approval on record while locating the original uploads.
+The project owner confirmed prior publication approval for all three catalogues.
 
-| Catalogue | Official source provided | Original catalogue asset | Publication permission |
-| --- | --- | --- | --- |
-| PEKSAN 2026 – Türkiye | https://www.peksan.com/ | Library copy not yet accessible | Approved by project owner |
-| TALI DOORS – China | https://www.talidoors.com/ | Library copy not yet accessible | Approved by project owner |
-| KENT KAPI Urban Seri – Türkiye | https://www.kentkapi.com/kataloglar/UrbanSeri/index.html | Library copy not yet accessible | Approved by project owner |
+| Reader | Source | Pages |
+| --- | --- | --- |
+| TALI DOORS | User-supplied TALI catalogue-目录.pdf | 2 wide sheets |
+| PEKSAN 2026 | [Official 2026 edition](https://peksan.com/catalog/peksan-catalog-2026.pdf) from the manufacturer's catalogue page. The uploaded copy exceeded the transfer limit, so byte equivalence was not checked. | 31 |
+| KENT KAPI Urban Seri | [Manufacturer's digital edition](https://www.kentkapi.com/kataloglar/UrbanSeri/index.html). The download PDF packages the original mobile JPEGs in order. | 32 |
 
-Enable local reader links once the corresponding uploaded PDFs are retrieved and checked.
+The controls support TR, EN, DE and FR. The pages retain the original languages.
