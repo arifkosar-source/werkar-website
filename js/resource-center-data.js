@@ -41,6 +41,12 @@ window.WKResources = {
     }
   ],
   "documents": [],
+  "publishedReaders": [
+    {"manufacturerId":"enderpen","originalTitle":"Enderpen 2027","url":"catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html"},
+    {"manufacturerId":"kleidco","originalTitle":"Icon 75 D","url":"catalogs/turkey/kleidco/WERKAR_Icon_75_D.html"},
+    {"manufacturerId":"kleidco","originalTitle":"Kleidco 2026","url":"catalogs/turkey/kleidco/WERKAR_Kleidco_2026.html"},
+    {"manufacturerId":"kleidco","originalTitle":"Panorama","url":"catalogs/turkey/kleidco/WERKAR_Panorama.html"}
+  ],
   "translations": {
     "tr": {
       "title": "Küresel Kaynak Merkezi",
