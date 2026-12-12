@@ -117,3 +117,14 @@ test('Vancouver minute references increment numerically, reset, and preserve ear
     assert.equal(db.prepare('SELECT status FROM inquiries WHERE id=?').get(id).status,'reviewed');
   }
 });
+
+test('private tools are excluded from static uploads and never forwarded by the public Worker', async () => {
+  const ignored = readFileSync('.assetsignore','utf8').split(/\r?\n/);
+  for (const name of ['inquiries.html','js/inquiries-admin.js','worker/','database/','docs/']) assert.ok(ignored.includes(name));
+  const env = { ASSETS: { fetch: () => new Response('public') } };
+  for (const path of ['inquiries','inquiries/','inquiries.html','js/inquiries-admin.js','database/example.sql','worker/index.js','docs/PROJECT_STATUS.md','wrangler.jsonc']) {
+    const response = await worker.fetch(new Request('https://example.org/'+path),env);
+    assert.equal(response.status,404,path);
+  }
+  assert.equal(await (await worker.fetch(new Request('https://example.org/catalogues'),env)).text(),'public');
+});

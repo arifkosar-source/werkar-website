@@ -93,3 +93,7 @@ Bu belge kaynak incelemesi kaydıdır; canlı tarayıcı testlerinin tamamlandı
 - GitHub Pages formu e-posta taslağı ve kopyalama sunar. Çevrimiçi form werkar-website.arifkosar.workers.dev/contact adresindedir. Yönetim panelinin test ortamı ayrıdır.
 - Tek izinli canlı denemede Worker HTTP 201 ve kayıt numarası döndürdü. notificationSent false idi. Bildirim sorununun nedeni teyit edilmedi. Güncel Worker yapılandırması ve Resend teslim kayıtları kontrol edilmeli. Yeni bir test kaydı açılmadı.
 - Gizlilik ve kullanım metinleri taslaktır. Sorumlu tüzel kişilik, saklama süreleri, yetkili yargı alanı ve nihai metinler henüz teyit edilmedi.
+
+## Cloudflare yayın kontrolü
+
+Yönetim araçları statik paketten çıkarılır. Worker, yönetim dosyalarına doğrudan erişimi engeller. PEKSAN PDF yönlendirmesi ve form bildirim durumu korunur.

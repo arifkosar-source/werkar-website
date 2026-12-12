@@ -18,3 +18,9 @@ catalogs/turkey/peksan/peksan.pdf
 tests/
 docs/
 scripts/
+
+inquiries.html
+js/inquiries-admin.js
+.wrangler/
+.env*
+node_modules/

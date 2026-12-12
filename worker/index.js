@@ -1,6 +1,17 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
+// These tools are not part of the public website. GitHub Pages excludes them;
+// block them here as well because Wrangler's asset directory currently points
+// at the repository root.
+const PRIVATE_ASSET_PATHS = new Set([
+  "/inquiries", "/inquiries/", "/inquiries.html",
+  "/js/inquiries-admin.js",
+  "/wrangler.jsonc"
+]);
+const PRIVATE_ASSET_PREFIXES = ["/docs/", "/database/", "/worker/", "/.github/"];
+
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
 }
@@ -147,6 +158,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (PRIVATE_ASSET_PATHS.has(url.pathname) || PRIVATE_ASSET_PREFIXES.some(prefix => url.pathname.startsWith(prefix))) {
+        return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+      }
       if (url.pathname === "/catalogs/turkey/peksan/peksan.pdf") {
         return Response.redirect("https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/peksan.pdf", 302);
       }
