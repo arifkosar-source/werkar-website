@@ -46,3 +46,21 @@ for (const [lang, home] of Object.entries({tr:'1-index', de:'de-index', fr:'fr-i
     }
   });
 }
+
+test('public product cards have unique codes, images and original pages only',()=>{
+ const cards=JSON.parse(readFileSync(new URL('js/catalogue-cards.js',root),'utf8').split('=',2)[1].trim().slice(0,-1));
+ const codes=new Set();
+ for(const row of cards){
+  assert.equal(row.length,7);
+  const [maker,brand,code,series,model,file,page]=row;
+  assert.ok(brand&&series&&model&&code);
+  assert.ok(library.includes('data-maker="'+maker+'"'));
+  assert.match(file,/^[a-z]+-\d+\.jpg$/);
+  assert.match(page,/^catalogs\/[a-z]+\/[a-z-]+\/(?:[\w-]+\/)?\d+\.(jpg|webp)$/);
+  for(const path of ['images/catalogue-products/'+file,page])assert.ok(existsSync(new URL(path,root)),path);
+  const key=maker+':'+code;
+  assert.ok(!codes.has(key),key);
+  codes.add(key);
+ }
+ assert.equal(codes.size,91);
+});
