@@ -23,3 +23,24 @@ for (const [maker, directory, pages, format] of [
     for(let i=1;i<=pages;i++) assert.ok(existsSync(new URL(i+'.'+format,dir)));
   });
 }
+
+import vm from 'node:vm';
+
+for (const [lang, home] of Object.entries({tr:'1-index', de:'de-index', fr:'fr-index', en:'index'})) {
+  test(lang + ' click localizes the homepage but preserves reader paths', () => {
+    const location = new URL('https://example.org/werkar-website/catalogues.html');
+    const handlers = {};
+    const document = {addEventListener: (type, handler) => {handlers[type]=handler;}};
+    vm.runInNewContext(readFileSync(new URL('js/language-picker.js',root),'utf8'),
+      { URL, document, location, window: {werkarRequestedLanguage:lang} });
+    function click(path) {
+      const anchor = {href:new URL(path, location).href, closest:()=>null, getAttribute:()=>path};
+      handlers.click({target:{closest:()=>anchor}});
+      return anchor.href;
+    }
+    assert.equal(click('index.html'),new URL(home+'.html?lang='+lang,location).href);
+    for (const [,path] of library.matchAll(/href="(catalogs\/[^"]+\/index.html)\?/g)) {
+      assert.equal(click(path),new URL(path+'?lang='+lang,location).href);
+    }
+  });
+}
