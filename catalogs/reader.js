@@ -6,7 +6,7 @@
     de:['Vorherige Seite','Seite','Nächste Seite','Verkleinern','Vergrößern','Vollbild','PDF herunterladen','Kataloge']
   };
   const requested=new URLSearchParams(location.search).get('lang');
-  const lang=Object.hasOwn(labels,requested)?requested:'en';
+  const lang=Object.prototype.hasOwnProperty.call(labels,requested)?requested:'en';
   document.documentElement.lang=lang;
   const el=id=>document.getElementById(id);
   ['prev','num','next','minus','plus','full','pdf','back'].forEach((id,i)=>{
@@ -21,23 +21,31 @@
     zoom=Math.max(1,Math.min(6,value));
     el('minus').disabled=zoom===1;
     el('plus').disabled=zoom===6;
+    view.classList.toggle('zoomed',zoom>1);
     if(!page.naturalWidth)return;
     const fit=Math.min(view.clientWidth,view.clientHeight*page.naturalWidth/page.naturalHeight);
     page.style.width=fit*zoom+'px';
-    page.style.cursor=zoom===1?'zoom-in':'zoom-out';
+    if(zoom===1)view.scrollTo(0,0);
   }
   function show(n){
+    const previous=current;
     current=Math.min(count,Math.max(1,Math.round(n)||1));
     number.value=current;
     el('prev').disabled=current===1;
     el('next').disabled=current===count;
     page.alt=document.title+' · '+labels[lang][1]+' '+current;
-    page.src=current+'.'+document.body.dataset.format;
+    if(previous!==current){
+      hint.textContent=guide[lang];
+      page.src=sources[current-1];
+      animate('perspective(1200px) rotateY('+(current>previous?-58:58)+'deg)');
+    }
+    resize(1);
     view.scrollTo(0,0);
   }
   page.onload=()=>resize();
-  page.onclick=()=>resize(zoom===1?2:1);
-  new ResizeObserver(()=>resize()).observe(view);
+
+  if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe(view);
+  else window.addEventListener('resize',()=>resize());
   el('next').onclick=()=>show(current+1);
   el('prev').onclick=()=>show(current-1);
   el('plus').onclick=()=>resize(zoom*1.5);
@@ -50,13 +58,76 @@
     if(e.key==='ArrowRight')show(current+1);
     if(e.key==='ArrowLeft')show(current-1);
   });
-  let start;
-  view.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null;});
-  view.addEventListener('touchend',e=>{
-    if(!start||zoom!==1)return;
-    const dx=e.changedTouches[0].clientX-start.clientX;
-    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-start.clientY))show(current-Math.sign(dx));
+  const hint=el('hint');
+  const guide={
+    tr:'Sayfayı çevirmek için sağa veya sola sürükleyin. Büyütmek için ortaya dokunun.',
+    en:'Swipe or drag to turn pages. Tap the centre to zoom.',
+    fr:'Faites glisser pour tourner la page. Touchez le centre pour agrandir.',
+    de:'Zum Blättern wischen oder ziehen. Zum Vergrößern in die Mitte tippen.'
+  };
+  hint.textContent=guide[lang];
+  const sources=JSON.parse(el('sheets').textContent);
+  sources.unshift(page.getAttribute('src'));
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  page.draggable=false;
+  let motion;
+  function animate(from){
+    if(reduced.matches||!page.animate)return;
+    motion?.cancel();
+    motion=page.animate([{transform:from},{transform:'none'}],{duration:320,easing:'ease-out'});
+  }
+  let start=null;
+  function release(){
     start=null;
+    view.classList.remove('dragging');
+    page.style.transform='';
+  }
+  view.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0){release();return;}
+    motion?.cancel();
+    start={x:e.clientX,y:e.clientY,id:e.pointerId,left:view.scrollLeft,top:view.scrollTop};
+    view.setPointerCapture(e.pointerId);
   });
+  view.addEventListener('pointermove',e=>{
+    if(!start||start.id!==e.pointerId)return;
+    const dx=e.clientX-start.x,dy=e.clientY-start.y;
+    if(Math.hypot(dx,dy)<6)return;
+    start.moved=true;
+    if(zoom>1){
+      if(e.pointerType==='mouse')view.scrollTo(start.left-dx,start.top-dy);
+      return;
+    }
+    if(Math.abs(dx)<Math.abs(dy))return;
+    view.classList.add('dragging');
+    const offset=Math.max(-1,Math.min(1,dx/view.clientWidth));
+    page.style.transform='perspective(1200px) translateX('+offset*30+'%) rotateY('+offset*45+'deg)';
+  });
+  view.addEventListener('pointercancel',release);
+  view.addEventListener('lostpointercapture',release);
+  view.addEventListener('pointerup',e=>{
+    if(!start||start.id!==e.pointerId)return;
+    const dx=e.clientX-start.x,dy=e.clientY-start.y;
+    const tap=!start.moved&&Math.hypot(dx,dy)<6;
+    const from=page.style.transform;
+    release();
+    if(zoom>1){if(tap)resize(1);return;}
+    const x=(e.clientX-view.getBoundingClientRect().left)/view.clientWidth;
+    let step=0;
+    if(Math.abs(dx)>Math.min(55,view.clientWidth*.1)&&Math.abs(dx)>Math.abs(dy))step=-Math.sign(dx);
+    else if(tap){
+      if(x<.24)step=-1;
+      else if(x>.76)step=1;
+      else {resize(2.5);return;}
+    }
+    if(step&&current+step>=1&&current+step<=count)show(current+step);
+    else if(from)animate(from);
+  });
+  page.onerror=()=>{
+    const fallback=el('pdf').cloneNode(true);
+    fallback.removeAttribute('id');
+    fallback.textContent=labels[lang][6];
+    hint.replaceChildren(fallback);
+    if(page.getAttribute('src').startsWith('data:'))page.src=current+'.'+document.body.dataset.format;
+  };
   show(1);
 })();

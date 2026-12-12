@@ -13,9 +13,10 @@ for (const [maker, directory, pages, format] of [
     const path = 'catalogs/' + directory + '/' + maker + '/';
     const card = library.split('<article ').find(c => c.includes('data-maker="'+maker+'"')).split('</article>')[0];
     assert.ok(library.includes('<option value="'+maker+'"'));
-    assert.ok(card.includes('href="'+path+'index.html?lang=en"'));
+    assert.ok(card.includes('href="'+path+'index.html?lang=en&amp;v=2"'));
     const dir = new URL(path,root);
     const html = readFileSync(new URL('index.html',dir),'utf8');
+    assert.equal(html.split("data:image/jpeg;base64,").length-1, pages);
     assert.ok(html.includes('max="'+pages+'"'));
     assert.ok(html.includes('href="'+maker+'.pdf"'));
     assert.ok(existsSync(new URL('cover.webp',dir)));
