@@ -16,16 +16,24 @@ test('An enquiry needs configured storage and valid fields', async () => {
   assert.equal((await submit({ DB: {} }, { ...payload, email: '' })).status, 400);
 });
 
-test('Store the enquiry even when mail is not configured', async t => {
+function storage(t) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec(readFileSync(new URL('../database/0001_create_inquiries.sql', import.meta.url), 'utf8'));
   const DB = {
     prepare(sql) {
       const statement = db.prepare(sql);
-      return { bind: (...values) => ({ run: () => statement.run(...values) }) };
+      return { bind: (...values) => ({
+        first: () => statement.get(Object.fromEntries(values.map((v,i)=>[String(i+1),v]))),
+        run: () => ({meta: statement.run(...values)})
+      }) };
     }
   };
+  return {db,DB};
+}
+
+test('Store the enquiry even when mail is not configured', async t => {
+  const {db, DB} = storage(t);
   const response = await submit({ DB });
   assert.equal(response.status, 201);
   const result = await response.json();
@@ -43,12 +51,8 @@ test('Invalid fields never become truncated or malformed records',async()=>{
 });
 
 test('Mail provider acceptance and failure are distinct from database storage',async t=>{
-  const db=new DatabaseSync(':memory:');
-  t.after(()=>db.close());
-  db.exec(readFileSync(new URL('../database/0001_create_inquiries.sql',import.meta.url),'utf8'));
-  const env={DB:{prepare(sql){
-    return {bind:(...args)=>({run:()=>db.prepare(sql).run(...args)})};
-  }},MAIL_FROM:'test@example.org',RESEND_API_KEY:'test-only'};
+  const {db,DB}=storage(t);
+  const env={DB,MAIL_FROM:'test@example.org',RESEND_API_KEY:'test-only'};
   let accepted=true;
   const calls=[];
   t.mock.method(globalThis,'fetch',async (url,options)=>{
@@ -91,4 +95,25 @@ test('Missing provider settings are listed only for authenticated administrators
   const request=new Request(url,{headers:{Authorization:'Bearer '+env.ADMIN_TOKEN}});
   const data=await (await worker.fetch(request,env)).json();
   assert.deepEqual(data.missingMailSettings,['RESEND_API_KEY','MAIL_FROM']);
+});
+
+test('Vancouver minute references increment numerically, reset, and preserve earlier UUIDs', async t=>{
+  const {db,DB}=storage(t);
+  const old='00112233-4455-6677-8899-aabbccddeeff';
+  db.prepare("INSERT INTO inquiries(id,name,email,category,details) VALUES(?,?,?,?,?)")
+    .run(old,payload.name,payload.email,payload.category,payload.message);
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-07-10T06:59:58Z')});
+  const env={DB,ADMIN_TOKEN:'z'.repeat(32)};
+  const responses=await Promise.all(Array.from({length:12},()=>submit(env)));
+  const ids=await Promise.all(responses.map(async r=>(await r.json()).id));
+  assert.deepEqual(ids,Array.from({length:12},(_,i)=>'20260709-2359-'+(i+1)));
+  t.mock.timers.tick(2000);
+  assert.equal((await (await submit(env)).json()).id,'20260710-0000-1');
+  for(const id of [old,ids[0]]){
+    const req=new Request('https://example.org/api/admin/inquiries/'+id+'/status',{
+      method:'PATCH',headers:{Authorization:'Bearer '+env.ADMIN_TOKEN},body:JSON.stringify({status:'reviewed'})
+    });
+    assert.equal((await worker.fetch(req,env)).status,200);
+    assert.equal(db.prepare('SELECT status FROM inquiries WHERE id=?').get(id).status,'reviewed');
+  }
 });

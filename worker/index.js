@@ -55,6 +55,16 @@ async function notifyByEmail(row, env) {
   return Boolean(receipt?.id);
 }
 
+const localMinute = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Vancouver", hourCycle: "h23",
+  year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"
+});
+
+function referencePrefix(date) {
+  const parts = Object.fromEntries(localMinute.formatToParts(date).map(p => [p.type, p.value]));
+  return `${parts.year}${parts.month}${parts.day}-${parts.hour}${parts.minute}-`;
+}
+
 async function submitInquiry(request, env) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
@@ -77,7 +87,6 @@ async function submitInquiry(request, env) {
     }
   }
   const row = {
-    id: crypto.randomUUID(),
     name: clean(payload.name, 160),
     email: clean(payload.email, 254).toLowerCase(),
     phone: clean(payload.phone, 60),
@@ -90,10 +99,18 @@ async function submitInquiry(request, env) {
     return json({ error: "Please complete the required fields with a valid email address." }, 400);
   }
 
-  await env.DB.prepare(`INSERT INTO inquiries (id, name, email, phone, category, project_type, location, details)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-    .bind(row.id, row.name, row.email, row.phone, row.category, row.project_type, row.location, row.details)
-    .run();
+  const received = new Date();
+  const prefix = referencePrefix(received);
+  // Allocate and insert in one D1 write. The prefix range uses the existing ID index.
+  const saved = await env.DB.prepare(`INSERT INTO inquiries
+    (id, name, email, phone, category, project_type, location, details, created_at)
+    VALUES (?1 || (SELECT COALESCE(MAX(CAST(substr(id, length(?1)+1) AS INTEGER)), 0)+1
+                   FROM inquiries WHERE id >= ?1 AND id < ?1 || ':'),
+            ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+    RETURNING id`)
+    .bind(prefix, row.name, row.email, row.phone, row.category, row.project_type, row.location,
+      row.details, received.toISOString()).first();
+  row.id = saved.id;
 
   let notified = false;
   try { notified = await notifyByEmail(row, env); } catch (error) { console.error("Inquiry notification unconfirmed", row.id, error.name); }

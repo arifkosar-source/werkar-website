@@ -38,7 +38,7 @@
       meta.className = 'meta';
       const email = document.createElement('a'); email.href = `mailto:${encodeURIComponent(item.email)}`; email.textContent = item.email;
       const date = new Date(item.created_at);
-      const when = document.createElement('span'); when.textContent = Number.isNaN(date.valueOf()) ? item.created_at : date.toLocaleString('tr-TR');
+      const when = document.createElement('span'); when.textContent = Number.isNaN(date.valueOf()) ? item.created_at : date.toLocaleString('tr-TR',{timeZone:'America/Vancouver'})+' (Vancouver)';
       const reference = document.createElement('span');
       reference.textContent = 'Kayıt numarası ' + item.id;
       meta.append(email, when, reference);
