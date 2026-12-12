@@ -13,14 +13,33 @@ export async function dashboardApi(request,env,actor){
  return json({...costReport(entries.results,new Map(rates.results.map(r=>[r.cost_id,r])),target),scope:"all projects",generated_at:new Date().toISOString()});
  }
  if(view==="performance"){
+ const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Vancouver"}).format(new Date());
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(today))throw Error("Invalid report date");
  const queries=[
- "SELECT p.id,p.code,p.name,p.status,(SELECT COUNT(*) FROM quotations q WHERE q.project_id=p.id) AS quotation_count,(SELECT COUNT(*) FROM purchase_orders o JOIN quotations q ON q.id=o.quotation_id WHERE q.project_id=p.id) AS order_count,(SELECT COUNT(*) FROM shipments s JOIN purchase_orders o ON o.id=s.purchase_order_id JOIN quotations q ON q.id=o.quotation_id WHERE q.project_id=p.id AND s.planned_arrival<date('now') AND s.status NOT IN ('delivered','closed','cancelled')) AS overdue_count FROM projects p ORDER BY p.code LIMIT 500",
- "SELECT s.id,s.name,s.country_code,(SELECT COUNT(*) FROM quotations q WHERE q.supplier_id=s.id) AS quotation_count,(SELECT COUNT(*) FROM purchase_orders o JOIN quotations q ON q.id=o.quotation_id WHERE q.supplier_id=s.id) AS order_count FROM suppliers s ORDER BY s.name LIMIT 500",
- "SELECT COUNT(*) AS count FROM quotations WHERE valid_until<date('now') AND status IN ('draft','received','reviewed')",
+ "SELECT p.id,p.code,p.name,p.status,(SELECT COUNT(*) FROM quotations q WHERE q.project_id=p.id) AS quotation_count,(SELECT COUNT(*) FROM purchase_orders o JOIN quotations q ON q.id=o.quotation_id WHERE q.project_id=p.id) AS order_count,(SELECT COUNT(*) FROM shipments s JOIN purchase_orders o ON o.id=s.purchase_order_id JOIN quotations q ON q.id=o.quotation_id WHERE q.project_id=p.id AND s.planned_arrival<'" + today + "' AND s.status NOT IN ('delivered','closed','cancelled')) AS overdue_count FROM projects p ORDER BY p.code LIMIT 500",
+ `WITH departures AS (
+    SELECT shipment_id,MIN(event_date) AS actual FROM shipment_events
+    WHERE event_type='dispatched' AND event_date<='${today}' GROUP BY shipment_id
+ ), summary AS (
+    SELECT q.supplier_id,
+      COUNT(d.actual) AS measured,
+      SUM(CASE WHEN d.actual<=s.planned_departure THEN 1 ELSE 0 END) AS on_time,
+      SUM(CASE WHEN s.status IN ('planned','production','quality_review','packed')
+          AND s.planned_departure<'${today}' AND d.actual IS NULL THEN 1 ELSE 0 END) AS overdue_departures
+    FROM shipments s JOIN purchase_orders o ON o.id=s.purchase_order_id
+    JOIN quotations q ON q.id=o.quotation_id LEFT JOIN departures d ON d.shipment_id=s.id
+    WHERE s.status!='cancelled' AND o.status!='cancelled' AND s.planned_departure IS NOT NULL
+    GROUP BY q.supplier_id
+ ) SELECT s.id,s.name,s.country_code,
+    (SELECT COUNT(*) FROM quotations q WHERE q.supplier_id=s.id) AS quotation_count,
+    (SELECT COUNT(*) FROM purchase_orders o JOIN quotations q ON q.id=o.quotation_id WHERE q.supplier_id=s.id) AS order_count,
+    COALESCE(a.measured,0) AS measured,COALESCE(a.on_time,0) AS on_time,COALESCE(a.overdue_departures,0) AS overdue_departures
+    FROM suppliers s LEFT JOIN summary a ON s.id=a.supplier_id ORDER BY s.name LIMIT 500`,
+ "SELECT COUNT(*) AS count FROM quotations WHERE valid_until<'" + today + "' AND status IN ('draft','received','reviewed')",
  "SELECT COUNT(*) AS count FROM shipment_documents WHERE status IN ('pending','rejected')"
  ];
  const r=await env.DB.batch(queries.map(q=>env.DB.prepare(q)));
- return json({projects:r[0].results||[],suppliers:r[1].results||[],expired_quotations:r[2].results?.[0]?.count??0,unresolved_document_records:r[3].results?.[0]?.count??0,limit:500,date_basis:"UTC"});
+ return json({projects:r[0].results||[],suppliers:r[1].results||[],expired_quotations:r[2].results?.[0]?.count??0,unresolved_document_records:r[3].results?.[0]?.count??0,limit:500,date_basis:"America/Vancouver",as_of:today});
  }
  if(view!==null)return json({error:"Unknown report"},400);
  const queries={

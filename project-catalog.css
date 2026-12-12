@@ -40,3 +40,8 @@ button.wk-preview:not([hidden]){display:flex;align-items:center;gap:10px;backgro
 #shipment-board p{margin:8px 0}
 #shipment-board summary{cursor:pointer}
 #shipment-board button{margin-top:12px}
+#profit-view:not(:empty){padding:15px;background:#f2f5f7;color:#162a36;border-radius:12px;margin:14px 0}
+#profit-view input{display:block;width:min(100%,290px);box-sizing:border-box;font-size:16px}
+#profit-view>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}
+#profit-view article{padding:14px;background:white;border:1px solid #d7e0e5;border-radius:9px;overflow-wrap:anywhere}
+#profit-view article h3{font-size:1.4rem;margin:10px 0}

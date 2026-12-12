@@ -449,7 +449,11 @@ function selectActiveProject(id,open=false){
  renderProjectLists();renderProjectInformation();syncProjectOptions();refreshProjectRows();
  document.dispatchEvent(new CustomEvent("werkar:active-project",{detail:id}));
  updateCatalog();
- if(open)showPanelPage("entry-center",location.hash==="#tracking"&&capabilities?.read.includes("shipments")?"tracking":"");
+ if(open){
+   const route=location.hash.slice(1);
+   const keep=["tracking","reports"].includes(route)&&operationalLinks.some(link=>link.dataset.operationalLink===route&&!link.hidden);
+   showPanelPage("entry-center",keep?route:"");
+ }
 }
 window.werkarActiveProject={get:()=>activeProjectId,select:id=>selectActiveProject(id)};
 function populate(resource,items){
@@ -470,11 +474,17 @@ const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")
 const operationalLinks=[...document.querySelectorAll("[data-operational-link]")];
 const operationalSections=[...document.querySelectorAll("[data-operational-page]")];
 const routeSections={
- "tracking":"shipments-form",
+ "tracking":"shipments-form","reports":"cost-report-form",
  "new-project":"project","suppliers":"suppliers-form","products":"products-form",
  "compliance":"product_compliance-form","exchange-rates":"fx_rates-form","costs":"export-expense-form"
 };
+const reportWords=window.werkarResults.labels[lang]||window.werkarResults.labels.en;
+for(const label of reportWords.slice(9,11)){
+ const th=document.createElement("th");th.textContent=label;
+ $("performance-suppliers").closest("table").tHead.rows[0].append(th);
+}
 for(const link of operationalLinks){
+ if(link.dataset.operationalLink==="reports"){link.textContent=reportWords[13];continue}
  const form=$(routeSections[link.dataset.operationalLink]);
  link.textContent=link.dataset.operationalLink==="costs"
    ? {tr:"Maliyetler ve Masraflar",fr:"Coûts et dépenses",de:"Kosten und Ausgaben",en:"Costs and expenses"}[lang]
@@ -488,7 +498,7 @@ function showPanelPage(page,operation="",writeUrl=true) {
    if (active) button.setAttribute("aria-current","page");
    else button.removeAttribute("aria-current");
  }
- for(const section of operationalSections) section.classList.toggle("inactive-operation", Boolean(operation)&&section.dataset.operationalPage!==operation);
+ for(const section of operationalSections) section.classList.toggle("inactive-operation", Boolean(operation)&&section.dataset.operationalPage!==operation&&!(operation==="reports"&&section.contains($("cost-report-form"))));
  $("entry-center").classList.toggle("focused-operation", Boolean(operation));
  for(const link of operationalLinks) {
    if(link.dataset.operationalLink===operation)link.setAttribute("aria-current","page");
@@ -751,6 +761,7 @@ $("logout").addEventListener("click",()=>{clearReferenceRate();$("fx-lookup-form
 let costReportRevision=0;
 function clearCostReport(){
  costReportRevision++;
+ $("profit-view").replaceChildren();
  $("cost-report-rows").replaceChildren();
  $("cost-report-status").textContent="";
 }
@@ -761,6 +772,7 @@ $("cost-report-form").addEventListener("submit",async e=>{
  e.preventDefault();clearCostReport();const current=session,btn=e.submitter,rows=$("cost-report-rows"),out=$("cost-report-status"),params=new URLSearchParams(new FormData(e.target)),revision=costReportRevision;btn.disabled=true;
  const isCurrent=()=>current===session&&token&&revision===costReportRevision;
  try{const report=await api("GET",undefined,"cost_report?"+params.toString());if(!isCurrent())return;
+ window.werkarResults.mount($("profit-view"),report,lang);
  for(const row of report.rows){const tr=document.createElement("tr");for(const value of [row.type,row.estimatedCount?row.estimated:"—",row.actualCount?row.actual:"—",row.variance??"—",row.missing]){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}rows.append(tr)}
  out.textContent=translate("Recorded subtotals")+" ("+report.currency+"). "+translate("Missing conversions")+": "+report.missing.length+". "+translate("Report completeness has not been verified.");
  }catch(err){if(isCurrent())out.textContent=err.message}finally{btn.disabled=false}
@@ -780,9 +792,9 @@ function clearPerformance(){for(const id of ["performance-projects","performance
 $("performance-refresh").addEventListener("click",async()=>{
  const current=session,btn=$("performance-refresh");clearPerformance();btn.disabled=true;
  try{const report=await api("GET",undefined,"dashboard?view=performance");if(current!==session||!token)return;
- for(const [id,items,keys] of [["performance-projects",report.projects,["code","name","status","quotation_count","order_count","overdue_count"]],["performance-suppliers",report.suppliers,["name","country_code","quotation_count","order_count"]]])for(const item of items){const tr=document.createElement("tr");for(const k of keys){const td=document.createElement("td");td.textContent=String(item[k]??"—");tr.append(td)}$(id).append(tr)}
+ for(const [id,items,keys] of [["performance-projects",report.projects,["code","name","status","quotation_count","order_count","overdue_count"]],["performance-suppliers",report.suppliers,["name","country_code","quotation_count","order_count","punctuality","overdue_departures"]]])for(const item of items){const tr=document.createElement("tr");for(const k of keys){const td=document.createElement("td");td.textContent=k==="punctuality"?window.werkarResults.score(item):String(item[k]??"—");tr.append(td)}$(id).append(tr)}
  $("performance-risks").textContent=translate("Expired quotations")+": "+report.expired_quotations+ " · "+translate("Unresolved document records")+": "+report.unresolved_document_records;
- $("performance-status").textContent="Activity counts, not supplier quality ratings. Up to "+report.limit+" records per list. Date basis: "+report.date_basis;
+ $("performance-status").textContent=reportWords[11]+" · "+report.as_of+" Vancouver · Max. "+report.limit;
  }catch(err){if(current===session)$("performance-status").textContent=err.message}finally{btn.disabled=false}
 });
 $("logout").addEventListener("click",clearPerformance);
