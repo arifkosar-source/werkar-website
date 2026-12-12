@@ -12,3 +12,9 @@ wrangler.jsonc.example
 image-manager.html
 image-manager-server.js
 image-manager-server.py
+
+# Above the Cloudflare static asset size limit. The Worker redirects to Pages.
+catalogs/turkey/peksan/peksan.pdf
+tests/
+docs/
+scripts/

@@ -85,3 +85,11 @@ Bu belge kaynak incelemesi kaydıdır; canlı tarayıcı testlerinin tamamlandı
 
 ## 2026-12-12 — Katalog güncellemesi
 Üç kaynak temin edildi. Önceki dosya bekleme kaydı kapatıldı. Kaynaklar ve sürüm bilgileri docs/catalogue-source-status.md içinde.
+
+## 2026-12-12 — Mobil kataloglar ve müşteri talepleri
+
+- Yedi katalog ve 214 sayfa için mobil okuyucu yayında. Proje sahibi iPhone’da sayfa geçişlerinin düzeldiğini doğruladı. Okuyucu oluşturma sırası scripts/build-readers.py ve scripts/build-mobile.py.
+- Proje sahibi talepler için info@werkar.ca adresini seçti. Werkar iletişim numarası şimdilik yayımlanmayacak.
+- GitHub Pages formu e-posta taslağı ve kopyalama sunar. Çevrimiçi form werkar-website.arifkosar.workers.dev/contact adresindedir. Yönetim panelinin test ortamı ayrıdır.
+- Tek izinli canlı denemede Worker HTTP 201 ve kayıt numarası döndürdü. notificationSent false idi. Bildirim sorununun nedeni teyit edilmedi. Güncel Worker yapılandırması ve Resend teslim kayıtları kontrol edilmeli. Yeni bir test kaydı açılmadı.
+- Gizlilik ve kullanım metinleri taslaktır. Sorumlu tüzel kişilik, saklama süreleri, yetkili yargı alanı ve nihai metinler henüz teyit edilmedi.

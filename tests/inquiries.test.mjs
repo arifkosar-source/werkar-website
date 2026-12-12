@@ -35,3 +35,43 @@ test('Store the enquiry even when mail is not configured', async t => {
   assert.equal(row.email, payload.email);
   assert.equal(row.notification_sent, 0);
 });
+
+test('Invalid fields never become truncated or malformed records',async()=>{
+  for(const value of [null,[],{...payload,message:'x'.repeat(5001)},{...payload,category:['Doors']}]){
+    assert.equal((await submit({DB:{}},value)).status,400);
+  }
+});
+
+test('Mail provider acceptance and failure are distinct from database storage',async t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  db.exec(readFileSync(new URL('../database/0001_create_inquiries.sql',import.meta.url),'utf8'));
+  const env={DB:{prepare(sql){
+    return {bind:(...args)=>({run:()=>db.prepare(sql).run(...args)})};
+  }},MAIL_FROM:'test@example.org',RESEND_API_KEY:'test-only'};
+  let accepted=true;
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    calls.push(JSON.parse(options.body));
+    return accepted?Response.json({id:'message-id'}):Response.json({error:'rejected'},{status:422});
+  });
+  for(const success of [true,false]){
+    accepted=success;
+    const res=await submit(env);
+    assert.equal(res.status,201);
+    const body=await res.json();
+    assert.equal(body.notificationSent,success);
+    assert.equal(db.prepare('SELECT notification_sent FROM inquiries WHERE id=?').get(body.id).notification_sent,Number(success));
+  }
+  assert.equal(calls.length,2);
+  for(const mail of calls){
+    assert.deepEqual(mail.to,['info@werkar.ca']);
+    assert.equal(mail.reply_to,payload.email);
+    assert.ok(mail.text.includes(payload.message));
+  }
+});
+
+test('Large PDF stays accessible from the Worker',async()=>{
+  const res=await worker.fetch(new Request('https://example.org/catalogs/turkey/peksan/peksan.pdf'),{});
+  assert.equal(res.headers.get('location'),'https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/peksan.pdf');
+});

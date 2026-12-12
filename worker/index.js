@@ -24,9 +24,7 @@ function isAdmin(request, env) {
 }
 
 async function notifyByEmail(row, env) {
-  const recipients = [...new Set((env.MAIL_TO || "").split(",").map(value => value.trim()).filter(Boolean))];
-  if (!env.RESEND_API_KEY || !env.MAIL_FROM || !recipients.length) return false;
-
+  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
   const lines = [
     `Name: ${row.name}`, `Email: ${row.email}`, `Phone: ${row.phone || "—"}`,
     `Category: ${row.category}`, `Project type: ${row.project_type || "—"}`,
@@ -34,30 +32,45 @@ async function notifyByEmail(row, env) {
   ];
   const response = await fetch(RESEND_ENDPOINT, {
     method: "POST",
+    signal: AbortSignal.timeout(8000),
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
     body: JSON.stringify({
       from: env.MAIL_FROM,
-      to: [recipients[0]],
-      ...(recipients.length > 1 ? { bcc: recipients.slice(1) } : {}),
+      to: ["info@werkar.ca"],
       reply_to: row.email,
       subject: `WERKAR project enquiry — ${row.category}`,
       text: lines.join("\n")
     })
   });
-  return response.ok;
+  if (!response.ok) {
+    console.warn("Inquiry notification rejected", response.status);
+    return false;
+  }
+  const receipt = await response.json();
+  return Boolean(receipt?.id);
 }
 
 async function submitInquiry(request, env) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!env.DB) return json({ error: "Inquiry storage is not configured yet." }, 503);
   const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== new URL(request.url).host) return json({ error: "Invalid origin" }, 403);
+  if (origin && origin !== new URL(request.url).origin) return json({ error: "Invalid origin" }, 403);
 
   let payload;
   try { payload = await request.json(); } catch { return json({ error: "Invalid request body" }, 400); }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return json({ error: "Invalid request body" }, 400);
+  }
   // Honeypot field: accept quietly to deter basic automated spam.
   if (clean(payload.website, 200)) return json({ ok: true });
 
+  const limits = {name:160, email:254, phone:60, category:160, projectType:100, location:180, message:5000};
+  for (const [field, max] of Object.entries(limits)) {
+    const value = payload[field];
+    if (value != null && (typeof value !== "string" || value.length > max)) {
+      return json({ error: "Invalid or oversized field", field }, 400);
+    }
+  }
   const row = {
     id: crypto.randomUUID(),
     name: clean(payload.name, 160),
@@ -112,6 +125,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (url.pathname === "/catalogs/turkey/peksan/peksan.pdf") {
+        return Response.redirect("https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/peksan.pdf", 302);
+      }
       if (url.pathname === "/api/inquiries") return await submitInquiry(request, env);
       if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname);
       return env.ASSETS.fetch(request);
