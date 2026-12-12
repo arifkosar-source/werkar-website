@@ -52,6 +52,6 @@ test("Staging deploy script always selects the isolated staging Wrangler config"
   for(const path of ["management-forms.js","management-forms.css","management-form-data.js","management-form-phone.js","management-form-data.LICENSE.txt"])
     assert.ok(deploy.includes(path),path);
   assert.doesNotMatch(deploy,/readFileSync\(join\(root, 'wrangler\.jsonc'/);
-  for(const file of ["management.js","language-picker.js","language-picker.css","canada.svg","france.svg","germany.svg","turkey.svg"])
+  for(const file of ["project-catalog.js","project-catalog-data.js","project-catalog.css","management.js","language-picker.js","language-picker.css","canada.svg","france.svg","germany.svg","turkey.svg"])
     assert.ok(deploy.includes(file),file);
 });
