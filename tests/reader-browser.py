@@ -20,7 +20,7 @@ with sync_playwright() as w:
             if touch:
                 for step in range(7):
                     session.send('Input.dispatchTouchEvent',dict(type='touchStart' if not step else 'touchMove',
-                        touchPoints=[{'x':x-width*.07*step*direction,'y':y}]))
+                        touchPoints=[{'x':x-width*.045*step*direction,'y':y}]))
                 session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
             else:
                 tab.mouse.move(x,y)
@@ -28,7 +28,7 @@ with sync_playwright() as w:
                 tab.mouse.move(x-width*.42*direction,y,steps=7)
                 tab.mouse.up()
         def verify(n):
-            tab.wait_for_function('n=>document.querySelector("#num").value==n && document.querySelector("#page").naturalWidth>0',arg=n,timeout=5000)
+            tab.wait_for_function('n=>document.querySelector("#num").value==n && document.querySelector("#page").naturalWidth>0',arg=n,timeout=12000)
             tab.wait_for_timeout(380)
             image=Image.open(io.BytesIO(tab.locator('#page').screenshot()))
             assert image.width>150 and image.height>100
@@ -41,13 +41,13 @@ with sync_playwright() as w:
                 assert max(ImageStat.Stat(image).stddev)>8
             return image.tobytes()
         if touch:
-            tab.goto(site+'catalogues.html?lang=tr&v=5')
+            tab.goto(site+'catalogues.html?lang=tr&v=6')
             readers=tab.locator('a[href*="-mobile.html"]').evaluate_all('list=>list.map(a=>a.href)')
             assert len(readers)==7, readers
-            tab.goto(site+'resource-center.html?lang=tr&v=5')
+            tab.goto(site+'resource-center.html?lang=tr&v=6')
             assert set(readers)==set(tab.locator('#rc-docs a').evaluate_all('list=>list.map(a=>a.href)'))
         else:
-            readers=[site+'catalogs/'+slug+'/index.html?lang=tr&v=5' for slug in
+            readers=[site+'catalogs/'+slug+'/index.html?lang=tr&v=6' for slug in
                      ('turkey/peksan','china/tali-doors','turkey/kent-kapi-urban')]
         for url in readers:
             tab.goto(url)

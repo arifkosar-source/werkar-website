@@ -59,7 +59,28 @@
       slide.scrollTop=(slide.scrollHeight-slide.clientHeight)/2;
     }
   }
+  let gesture=null,settle;
+  // Slow drags shorter than half the viewport can snap back to the same sheet.
+  // Let native scrolling finish first and never advance an already turned page.
+  strip.addEventListener('touchstart',event=>{
+    clearTimeout(settle);
+    gesture=event.touches.length===1&&zoom===1
+      ? {point:event.touches[0],origin:index} : null;
+  },{passive:true});
+  strip.addEventListener('touchcancel',()=>{gesture=null;},{passive:true});
+  strip.addEventListener('touchend',event=>{
+    if(!gesture||event.touches.length)return;
+    const {point,origin}=gesture;
+    gesture=null;
+    const dx=point.clientX-event.changedTouches[0].clientX;
+    const dy=point.clientY-event.changedTouches[0].clientY;
+    if(Math.abs(dx)<36||Math.abs(dx)<1.3*Math.abs(dy))return;
+    settle=setTimeout(()=>{
+      if(zoom===1 && index===origin)go(origin+Math.sign(dx));
+    },420);
+  },{passive:true});
   function go(n){
+    clearTimeout(settle);
     if(zoom>1)magnify(1);
     const pos=Math.max(0,Math.min(slides.length-1,Math.round(n)||0));
     strip.scrollLeft=pos*strip.clientWidth;
