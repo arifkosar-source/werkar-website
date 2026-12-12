@@ -23,3 +23,10 @@ button.wk-preview:not([hidden]){display:flex;align-items:center;gap:10px;backgro
 .wk-rates{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));align-items:center}
 .wk-rates input{width:100%;min-width:0;box-sizing:border-box}
 #wk-estimate [aria-live]{font-weight:bold}
+.wk-paper{font:15px/1.5 system-ui;color:#182534;overflow-wrap:anywhere}
+.wk-paper img{width:175px;max-height:65px;object-fit:contain}
+.wk-paper b{color:#b01629}
+.wk-paper>div{border-top:1px solid #c4ced4;padding:14px 0;break-inside:avoid}
+.wk-paper p{margin:6px 0}
+.wk-paper h3{border-top:2px solid #be1728;padding-top:12px}
+.wk-specs summary{cursor:pointer;font-weight:bold}

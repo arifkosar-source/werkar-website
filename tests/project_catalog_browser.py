@@ -9,11 +9,11 @@ with sync_playwright() as w:
    page.set_default_timeout(2500)
    page.on('pageerror',lambda e:print('ERR',e))
    resources=['projects','products','project_products']
-   data={'session':dict(read=resources,write=resources if admin else [],roles=['administrator' if admin else 'auditor'],name='Test'),'projects':{'projects':[dict(id=i,name=i,code=i,country_code='CA',currency='CAD') for i in ['A','B']]},'products':{'items':[dict(id='p',sku='WK-PEKSAN-1',name='Test',category='Door')]},'project_products':{'items':[dict(product_id='p',project_id='B',unit='pcs',quantity=1)]}}
+   data={'session':dict(read=resources,write=resources if admin else [],roles=['administrator' if admin else 'auditor'],name='Test'),'projects':{'projects':[dict(id=i,name=i,code=i,country_code='CA',currency='CAD') for i in ['A','B']]},'products':{'items':[dict(id='p',sku='WK-PEKSAN-1',name='Lake · PKS 002 · İç kapı',category='Door')]},'project_products':{'items':[dict(product_id='p',project_id='B',unit='pcs',quantity=1,variants=[dict(qty=1,width=900,height=2100,finish='Meşe')])]}}
    if admin:
-    resources.extend(['suppliers','quotations','quotation_lines','quotation_costs','quotation_totals','purchase_order_preview'])
-    data.update(suppliers={'items':[dict(id='s',name='Supplier A')]},
-     quotations={'items':[dict(id='q',project_id='B',supplier_id='s',reference='Q1',currency='USD',status='draft')]},
+    resources.extend(['fx_lookup','suppliers','quotations','quotation_lines','quotation_costs','quotation_totals','purchase_order_preview'])
+    data.update(fx_lookup=dict(rate_date='2026-01-02',source_currency='USD',target_currency='CAD',rate_decimal='1.37',source_name='Bank of Canada'),suppliers={'items':[dict(id='s',name='Supplier A · Örnek firma')]},
+     quotations={'items':[dict(id='q',project_id='B',supplier_id='s',reference='DEMO-001',incoterm='EXW',named_place='İstanbul',quote_date='2026-01-02',currency='USD',status='draft')]},
      quotation_lines={'items':[dict(quotation_id='q',product_id='p',quantity_decimal='1',unit_price_decimal='200',unit='pcs'),dict(quotation_id='other',product_id='p',quantity_decimal='1',unit_price_decimal='999',unit='pcs')]},
      quotation_costs={'items':[]},quotation_totals=dict(amounts={'USD':'200.00'},lineCount=1,costCount=0))
    def handle(r):
@@ -55,11 +55,17 @@ with sync_playwright() as w:
     page.evaluate("document.querySelector('[data-panel-page=orders-center]').click()")
     page.select_option('#order-preview-form [name=quotation_id]','q')
     page.click('#order-preview-status + button')
+    page.wait_for_function("document.querySelector('.wk-rates input')?.value==='1.37'")
     for i,v in enumerate(['1,35','30','25']):page.locator('.wk-rates input').nth(i).fill(v)
     assert '400.00' in page.inner_text('#wk-estimate')
     with page.expect_download() as dl:page.click('#wk-estimate button')
     content=dl.value.path().read_text()
     assert 'Supplier A' in content and '999' not in content and '400.00' not in content
+    page.locator('#wk-estimate button').last.click()
+    paper=page.inner_text('#brand-paper')
+    assert 'NOT AN ORDER' in paper and '400.00' not in paper and '999' not in paper
+    if engine==w.chromium:page.pdf(path='/tmp/werkar-sample.pdf',format='A4',margin=dict(top='18mm',right='18mm',bottom='18mm',left='18mm'))
+    page.evaluate("document.querySelector('#brand-print').close()")
     page.evaluate("window.werkarActiveProject.select('A')")
     assert page.inner_text('#wk-estimate')==''
    else:assert page.locator('#wk-detail button').count()==1

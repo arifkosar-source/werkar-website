@@ -24,7 +24,7 @@
    const cell=v=>'"'+String(v??'').replace(/^[\s\u0000-\u001f]*[=+@-]/,v=>"'"+v).replaceAll('"','""')+'"';
    return '\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n');
  }
- function draft(q,supplier,lines,products,links){
+ function supplierRows(q,supplier,lines,products,links){
    const rows=[['WERKAR','DRAFT / TASLAK','NOT AN ORDER'],['Supplier',supplier.name],['Quote',q.reference,q.quote_date,q.status],['Incoterm',q.incoterm,q.named_place],['SKU','Product','Quantity','Unit','Unit price','Currency','Project specifications (mm)']];
    for(const line of lines){
      const p=products.find(p=>p.id===line.product_id);
@@ -38,15 +38,52 @@
      }
      rows.push([p.sku,p.name,line.quantity_decimal,line.unit,line.unit_price_decimal,q.currency,detail]);
    }
-   return csv(rows);
+   return rows;
  }
- function mount(root,lang,q,supplier,lines,costs,products,links,totals){
+ function history(records,quote,product,unit,today){
+   if(!quote||!product||!unit)return [];
+   const quotes=new Map((records.quotations||[]).filter(q=>
+     q.id!==quote.id&&q.supplier_id===quote.supplier_id&&q.project_id===quote.project_id&&
+     q.currency===quote.currency&&q.quote_date<=quote.quote_date&&
+     ['received','reviewed','accepted'].includes(q.status)).map(q=>[q.id,q]));
+   return (records.quotation_lines||[]).filter(l=>l.product_id===product&&l.unit===unit&&quotes.has(l.quotation_id))
+     .map(l=>({line:l,q:quotes.get(l.quotation_id)})).map(item=>({...item,expired:!!item.q.valid_until&&item.q.valid_until<today}))
+     .sort((a,b)=>b.q.quote_date.localeCompare(a.q.quote_date));
+ }
+ function printDraft(rows){
+   const dialog=document.getElementById('brand-print'),paper=document.getElementById('brand-paper');
+   const submit=document.getElementById('brand-print-submit');
+   const put=(tag,text,parent=paper)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n};
+   paper.replaceChildren();
+   const box=put('div','');box.className='wk-paper';
+   const logo=put('img','',box);logo.alt='WERKAR';
+   logo.src=document.querySelector('[data-brand-logo="light"]')?.getAttribute('src')||'images/brand/werkar-logo-acik-yatay.svg';
+   put('h2','Sipariş taslağı / Order draft',box);
+   put('b','ONAYSIZ · NOT AN ORDER',box);
+   for(const [k,...values] of rows.slice(1,4))put('p',k+' · '+values.filter(Boolean).join(' · '),box);
+   let total=0n;
+   for(const [sku,name,qty,unit,price,currency,specs] of rows.slice(5)){
+     const line=put('div','',box);
+     put('strong',sku+' · '+name,line);
+     const amount=decimal(qty)*decimal(price);total+=amount;
+     put('p',qty+' '+unit+' × '+price+' '+currency+' = '+money((amount*100n+scale*scale/2n)/(scale*scale))+' '+currency,line);
+     if(specs)put('small',specs,line);
+   }
+   put('h3','Ürün ara toplamı / Goods subtotal · '+money((total*100n+scale*scale/2n)/(scale*scale))+' '+rows[5][5],box);
+   put('small','Yalnızca inceleme içindir. Üretime başlamayın. / For review only. Do not start production.',box);
+   document.getElementById('brand-print-status').textContent='';
+   submit.disabled=false;
+   dialog.showModal();dialog.scrollTop=0;
+   dialog.addEventListener('close',()=>box.remove(),{once:true});
+ }
+ const draft=(...args)=>csv(supplierRows(...args));
+ function mount(root,lang,q,supplier,lines,costs,products,links,totals,lookup){
    const t=(tr,en,fr,de)=>({tr,en,fr,de}[lang]||en);
    const add=(tag,text,parent=root)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n};
    const missing=t('Teklif verileri eksik. Paneli yenileyin.','Incomplete quote. Refresh panel.','Devis incomplet. Actualisez.','Daten fehlen. Neu laden.');
    root.replaceChildren();
    if(!supplier||!lines.length||lines.length!==totals.lineCount||costs.length!==totals.costCount){add('p',missing);return}
-   const file=draft(q,supplier,lines,products,links);
+   const rows=supplierRows(q,supplier,lines,products,links),file=csv(rows);
    add('h3',supplier.name+' · '+q.reference+' · '+q.status);
    add('p',[q.quote_date,q.valid_until,q.incoterm,q.named_place].filter(Boolean).join(' · '));
    for(const line of lines)add('div',products.find(p=>p.id===line.product_id).name+' · '+line.quantity_decimal+' '+line.unit+' × '+line.unit_price_decimal+' '+q.currency);
@@ -59,6 +96,10 @@
      a.download='WERKAR-DRAFT-'+(supplier.name+'-'+q.reference).replace(/[^\p{L}\p{N}_-]/gu,'_')+'.csv';
      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
    };
+   if(document.getElementById('brand-print')){
+     const print=add('button',t('Logolu taslak · PDF','Branded draft · PDF','Brouillon · PDF','Entwurf · PDF'));
+     print.type='button';print.onclick=()=>printDraft(rows);
+   }
    add('h3',t('İç maliyet tahmini · CAD','Internal estimate · CAD','Estimation interne · CAD','Interne Kalkulation · CAD'));
    add('p',t('Yalnızca kayıtlı giderler ve aşağıdaki ek tutar hesaba katılır. Kur ve marj kaydedilmez.','Only recorded costs and the supplement below are counted. Rates and margin are temporary.','Frais enregistrés et supplément uniquement. Taux et marge temporaires.','Nur erfasste Kosten und Zuschlag. Kurs und Marge werden nicht gespeichert.'));
    const inputs=add('div','');inputs.className='wk-rates';
@@ -82,6 +123,16 @@
      }catch{result.textContent=t('Geçerli kur, nakliye ve %0 ile %100 arası marj girin. %100 kabul edilmez.','Enter valid rates, freight and margin (0–<100%).','Vérifiez taux, fret et marge (0–<100 %).','Kurs, Fracht und Marge prüfen (0–<100 %).')}
    }
    inputs.oninput=recalc;recalc();
+   if(lookup&&q.quote_date)for(const [currency,input] of Object.entries(rates)){
+     const note=add('small',q.quote_date+' · Bank of Canada …',input.parentNode);
+     let edited=false;
+     input.addEventListener('input',()=>{edited=true;note.textContent=t('Elle girilen kur','Manual rate','Taux manuel','Manueller Kurs')});
+     lookup(currency,q.quote_date).then(row=>{
+       if(edited||!root.contains(input))return;
+       if(row.rate_date!==q.quote_date||row.source_currency!==currency||row.target_currency!=='CAD'||!decimal(row.rate_decimal))throw Error('rate');
+       input.value=row.rate_decimal;note.textContent=row.source_name+' · '+row.rate_date;recalc();
+     }).catch(()=>{if(!edited)note.textContent=q.quote_date+' · '+t('Kur alınamadı. Elle girin.','Enter rate manually.','Saisie manuelle.','Manuell eingeben.')});
+   }
  }
- window.werkarCosting={mount,estimate,draft};
+ window.werkarCosting={mount,estimate,draft,history};
 })();

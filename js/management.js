@@ -453,6 +453,7 @@ function selectActiveProject(id,open=false){
 window.werkarActiveProject={get:()=>activeProjectId,select:id=>selectActiveProject(id)};
 function populate(resource,items){
  records[resource]=items;
+ if(resource==="quotation_lines"||resource==="quotations")showHistory();
  if(["quotations","quotation_lines","quotation_costs","project_products","products","suppliers"].includes(resource))resetCost();
  if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));
  if(resource==="projects"){
@@ -808,6 +809,38 @@ $("order-export-expenses").addEventListener("click",()=>{
  const quote=records.quotations?.find(item=>item.id===orderForm.elements.quotation_id.value);
  window.werkarCockpit.open("export-expense-form",quote?.project_id);
 });
+const priceForm=$("quotation_lines-form"),previous=document.createElement("div");
+previous.className="wk-specs";
+priceForm.elements.unit_price_decimal.closest("label").after(previous);
+function showHistory(){
+ previous.replaceChildren();
+ if(!token||!capabilities?.read.includes("quotation_lines"))return;
+ const fields=priceForm.elements;
+ const quote=records.quotations?.find(q=>q.id===fields.quotation_id.value&&q.project_id===activeProject()?.id);
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Vancouver"}).format(new Date());
+ const past=window.werkarCosting.history(records,quote,fields.product_id.value,fields.unit.value.trim(),today);
+ if(!past.length)return;
+ const header=document.createElement("summary"),list=document.createElement("details");
+ header.textContent={tr:"Önceki teklif fiyatları",en:"Previous prices",fr:"Prix précédents",de:"Frühere Preise"}[lang]+" · "+past.length;
+ list.append(header);previous.append(list);
+ for(const {line,q,expired} of past){
+   const row=document.createElement("p");
+   row.textContent=[q.reference,q.quote_date,line.quantity_decimal+" "+line.unit,line.unit_price_decimal+" "+q.currency,
+     expired?{tr:"Süresi doldu",en:"Expired",fr:"Expiré",de:"Abgelaufen"}[lang]:q.valid_until].filter(Boolean).join(" · ");
+   if(!expired){
+     const use=document.createElement("button");
+     use.type="button";use.textContent={tr:"Fiyatı kullan",en:"Use price",fr:"Utiliser",de:"Übernehmen"}[lang];
+     use.onclick=()=>{fields.unit_price_decimal.value=line.unit_price_decimal;fields.unit_price_decimal.focus()};
+     row.append(" ",use);
+   }
+   list.append(row);
+ }
+}
+for(const k of ["quotation_id","product_id","unit"])priceForm.elements[k].addEventListener("input",showHistory);
+priceForm.addEventListener("change",showHistory);
+priceForm.addEventListener("reset",()=>previous.replaceChildren());
+document.addEventListener("werkar:active-project",showHistory);
+$("logout").addEventListener("click",()=>previous.replaceChildren());
 const estimate=document.createElement("div"),costButton=document.createElement("button");
 estimate.id="wk-estimate";
 costButton.type="button";
@@ -829,7 +862,8 @@ costButton.onclick=async()=>{
    const totals=await api("GET",undefined,"quotation_totals?id="+encodeURIComponent(q.id));
    if(rev!==costRevision||!token)return;
    const selected=key=>(records[key]||[]).filter(r=>r.quotation_id===q.id);
-   window.werkarCosting.mount(estimate,lang,q,records.suppliers?.find(s=>s.id===q.supplier_id),selected("quotation_lines"),selected("quotation_costs"),records.products||[],records.project_products||[],totals);
+   window.werkarCosting.mount(estimate,lang,q,records.suppliers?.find(s=>s.id===q.supplier_id),selected("quotation_lines"),selected("quotation_costs"),records.products||[],records.project_products||[],totals,
+     capabilities.read.includes("fx_lookup")?(currency,date)=>api("GET",undefined,"fx_lookup?"+new URLSearchParams({currency,date})):null);
  }catch{
    if(rev===costRevision)estimate.textContent={tr:"Teklif veya proje bilgileri eksik. Paneli yenileyin.",en:"Incomplete quote. Refresh panel.",fr:"Devis incomplet. Actualisez.",de:"Daten fehlen. Neu laden."}[lang];
  }finally{if(rev===costRevision)costButton.disabled=false}

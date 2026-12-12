@@ -25,3 +25,12 @@ test('supplier draft rejects unrelated lines, quotes unsafe cells and flags part
  assert.match(run({...line,quantity_decimal:'1'}),/VERIFY VARIANT/);
  assert.throws(()=>run({...line,quotation_id:'b'}));
 });
+test('price history isolates project, supplier, currency, dates and unit',()=>{
+ const old={...q,id:'old',supplier_id:'s',quote_date:'2026-01-01',status:'received',valid_until:'2026-02-01'};
+ const current={...old,id:'current',quote_date:'2026-03-01'};
+ const records={quotations:[old],quotation_lines:[{...line,quotation_id:'old'}]};
+ const history=(changes={},unit='pcs')=>window.werkarCosting.history(records,{...current,...changes},'p',unit,'2026-03-01');
+ assert.equal(history()[0].expired,true);
+ for(const mismatch of [{project_id:'x'},{supplier_id:'t'},{currency:'CAD'},{quote_date:'2025-01-01'}])assert.equal(history(mismatch).length,0);
+ assert.equal(history({},'box').length,0);
+});
