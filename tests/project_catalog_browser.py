@@ -56,6 +56,7 @@ with sync_playwright() as w:
     page.select_option('#order-preview-form [name=quotation_id]','q')
     page.click('#order-preview-status + button')
     page.wait_for_function("document.querySelector('.wk-rates input')?.value==='1.37'")
+    assert page.locator('.wk-rates input').last.input_value()=='10'
     for i,v in enumerate(['1,35','30','25']):page.locator('.wk-rates input').nth(i).fill(v)
     assert '400.00' in page.inner_text('#wk-estimate')
     with page.expect_download() as dl:page.click('#wk-estimate button')

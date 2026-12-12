@@ -34,3 +34,7 @@ test('price history isolates project, supplier, currency, dates and unit',()=>{
  for(const mismatch of [{project_id:'x'},{supplier_id:'t'},{currency:'CAD'},{quote_date:'2025-01-01'}])assert.equal(history(mismatch).length,0);
  assert.equal(history({},'box').length,0);
 });
+test('10% profit after freight is a share of sales and covers fractional costs',()=>{
+ assert.deepEqual([...estimate({CAD:'800'}, {},'100','10')],['900.00','1000.00','100.00']);
+ assert.equal(estimate({CAD:'900.001'}, {},'0','10')[1],'1000.01');
+});

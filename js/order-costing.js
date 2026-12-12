@@ -17,7 +17,8 @@
    if(m>=100n*scale)throw Error('margin');
    const cost=(total*100n+scale*scale/2n)/(scale*scale);
    const divisor=100n*scale-m;
-   const sale=(cost*100n*scale+divisor-1n)/divisor;
+   // Round the required selling price up only after including all fractional costs.
+   const sale=m===0n?cost:(total*10000n+scale*divisor-1n)/(scale*divisor);
    return [cost,sale,sale-cost].map(money);
  }
  function csv(rows){
@@ -113,13 +114,13 @@
      if(currency!=='CAD')rates[currency]=field('1 '+currency+' → CAD');
    }
    const shipping=field(t('Ek nakliye · CAD','Extra freight · CAD','Fret supplémentaire · CAD','Zusatzfracht · CAD'),'0');
-   const margin=field(t('Hedef brüt marj %','Gross margin %','Marge brute %','Bruttomarge %'));
+   const margin=field(t('Gider sonrası hedef marj %','Target margin after costs %','Marge cible après frais %','Zielmarge nach Kosten %'),'10');
    const result=add('p','');result.setAttribute('aria-live','polite');
    function recalc(){
      const value=el=>el.value.trim().replace(',','.');
      try{
        const [cost,sale,profit]=estimate(totals.amounts,Object.fromEntries(Object.entries(rates).map(([c,i])=>[c,value(i)])),value(shipping),value(margin));
-       result.textContent=[t('Maliyet','Cost','Coût','Kosten')+' '+cost,t('Hedef satış','Target sale','Vente cible','Zielpreis')+' '+sale,t('Brüt kâr','Gross profit','Profit brut','Bruttogewinn')+' '+profit].join(' CAD · ')+' CAD';
+       result.textContent=[t('Maliyet','Cost','Coût','Kosten')+' '+cost,t('Hedef satış','Target sale','Vente cible','Zielpreis')+' '+sale,t('Gider sonrası kâr','Profit after costs','Résultat après frais','Gewinn nach Kosten')+' '+profit].join(' CAD · ')+' CAD';
      }catch{result.textContent=t('Geçerli kur, nakliye ve %0 ile %100 arası marj girin. %100 kabul edilmez.','Enter valid rates, freight and margin (0–<100%).','Vérifiez taux, fret et marge (0–<100 %).','Kurs, Fracht und Marge prüfen (0–<100 %).')}
    }
    inputs.oninput=recalc;recalc();

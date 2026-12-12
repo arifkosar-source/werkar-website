@@ -23,7 +23,9 @@
      const rows=report.rows.filter(row=>row[key+'Count']>0);
      if(!rows.length)return null;
      const cost=rows.reduce((sum,row)=>sum+amount(row[key]),0n);
-     return {cost:rounded(cost,scale),difference:revenue===null?'—':rounded(revenue-cost,scale),
+     // A 10% sales margin leaves 90% of the selling price for costs.
+     const targetCents=cost>0n?(cost*1000n+9n*scale-1n)/(9n*scale):null;
+     return {cost:rounded(cost,scale),target:targetCents===null?null:rounded(targetCents,100n),difference:revenue===null?'—':rounded(revenue-cost,scale),
        margin:revenue?rounded((revenue-cost)*100n,revenue)+'%':'—'};
    });
  }
@@ -46,6 +48,7 @@
        const card=put(cards,'article','');put(card,'strong',w[i+2]);
        if(!r){put(card,'p',w[12]);return}
        put(card,'h3',r.cost+' '+report.currency);
+       if(r.target)put(card,'p',({tr:'%10 marj için satış',en:'Sale at 10% margin',de:'Preis bei 10 % Marge',fr:'Vente à 10 % de marge'}[lang]||'Sale at 10% margin')+' · '+r.target+' '+report.currency);
        put(card,'div',w[4]+' · '+r.difference+' '+report.currency);
        const m=put(card,'b',w[5]+' · '+r.margin);
        if(r.difference.startsWith('-'))m.style.color='#aa1730';

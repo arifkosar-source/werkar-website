@@ -42,3 +42,9 @@ test('dispatch ratio excludes cancelled, missing plans, and unshipped orders',as
  assert.equal(score(suppliers[1]),'—');
  db.close();
 });
+test('10% sales target is separate from realized margin',()=>{
+ const [plan,actual]=results({missing:[],rows:[{estimatedCount:1,actualCount:1,estimated:'900',actual:'950'}]},'1000');
+ assert.equal(plan.target,'1000.00');
+ assert.equal(actual.target,'1055.56');
+ assert.equal(actual.margin,'5.00%');
+});
