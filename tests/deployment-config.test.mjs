@@ -46,7 +46,7 @@ test("Public Pages workflow never publishes private management entry points or s
 });
 
 test("Staging deploy script always selects the isolated staging Wrangler config",()=>{
-  const deploy=readFileSync("worker/deploy-staging.mjs","utf8");
+  const deploy=readFileSync("worker/deploy-staging.mjs","utf8")+readFileSync("worker/panel-assets.mjs","utf8");
   assert.match(deploy,/wrangler\.staging\.jsonc/);
   assert.match(deploy,/--config/);
   for(const path of ["management-forms.js","management-forms.css","management-form-data.js","management-form-phone.js","management-form-data.LICENSE.txt"])

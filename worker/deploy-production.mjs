@@ -1,0 +1,50 @@
+import {execFileSync} from 'node:child_process';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {packagePanel} from './panel-assets.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const file=join(root,'wrangler.management.jsonc');
+const config=JSON.parse(readFileSync(file,'utf8'));
+const name='werkar-management-production',id='e550da6b-9ca0-4cad-9282-774fcc4ac681';
+const db=config.d1_databases[0];
+if(config.name!==name||config.account_id!=='4cfcb6208ec8c397fa05aed5765dbe72'||
+   config.main!=='worker/production.js'||config.d1_databases.length!==1||
+   db.binding!=='DB'||db.database_id!==id||db.database_name!==name||db.migrations_dir!=='database'||
+   config.vars.AUTH_PROVIDER!=='google'||config.assets.run_worker_first!==true||
+   config.vars.GOOGLE_REDIRECT_URI!=='https://'+name+'.arifkosar.workers.dev/auth/google/callback'||
+   config.routes||config.route||config.preview_urls!==false)throw Error('Wrong management deployment target');
+const [mode,...extra]=process.argv.slice(2);
+if(extra.length||!['--check','--deploy','--verify-db'].includes(mode))throw Error('Use --check, --verify-db or --deploy');
+const temp=mkdtempSync(join(tmpdir(),'werkar-prod-'));
+const env={...process.env,WRANGLER_SEND_METRICS:'false',CLOUDFLARE_ACCOUNT_ID:config.account_id};
+const secrets={};
+for(const key of ['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','GOOGLE_BOOTSTRAP_ADMIN_EMAIL']){
+  secrets[key]=env[key]?.trim();delete env[key];
+}
+function run(args,capture=false){
+ return execFileSync('npx',['--yes','wrangler@4.173.1','--config',file,...args],
+   {cwd:root,env,encoding:'utf8',stdio:capture?['ignore','pipe','inherit']:['ignore','inherit','inherit']});
+}
+try{
+ const assets=join(temp,'assets');
+ packagePanel(root,assets);
+ const deploy=['deploy','--assets',assets];
+ if(mode!=='--verify-db')run([...deploy,'--dry-run','--outdir',join(temp,'bundle')]);
+ if(mode!=='--check'){
+   const info=JSON.parse(run(['d1','list','--json'],true)).find(row=>row.uuid===id);
+   if(info?.name!==name)throw Error('D1 name or UUID mismatch');
+   console.log('Production D1 identity verified');
+ }
+ if(mode==='--deploy'){
+   if(!secrets.GOOGLE_CLIENT_ID||!secrets.GOOGLE_CLIENT_SECRET||secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL&&!/^\S+@gmail\.com$/i.test(secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL))throw Error('Missing production sign-in settings');
+   if(!secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL)delete secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL;
+   const branch=process.env.WORKERS_CI_BRANCH||execFileSync('git',['branch','--show-current'],{cwd:root,encoding:'utf8'}).trim();
+   if(branch!=='management-production')throw Error('Wrong release branch');
+   const path=join(temp,'secrets.json');
+   writeFileSync(path,JSON.stringify(secrets),{mode:0o600});
+   run(['d1','migrations','apply',name,'--remote']);
+   run([...deploy,'--secrets-file',path]);
+ }
+}finally{rmSync(temp,{recursive:true,force:true})}
