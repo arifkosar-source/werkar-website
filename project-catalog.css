@@ -14,3 +14,7 @@
 button.wk-preview:not([hidden]){display:flex;align-items:center;gap:10px;background:#f5f6f8;color:#1c2734;text-align:left;white-space:normal}
 .wk-preview img{width:62px;height:76px;object-fit:contain}
 .wk-preview:hover img{transform:scale(1.2)}
+.wk-specs{grid-column:1/-1;min-width:0}
+.wk-specs fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;min-width:0;border:1px solid #d6dbe1;border-radius:10px;margin:0 0 12px}
+.wk-specs input{box-sizing:border-box;width:100%;min-width:0}
+#project_products-rows td div{white-space:normal;min-width:180px;overflow-wrap:anywhere;padding:5px 0}

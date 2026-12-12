@@ -61,7 +61,7 @@ try {
     copyFileSync(join(root,photo),join(assets,photo));
   }
   const panelAssets = [
-    'project-catalog.js','project-catalog-data.js',
+    'project-catalog.js','project-catalog-data.js','project-variants.js',
     'management.js', 'management-help.js', 'management-help-data.js', 'management-cockpit.js', 'management-brand.js', 'management-export-expenses.js', 'management-export-costs.json', 'management-forms.js', 'management-forms.css',
     'management-form-data.js', 'management-form-certifications.json', 'management-form-phone.js', 'management-form-data.LICENSE.txt',
     'language-picker.js', 'language-picker.css',

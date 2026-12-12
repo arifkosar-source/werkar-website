@@ -29,7 +29,14 @@ with sync_playwright() as w:
     page.locator('#wk-detail button').last.click()
     assert page.is_visible('#project_products-form') and page.input_value('#project_products-form [name=product_id]')=='p'
     assert page.is_visible("#project_products-form .wk-preview")
+    for i,width in enumerate(['800','900']):
+     page.click('.wk-specs + button')
+     page.locator('[data-key=width]').nth(i).fill(width)
+     page.locator('[data-key=qty]').nth(i).fill(str(2+i))
+    assert page.input_value('#project_products-form [name=quantity]')=='5'
+    assert page.evaluate("window.werkarVariants.read()")==[dict(qty=2,width=800),dict(qty=3,width=900)]
     page.evaluate("window.werkarActiveProject.select('B');document.querySelector('[data-operational-link=products]').click()")
+    assert not page.locator(".wk-specs fieldset").count()
     page.select_option("#quotation_lines-form [name=product_id]","p",force=True)
     assert page.locator("#quotation_lines-form .wk-preview img").count()==1
     page.locator('#wk-grid button').first.click()
