@@ -32,7 +32,7 @@ with sync_playwright() as w:
             assert image.width>150 and image.height>100 and max(ImageStat.Stat(image).stddev)>8
             return image.tobytes()
         for slug in ['turkey/peksan','china/tali-doors','turkey/kent-kapi-urban']:
-            tab.goto(site+'catalogs/'+slug+'/index.html?lang=tr&v=2')
+            tab.goto(site+'catalogs/'+slug+'/index.html?lang=tr&v=4')
             cover=verify(1)
             swipe(1)
             assert verify(2)!=cover

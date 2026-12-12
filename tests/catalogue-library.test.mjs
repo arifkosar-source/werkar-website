@@ -13,7 +13,7 @@ for (const [maker, directory, pages, format] of [
     const path = 'catalogs/' + directory + '/' + maker + '/';
     const card = library.split('<article ').find(c => c.includes('data-maker="'+maker+'"')).split('</article>')[0];
     assert.ok(library.includes('<option value="'+maker+'"'));
-    assert.ok(card.includes('href="'+path+'index.html?lang=en&amp;v=3"'));
+    assert.ok(card.includes('href="'+path+'index.html?lang=en&amp;v=4"'));
     const dir = new URL(path,root);
     const html = readFileSync(new URL('index.html',dir),'utf8');
     assert.ok(html.indexOf('pointerdown') < html.indexOf('id="sheets"'));
