@@ -300,6 +300,7 @@
   );
   const categoryPicker = combo(category, categories,
     tr("Add new group", "Yeni grup ekle", "Ajouter un groupe", "Neue Gruppe hinzufügen"));
+  category.addEventListener("werkar:category",e=>categoryPicker.set(e.detail,true));
   document.addEventListener("werkar:products", event => {
     const saved = event.detail.map(product => product.category).filter(Boolean);
     const known = new Set(categories.map(entry => entry.value));

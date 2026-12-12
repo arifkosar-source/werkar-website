@@ -436,12 +436,18 @@ function syncProjectOptions(){
    if(el.value!==old)el.dispatchEvent(new Event("change",{bubbles:true}));
  }
 }
+function updateCatalog(){
+ if(!capabilities?.read.includes("products"))return;
+ window.werkarCatalogUI?.update(records,activeProject(),capabilities.write,()=>showPanelPage("entry-center"));
+}
 function selectActiveProject(id,open=false){
  if(id&&!records.projects?.some(project=>project.id===id))return;
+ if(id!==activeProjectId)$("project_products-form").reset();
  activeProjectId=id;
  try{if(id)sessionStorage.setItem("werkar.activeProject",id);else sessionStorage.removeItem("werkar.activeProject");}catch{}
  renderProjectLists();renderProjectInformation();syncProjectOptions();refreshProjectRows();
  document.dispatchEvent(new CustomEvent("werkar:active-project",{detail:id}));
+ updateCatalog();
  if(open)showPanelPage("entry-center");
 }
 window.werkarActiveProject={get:()=>activeProjectId,select:id=>selectActiveProject(id)};
@@ -454,6 +460,7 @@ function populate(resource,items){
  }
  renderProjectInformation();
  syncProjectOptions();
+ if(["products","projects","project_products"].includes(resource))updateCatalog();
 }
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
 const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")];
@@ -673,7 +680,7 @@ function renderMasterRows(resource){if(resource==="suppliers"){renderSupplierWor
  rows.append(tr)}}
 for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resource+"-form").addEventListener("submit",async e=>{e.preventDefault();const current=session,btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(resource==="project_products")payload.quantity=Number(payload.quantity);if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);if(capabilities?.job_queue&&queuedMasterForms.has(resource)){const job=await queueJob(resource,payload);if(current===session&&token){e.target.reset();if(resource==="suppliers"){supplierCreating=false;renderSupplierWorkspace()}queuedMessage(job.sequence)}return}await api("POST",payload,resource);if(current!==session)return;e.target.reset();if(resource==="suppliers"){supplierCreating=false;renderSupplierWorkspace()}message("Record saved.");try{await loadMaster(resource);if(resource==="products"&&payload.certificate_requirements)await loadMaster("product_compliance");if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
 $("auth").addEventListener("submit",()=>{session++});
-$("logout").addEventListener("click",()=>{session++;selectedSupplierId="";supplierCreating=false;supplierRoute=false;syncSupplierSidebars();$("supplier-active-sidebar")?.remove();$("supplier-saved-sidebar")?.remove();$("supplier-workspace")?.remove();for(const source of Object.keys(records))delete records[source];selectActiveProject("");for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
+$("logout").addEventListener("click",()=>{session++;window.werkarCatalogUI?.clear();selectedSupplierId="";supplierCreating=false;supplierRoute=false;syncSupplierSidebars();$("supplier-active-sidebar")?.remove();$("supplier-saved-sidebar")?.remove();$("supplier-workspace")?.remove();for(const source of Object.keys(records))delete records[source];selectActiveProject("");for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
 const masterLoadGroups = [
   ["suppliers", "products"],
   ["product_compliance", "project_products", "supplier_products", "quotations"],

@@ -1,0 +1,44 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+from urllib.parse import urlparse
+with sync_playwright() as w:
+ for engine in [w.webkit,w.chromium]:
+  b=engine.launch(**({'executable_path':'/usr/bin/chromium'} if engine==w.chromium else {}))
+  for admin in [True,False]:
+   page=b.new_page(viewport={'width':390,'height':844},is_mobile=True)
+   page.set_default_timeout(2500)
+   page.on('pageerror',lambda e:print('ERR',e))
+   resources=['projects','products','project_products']
+   data={'session':dict(read=resources,write=resources if admin else [],roles=['administrator' if admin else 'auditor'],name='Test'),'projects':{'projects':[dict(id=i,name=i,code=i,country_code='CA',currency='CAD') for i in ['A','B']]},'products':{'items':[dict(id='p',sku='WK-PEKSAN-1',name='Test',category='Door')]},'project_products':{'items':[dict(product_id='p',project_id='B',unit='pcs',quantity=1)]}}
+   def handle(r):
+    path=urlparse(r.request.url).path
+    if path.startswith('/api/'):return r.fulfill(json=data.get(path.split('/')[-1],{'items':[]}))
+    f=Path(path[1:])
+    if f.is_file():return r.fulfill(path=str(f))
+    r.fulfill(status=404)
+   page.route('**/*',handle)
+   page.goto('https://example.test/management.html?lang=tr')
+   page.click('#auth button')
+   page.wait_for_selector('#wk-grid button',state='attached')
+   page.evaluate("document.querySelector('[data-operational-link=products]').click()")
+   page.wait_for_function("document.querySelector('#project_products-form select[name=product_id]').options.length>1")
+   print(engine.name,admin,page.locator('#wk-grid button').count())
+   page.locator('#wk-grid button').first.click()
+   print(page.inner_text('#wk-detail'))
+   if admin:
+    page.locator('#wk-detail button').last.click()
+    assert page.is_visible('#project_products-form') and page.input_value('#project_products-form [name=product_id]')=='p'
+    assert page.is_visible("#project_products-form .wk-preview")
+    page.evaluate("window.werkarActiveProject.select('B');document.querySelector('[data-operational-link=products]').click()")
+    page.select_option("#quotation_lines-form [name=product_id]","p",force=True)
+    assert page.locator("#quotation_lines-form .wk-preview img").count()==1
+    page.locator('#wk-grid button').first.click()
+    assert page.locator('#wk-detail button').count()==1
+    page.click('#wk-detail button')
+    page.locator('#wk-grid button').nth(1).click()
+    page.locator('#wk-detail button').last.click()
+    print(page.input_value('#products-form [name=category]'))
+    assert page.input_value('#products-form [name=category]').startswith('08')
+   else:assert page.locator('#wk-detail button').count()==1
+   page.close()
+  b.close()
