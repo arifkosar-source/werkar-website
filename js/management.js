@@ -424,7 +424,12 @@ function syncProjectOptions(){
    const resource=el.dataset.source;
    if(!records[resource])continue;
    const old=el.value, project=activeProject();
-   const items=projectRows(resource,records[resource]);
+   let items=projectRows(resource,records[resource]);
+   if(project && resource==="products" && el.form?.id==="project_products-form"){
+     // Only the assignment form needs the complement of the project's products.
+     const linked=new Set(items.map(product=>product.id));
+     items=records.products.filter(product=>!linked.has(product.id));
+   }
    el.replaceChildren(new Option("—",""));
    for(const p of items)el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));
    el.value=resource==="projects"&&project?project.id:items.some(p=>p.id===old)?old:"";
