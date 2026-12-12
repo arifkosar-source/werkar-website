@@ -80,4 +80,5 @@ Bu belge kaynak incelemesi kaydıdır; canlı tarayıcı testlerinin tamamlandı
 - Yerel Chromium'da 390 piksel genişlikte TR, EN, DE ve FR için Enderpen 2027, Icon 75 D, Kleidco 2026 ve Panorama okuyucuları açıldı. Her birinde ikinci sayfaya geçildi.
 - Kaynak Merkezi bu dört mevcut okuyucuyu listeler. Harici belge doğrulaması ayrı kalır. Panorama araması, ülke, üretici, kategori ve sıfırlama dört dilde yerel testten geçti.
 - Node.js 24 ile `node --test tests/*.mjs` çalıştırın. Talep testi gerçek migration dosyasını bellekteki SQLite üzerinde kullanır. Uzak D1, Worker dağıtımı ve e-posta teslimini sınamaz.
-- Açık konular arasında uzak hizmetin bağlantı ve teslim testi, gizlilik ve kullanım metinlerinin işletme tarafından teyidi ve docs/catalogue-source-status.md içindeki üç kataloğun kaynak ve yayın izinleri var.
+- Açık konular arasında uzak hizmetin bağlantı ve teslim testi, gizlilik ve kullanım metinlerinin işletme tarafından teyidi ve docs/catalogue-source-status.md içindeki üç kataloğun önceden yüklenmiş PDF dosyalarına erişim var.
+- PEKSAN 2026, TALI DOORS ve KENT KAPI Urban Seri için proje sahibi önceki yayın onayını 12 Aralık 2026 tarihinde teyit etti.

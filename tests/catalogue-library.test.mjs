@@ -10,10 +10,10 @@ const expected = [
   { id: "kent-kapi-urban", name: "KENT KAPI Urban Seri", origin: "tr" }
 ];
 const translatedPending = {
-  en: "Catalogue file and publication permission are pending review.",
-  tr: "Katalog dosyası ve yayın izni incelemesi bekleniyor.",
-  de: "Katalogdatei und Veröffentlichungsfreigabe werden noch geprüft.",
-  fr: "Le fichier du catalogue et l’autorisation de publication restent à vérifier."
+  en: "This catalogue is not yet available on the site.",
+  tr: "Katalog henüz sitede mevcut değil.",
+  de: "Dieser Katalog ist auf der Website noch nicht verfügbar.",
+  fr: "Ce catalogue n’est pas encore disponible sur le site."
 };
 
 function render(language) {

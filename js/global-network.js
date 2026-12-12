@@ -6,10 +6,10 @@ const WKGlobal={
 };
 
 const catalogueExpansionText={
-  en:{country:{tr:"Türkiye",cn:"China"},pending:"Catalogue file and publication permission are pending review.",unavailable:"Local reader unavailable until an approved source file is added.",maker:"Manufacturer"},
-  tr:{country:{tr:"Türkiye",cn:"Çin"},pending:"Katalog dosyası ve yayın izni incelemesi bekleniyor.",unavailable:"Onaylı kaynak dosyası eklenene kadar yerel okuyucu kullanılamaz.",maker:"Üretici"},
-  de:{country:{tr:"Türkei",cn:"China"},pending:"Katalogdatei und Veröffentlichungsfreigabe werden noch geprüft.",unavailable:"Der lokale Reader ist erst nach Freigabe und Bereitstellung der Datei verfügbar.",maker:"Hersteller"},
-  fr:{country:{tr:"Turquie",cn:"Chine"},pending:"Le fichier du catalogue et l’autorisation de publication restent à vérifier.",unavailable:"Le lecteur local sera disponible après l’ajout d’un fichier autorisé.",maker:"Fabricant"}
+  en:{country:{tr:"Türkiye",cn:"China"},pending:"This catalogue is not yet available on the site.",unavailable:"Reader unavailable",maker:"Manufacturer"},
+  tr:{country:{tr:"Türkiye",cn:"Çin"},pending:"Katalog henüz sitede mevcut değil.",unavailable:"Okuyucu kullanılamıyor",maker:"Üretici"},
+  de:{country:{tr:"Türkei",cn:"China"},pending:"Dieser Katalog ist auf der Website noch nicht verfügbar.",unavailable:"Reader nicht verfügbar",maker:"Hersteller"},
+  fr:{country:{tr:"Turquie",cn:"Chine"},pending:"Ce catalogue n’est pas encore disponible sur le site.",unavailable:"Lecteur indisponible",maker:"Fabricant"}
 };
 
 const pendingCatalogues=[
