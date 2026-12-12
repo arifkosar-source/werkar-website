@@ -36,13 +36,13 @@
     page.alt=document.title+' · '+labels[lang][1]+' '+current;
     if(previous!==current){
       hint.textContent=guide[lang];
-      page.src=sources[current-1];
+      page.src=sources[current-1]||external(current);
       animate('perspective(1200px) rotateY('+(current>previous?-58:58)+'deg)');
     }
     resize(1);
     view.scrollTo(0,0);
   }
-  page.onload=()=>resize();
+  page.onload=()=>{hint.textContent=guide[lang];resize();};
 
   if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe(view);
   else window.addEventListener('resize',()=>resize());
@@ -66,8 +66,20 @@
     de:'Zum Blättern wischen oder ziehen. Zum Vergrößern in die Mitte tippen.'
   };
   hint.textContent=guide[lang];
-  const sources=JSON.parse(el('sheets').textContent);
-  sources.unshift(page.getAttribute('src'));
+  // Controls are ready before the rest of the embedded pages arrive.
+  const sources=[page.getAttribute('src')];
+  const external=n=>n+'.'+document.body.dataset.format;
+  document.addEventListener('DOMContentLoaded',()=>{
+    const sheets=el('sheets');
+    if(!sheets)return;
+    try{
+      sources.push(...JSON.parse(sheets.textContent));
+      sheets.remove();
+      if(page.complete&&!page.naturalWidth&&sources[current-1])page.src=sources[current-1];
+    }catch{
+      // An interrupted stream can still use the individual page files.
+    }
+  },{once:true});
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   page.draggable=false;
   let motion;
@@ -127,7 +139,12 @@
     fallback.removeAttribute('id');
     fallback.textContent=labels[lang][6];
     hint.replaceChildren(fallback);
-    if(page.getAttribute('src').startsWith('data:'))page.src=current+'.'+document.body.dataset.format;
+    if(page.getAttribute('src').startsWith('data:')){
+      sources[current-1]=null;
+      page.src=external(current);
+    }else if(sources[current-1]){
+      page.src=sources[current-1];
+    }
   };
   show(1);
 })();

@@ -31,7 +31,7 @@ for folder, title, count, ext in [
 <main><img id="page" draggable="false" src="{pages[0]}" alt="{title}"></main>
 <div id="hint" role="status"><a href="{directory.name}.pdf">PDF ↓</a></div>
 <footer><button id="prev">‹</button><input id="num" type="number" value="1" min="1" max="{count}"><span>/ {count}</span><button id="next">›</button><button id="minus">−</button><button id="plus">+</button><button id="full">⛶</button></footer>
-<script type="application/json" id="sheets">{json.dumps(pages[1:])}</script>
-<script>{js}</script></body></html>
+<script>{js}</script>
+<script type="application/json" id="sheets">{json.dumps(pages[1:])}</script></body></html>
 '''
     (directory/'index.html').write_text(html)

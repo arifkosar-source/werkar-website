@@ -3,11 +3,12 @@
 const readers=(data.publishedReaders||[]).map(reader=>{
   const url=new URL(reader.url,location.href);
   url.searchParams.set('lang',lang);
-  if(url.pathname.endsWith('/index.html'))url.searchParams.set('v','2');
+  if(url.pathname.endsWith('/index.html'))url.searchParams.set('v','3');
   return {...reader,category:'catalogues',url:url.href};
 });
 function render(){const q=norm(search.value.trim()),ms=data.manufacturers.filter(m=>(!country.value||m.country===country.value)&&(!maker.value||m.id===maker.value));const docs=data.documents.filter(verified).concat(readers).filter(d=>ms.some(m=>m.id===d.manufacturerId)&&(!category.value||d.category===category.value)&&norm([d.title?.[lang]||d.title?.en,d.originalTitle,t[d.category],t[data.manufacturers.find(m=>m.id===d.manufacturerId)?.country],data.manufacturers.find(m=>m.id===d.manufacturerId)?.name].join(' ')).includes(q));$('rc-makers').replaceChildren(...ms.filter(m=>!q||norm(m.name+' '+t[m.country]).includes(q)||docs.some(d=>d.manufacturerId===m.id)).map(m=>{const a=el('article');a.append(el('small',t[m.country]),el('h3',m.name),el('p',t.pending));return a}));$('rc-count').textContent=docs.length+' · '+t.docs;$('rc-docs').replaceChildren(...docs.map(d=>{const a=el('article'),link=el('a',t.open),source=el('a',t.source);link.href=safe(d.url);if(d.source)source.href=safe(d.source);for(const x of [link,source]){x.target='_blank';x.rel='noopener noreferrer'}a.append(el('small',t[d.category]),el('h3',d.title?.[lang]||d.title?.en||d.originalTitle));
 if(readers.includes(d)){
+  if(matchMedia('(max-width: 850px), (pointer: coarse)').matches)link.target='_self';
   const manufacturer=data.manufacturers.find(m=>m.id===d.manufacturerId);
   a.append(el('p',manufacturer.name),link);
 }else{
