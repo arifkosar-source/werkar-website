@@ -1,5 +1,6 @@
 import {execFileSync} from 'node:child_process';
-import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {createHash} from "node:crypto";
+import {readdirSync,lstatSync,readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -17,6 +18,15 @@ if(config.name!==name||config.account_id!=='4cfcb6208ec8c397fa05aed5765dbe72'||
    config.routes||config.route||config.preview_urls!==false)throw Error('Wrong management deployment target');
 const [mode,...extra]=process.argv.slice(2);
 if(extra.length||!['--check','--deploy','--verify-db'].includes(mode))throw Error('Use --check, --verify-db or --deploy');
+// Only reviewed SQL may reach the production D1 migration command.
+const sqlDir=join(root,'database');
+const manifest=readdirSync(sqlDir).sort().map(name=>{
+  const path=join(sqlDir,name);
+  if(!/^\d{4}_[a-z0-9_]+\.sql$/.test(name)||!lstatSync(path).isFile())throw Error('Unexpected migration file');
+  return createHash('sha256').update(readFileSync(path)).digest('hex')+'  database/'+name;
+}).join('\n');
+if(!manifest||manifest!==readFileSync(join(root,'worker/production-migrations.sha256'),'utf8').trim())
+  throw Error('Unreviewed production migrations');
 const temp=mkdtempSync(join(tmpdir(),'werkar-prod-'));
 const env={...process.env,WRANGLER_SEND_METRICS:'false',CLOUDFLARE_ACCOUNT_ID:config.account_id};
 const secrets={};
