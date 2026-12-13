@@ -481,7 +481,7 @@ window.werkarActiveProject={get:()=>activeProjectId,select:id=>selectActiveProje
 })();
 function populate(resource,items){
  records[resource]=items;
- if(resource==="quotation_lines"||resource==="quotations")showHistory();
+ if(["quotation_lines","quotations","suppliers","supplier_products","project_products"].includes(resource))showHistory();
  if(["quotations","quotation_lines","quotation_costs","project_products","products","suppliers"].includes(resource))resetCost();
  if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));
  if(resource==="projects"){
@@ -890,6 +890,21 @@ function showHistory(){
  const fields=priceForm.elements;
  const quote=records.quotations?.find(q=>q.id===fields.quotation_id.value&&q.project_id===activeProject()?.id);
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Vancouver"}).format(new Date());
+ if(["suppliers","supplier_products","project_products","quotations"].every(key=>capabilities.read.includes(key))){
+   const offers=window.werkarCosting.alternatives(records,quote,fields.product_id.value,fields.unit.value.trim(),fields.quantity_decimal.value,today);
+   if(offers.length){
+     const details=document.createElement("details"),title=document.createElement("summary");
+     title.textContent={tr:"Diğer tedarikçiler · Birim fiyatlar",en:"Other suppliers · Unit prices",fr:"Autres fournisseurs · Prix unitaires",de:"Andere Lieferanten · Stückpreise"}[lang]+" ("+offers.length+")";
+     details.append(title);
+     for(const {supplier,q,line,link} of offers){
+       const row=document.createElement("p");
+       row.textContent=[supplier.name,link.supplier_reference,q.reference,line.quantity_decimal+" "+line.unit,
+         line.unit_price_decimal+" "+q.currency,q.incoterm+" "+q.named_place,"📅 "+q.valid_until].filter(Boolean).join(" · ");
+       details.append(row);
+     }
+     previous.append(details);
+   }
+ }
  const past=window.werkarCosting.history(records,quote,fields.product_id.value,fields.unit.value.trim(),today);
  if(!past.length)return;
  const header=document.createElement("summary"),list=document.createElement("details");
@@ -908,7 +923,7 @@ function showHistory(){
    list.append(row);
  }
 }
-for(const k of ["quotation_id","product_id","unit"])priceForm.elements[k].addEventListener("input",showHistory);
+for(const k of ["quotation_id","product_id","unit","quantity_decimal"])priceForm.elements[k].addEventListener("input",showHistory);
 priceForm.addEventListener("change",showHistory);
 priceForm.addEventListener("reset",()=>previous.replaceChildren());
 document.addEventListener("werkar:active-project",showHistory);

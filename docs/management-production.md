@@ -1,5 +1,7 @@
 # Werkar canlı yönetim paneli
 
+Bu inceleme dalında kök `wrangler.jsonc` yönetim paneline aittir. Web sitesi ayarları karşılaştırma için `wrangler.website.jsonc` içinde korunur. Bu dalı main veya staging dalıyla birleştirmeyin. Yayın öncesi yalnızca `node worker/deploy-production.mjs --check` kullanın. Bu komut yayın yapmaz. Mevcut Worker varsa yeniden oluşturmayın. Ayarları Settings → Builds bölümünde doğrulayın.
+
 ## İlk bağlantı
 
 1. Cloudflare D1 ekranında yeni veritabanının tam adını kontrol edin. Beklenen ad `werkar-management-production`, kimlik `e550da6b-9ca0-4cad-9282-774fcc4ac681`. Farklıysa durun. Mevcut iki veritabanına dokunmayın.

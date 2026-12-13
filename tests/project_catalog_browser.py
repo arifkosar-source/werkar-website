@@ -16,6 +16,10 @@ with sync_playwright() as w:
      quotations={'items':[dict(id='q',project_id='B',supplier_id='s',reference='DEMO-001',incoterm='EXW',named_place='İstanbul',quote_date='2026-01-02',currency='USD',status='draft')]},
      quotation_lines={'items':[dict(quotation_id='q',product_id='p',quantity_decimal='1',unit_price_decimal='200',unit='pcs'),dict(quotation_id='other',product_id='p',quantity_decimal='1',unit_price_decimal='999',unit='pcs')]},
      quotation_costs={'items':[]},quotation_totals=dict(amounts={'USD':'200.00'},lineCount=1,costCount=0))
+    resources.append('supplier_products')
+    data['suppliers']['items'].append(dict(id='b',name='Supplier B',status='approved'))
+    data['supplier_products']={'items':[dict(supplier_id='b',product_id='p',supplier_reference='ALT-01')]}
+    data['quotations']['items'].append(dict(data['quotations']['items'][0],id='other',supplier_id='b',reference='Q-B',status='received',valid_until='2099-12-31'))
    def handle(r):
     path=urlparse(r.request.url).path
     if path.startswith('/api/'):return r.fulfill(json=data.get(path.split('/')[-1],{'items':[]}))
@@ -45,6 +49,19 @@ with sync_playwright() as w:
     assert not page.locator(".wk-specs fieldset").count()
     page.select_option("#quotation_lines-form [name=product_id]","p",force=True)
     assert page.locator("#quotation_lines-form .wk-preview img").count()==1
+    page.select_option('#quotation_lines-form [name=quotation_id]','q',force=True)
+    def values(qty):
+     page.evaluate('''qty=>{
+       const f=document.getElementById('quotation_lines-form').elements;
+       f.unit.value='pcs'; f.quantity_decimal.value=qty;
+       f.quantity_decimal.dispatchEvent(new Event('input',{bubbles:true}));
+     }''',qty)
+    values('1')
+    comparison=page.locator('#quotation_lines-form details').filter(has_text='ALT-01')
+    assert comparison.count()==1 and '999 USD' in comparison.text_content()
+    assert not comparison.locator('button').count()
+    values('2')
+    assert not comparison.count()
     page.locator('#wk-grid button').first.click()
     assert page.locator('#wk-detail button').count()==1
     page.click('#wk-detail button')

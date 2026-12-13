@@ -38,3 +38,27 @@ test('10% profit after freight is a share of sales and covers fractional costs',
  assert.deepEqual([...estimate({CAD:'800'}, {},'100','10')],['900.00','1000.00','100.00']);
  assert.equal(estimate({CAD:'900.001'}, {},'0','10')[1],'1000.01');
 });
+
+test('alternatives match active project, linked approved supplier, validity and commercial terms',()=>{
+ const source={project_id:'P',supplier_id:'A',currency:'CAD',incoterm:'DAP',named_place:'Vancouver'};
+ const q={...source,id:'Q',supplier_id:'B',status:'reviewed',quote_date:'2026-01-01',valid_until:'2026-02-01'};
+ const item={product_id:'door',unit:'pcs'};
+ const line={...item,quotation_id:'Q',quantity_decimal:'2.00',unit_price_decimal:'12.01'};
+ const supplier={id:'B',status:'approved'};
+ const records={project_products:[{...item,project_id:'P'}],supplier_products:[{product_id:'door',supplier_id:'B'}],
+   suppliers:[supplier],quotations:[q],quotation_lines:[line]};
+ const compare=(change={},qty='2')=>window.werkarCosting.alternatives({...records,...change},source,'door','pcs',qty,'2026-02-01');
+ assert.equal(compare().length,1);
+ for(const field of Object.keys(records))assert.equal(compare({[field]:[]}).length,0);
+ for(const diff of [{project_id:'X'},{currency:'USD'},{incoterm:'EXW'},{named_place:'Surrey'},{status:'draft'},
+    {quote_date:'2026-02-02'},{valid_until:'2026-01-31'},{valid_until:null}]){
+   assert.equal(compare({quotations:[{...q,...diff}]}).length,0);
+ }
+ for(const diff of [{archived_at:'2026-01-10'},{status:'inactive'}])
+   assert.equal(compare({suppliers:[{...supplier,...diff}]}).length,0);
+ for(const diff of [{product_id:'window'},{unit:'box'},{quantity_decimal:'3'},{unit_price_decimal:'bad'}])
+   assert.equal(compare({quotation_lines:[{...line,...diff}]}).length,0);
+ assert.equal(compare({},'2.').length,0);
+ const sorted=compare({quotation_lines:[line,{...line,unit_price_decimal:'9.999999'}]});
+ assert.equal(sorted[0].line.unit_price_decimal,'9.999999');
+});

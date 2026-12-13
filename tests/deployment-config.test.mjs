@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 
-const production=JSON.parse(readFileSync("wrangler.jsonc","utf8"));
+const production=JSON.parse(readFileSync("wrangler.website.jsonc","utf8"));
 const staging=JSON.parse(readFileSync("wrangler.staging.jsonc","utf8"));
 
 test("Production Worker configuration remains unchanged and isolated from staging",()=>{
@@ -32,7 +32,7 @@ test("D1 migration binding and contiguous migration sequence",()=>{
 
 test("Backend and private admin files are excluded from Cloudflare static assets",()=>{
   const lines=readFileSync(".assetsignore","utf8").split(/\r?\n/).map(x=>x.replace(/^\//,""));
-  for(const path of ["worker/","database/","tests/",".github/","wrangler.jsonc","wrangler.staging.jsonc","wrangler.jsonc.example","wrangler.staging.jsonc.example","inquiries.html","js/inquiries-admin.js"])
+  for(const path of ["worker/","database/","tests/",".github/","wrangler.jsonc","wrangler.website.jsonc","wrangler.staging.jsonc","wrangler.jsonc.example","wrangler.staging.jsonc.example","inquiries.html","js/inquiries-admin.js"])
     assert.ok(lines.includes(path),path);
 });
 

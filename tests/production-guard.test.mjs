@@ -8,9 +8,9 @@ import {tmpdir} from 'node:os';
 test('production refuses changed SQL, wrong D1, missing login settings and other branches before writing',t=>{
   const cwd=mkdtempSync(join(tmpdir(),'werkar-guard-'));
   t.after(()=>rmSync(cwd,{recursive:true,force:true}));
-  for(const path of ['database','worker','wrangler.management.jsonc','management.html','project-catalog.css','js','images/project-catalog','images/brand','images/flags'])
+  for(const path of ['database','worker','wrangler.jsonc','management.html','project-catalog.css','js','images/project-catalog','images/brand','images/flags'])
     cpSync(path,join(cwd,path),{recursive:true});
-  const db=JSON.parse(readFileSync(join(cwd,'wrangler.management.jsonc'))).d1_databases[0];
+  const db=JSON.parse(readFileSync(join(cwd,'wrangler.jsonc'))).d1_databases[0];
   // No network, real account, or real Wrangler process.
   writeFileSync(join(cwd,'npx'),`#!/bin/sh
 case "$*" in

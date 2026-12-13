@@ -41,6 +41,34 @@
    }
    return rows;
  }
+ // Compare quoted units only. Freight, taxes and FX belong to the cost report.
+ function alternatives(records,quote,product,unit,quantity,today){
+   if(!quote?.project_id||!product||!unit||!quantity||!quote.incoterm||!quote.named_place)return [];
+   if(!records.project_products?.some(x=>x.project_id===quote.project_id&&x.product_id===product&&x.unit===unit))return [];
+   let qty;
+   try{qty=decimal(quantity)}catch{return []}
+   if(!qty)return [];
+   const linked=new Map((records.supplier_products||[]).filter(x=>x.product_id===product).map(x=>[x.supplier_id,x]));
+   const suppliers=new Map((records.suppliers||[]).filter(s=>s.status==='approved'&&!s.archived_at&&linked.has(s.id)).map(s=>[s.id,s]));
+   const quotes=new Map((records.quotations||[]).filter(q=>
+     q.project_id===quote.project_id&&q.supplier_id!==quote.supplier_id&&suppliers.has(q.supplier_id)&&
+     q.currency===quote.currency&&q.incoterm===quote.incoterm&&q.named_place===quote.named_place&&
+     q.quote_date<=today&&q.valid_until>=today&&['received','reviewed','accepted'].includes(q.status)
+   ).map(q=>[q.id,q]));
+   const offers=[];
+   for(const line of records.quotation_lines||[]){
+     const q=quotes.get(line.quotation_id);
+     if(!q||line.product_id!==product||line.unit!==unit)continue;
+     let price;
+     try{
+       if(decimal(line.quantity_decimal)!==qty)continue;
+       price=decimal(line.unit_price_decimal);
+     }catch{continue}
+     if(!price)continue;
+     offers.push({line,q,supplier:suppliers.get(q.supplier_id),link:linked.get(q.supplier_id),price});
+   }
+   return offers.sort((a,b)=>a.price===b.price?b.q.quote_date.localeCompare(a.q.quote_date):a.price<b.price?-1:1);
+ }
  function history(records,quote,product,unit,today){
    if(!quote||!product||!unit)return [];
    const quotes=new Map((records.quotations||[]).filter(q=>
@@ -135,5 +163,5 @@
      }).catch(()=>{if(!edited)note.textContent=q.quote_date+' · '+t('Kur alınamadı. Elle girin.','Enter rate manually.','Saisie manuelle.','Manuell eingeben.')});
    }
  }
- window.werkarCosting={mount,estimate,draft,history};
+ window.werkarCosting={mount,estimate,draft,history,alternatives};
 })();

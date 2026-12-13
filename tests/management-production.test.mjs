@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {packagePanel} from '../worker/panel-assets.mjs';
 import app from '../worker/production.js';
-const config=JSON.parse(readFileSync('wrangler.management.jsonc'));
+const config=JSON.parse(readFileSync('wrangler.jsonc'));
 const host=new URL(config.vars.GOOGLE_REDIRECT_URI).origin;
 const env={...config.vars,GOOGLE_CLIENT_ID:'test',GOOGLE_CLIENT_SECRET:'test',ASSETS:{fetch:()=>new Response('asset')}};
 const get=(path,e=env)=>app.fetch(new Request(host+path),e);
@@ -21,12 +21,15 @@ test('management production fails closed and does not handle public enquiries',a
  assert.equal((await get('/js/project-results.js')).status,200);
 });
 test('management production bindings are isolated and package has only panel files',()=>{
- for(const f of ['wrangler.staging.jsonc','wrangler.jsonc']){
+ for(const f of ['wrangler.staging.jsonc','wrangler.website.jsonc']){
    const other=JSON.parse(readFileSync(f));
    assert.notEqual(other.name,config.name);
    assert.notEqual(other.d1_databases[0].database_id,config.d1_databases[0].database_id);
  }
  assert.equal(config.assets.run_worker_first,true);
+ assert.deepEqual(config.previews,{});
+ assert.equal(config.name,"werkar-management-production");
+ assert.equal(config.main,"worker/production.js");
  const out=mkdtempSync(join(tmpdir(),'wk-check-'));
  try{
    packagePanel(process.cwd(),out);

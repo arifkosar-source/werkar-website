@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {packagePanel} from './panel-assets.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
-const file=join(root,'wrangler.management.jsonc');
+const file=join(root,'wrangler.jsonc');
 const config=JSON.parse(readFileSync(file,'utf8'));
 const name='werkar-management-production',id='e550da6b-9ca0-4cad-9282-774fcc4ac681';
 const db=config.d1_databases[0];
