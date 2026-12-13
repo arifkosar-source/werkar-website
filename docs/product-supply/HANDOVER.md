@@ -38,3 +38,6 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 
 ## 2026-12-13 — Teklif varyant kontrolü
 review/werkar-supply-release ad3e376 · js/order-costing.js ve js/management.js. Seçenekli ürünlerde fiyat aktarımı engellendi, dört dilde belge kontrol uyarısı eklendi. Miktar, teslim koşulu, yer ve geçerlilik eşleşmesi aranıyor. tests/order-costing.test.mjs 6/6, tests/project_catalog_browser.py WebKit ve Chromium yönetici ve salt okunur 4/4. Teklif satırında varyant kaydı henüz yok. Sonraki adım varyant kimliği tasarımı. Canlı ayarlar ve veritabanları değişmedi.
+
+## 2026-12-13 — [Production guard review #14](https://github.com/arifkosar-source/werkar-website/pull/14)
+f90f790 against management-production 934d45d isolates #13's D1 checks for the existing 21 files. worker/deploy-production.mjs and schema-audit.mjs plus production-guard and schema-audit tests. Three local tests and Wrangler dry run passed. Missing Google input names are reported without values. Local absence says nothing about Cloudflare settings. User reports binding saved. Verify production and preview separately, check encrypted build inputs and remote ledger before release. Earlier main build lacked the deploy script. Never retry that revision. Production management.html still 404. No merge, deploy or database write by this task.
