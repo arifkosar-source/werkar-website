@@ -1,3 +1,4 @@
+import {checkDatabase,ensureReady} from './schema-audit.mjs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from "node:crypto";
 import {readdirSync,lstatSync,readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
@@ -33,6 +34,13 @@ const secrets={};
 for(const key of ['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','GOOGLE_BOOTSTRAP_ADMIN_EMAIL']){
   secrets[key]=env[key]?.trim();delete env[key];
 }
+// Report only names. A successful package check is not a release.
+if(mode==='--check'){
+ const missing=Object.keys(secrets).filter(k=>!secrets[k]);
+ console.log('Package check only. No live deployment.');
+ console.log('Google build inputs absent:',missing.join(', ')||'none');
+ console.log('Initial administrator email is optional after bootstrap.');
+}
 function run(args,capture=false){
  return execFileSync('npx',['--yes','wrangler@4.173.1','--config',file,...args],
    {cwd:root,env,encoding:'utf8',stdio:capture?['ignore','pipe','inherit']:['ignore','inherit','inherit']});
@@ -46,6 +54,7 @@ try{
    const info=JSON.parse(run(['d1','list','--json'],true)).find(row=>row.uuid===id);
    if(info?.name!==name)throw Error('D1 name or UUID mismatch');
    console.log('Production D1 identity verified');
+   if(mode==='--verify-db')checkDatabase(sqlDir,name,run);
  }
  if(mode==='--deploy'){
    if(!secrets.GOOGLE_CLIENT_ID||!secrets.GOOGLE_CLIENT_SECRET||secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL&&!/^\S+@gmail\.com$/i.test(secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL))throw Error('Missing production sign-in settings');
@@ -54,7 +63,7 @@ try{
    if(branch!=='management-production')throw Error('Wrong release branch');
    const path=join(temp,'secrets.json');
    writeFileSync(path,JSON.stringify(secrets),{mode:0o600});
-   run(['d1','migrations','apply',name,'--remote']);
+   ensureReady(sqlDir,name,run);
    run([...deploy,'--secrets-file',path]);
  }
 }finally{rmSync(temp,{recursive:true,force:true})}
