@@ -956,14 +956,38 @@ $("order-export-expenses").addEventListener("click",()=>{
 const priceForm=$("quotation_lines-form"),previous=document.createElement("div");
 previous.className="wk-specs";
 priceForm.elements.unit_price_decimal.closest("label").after(previous);
+const variantLabel=document.createElement("label"),variantChoice=document.createElement("select");
+variantChoice.name="variant_id";variantChoice.disabled=true;variantLabel.hidden=true;
+const variantTitle={en:"Product variant",tr:"Ürün seçeneği",de:"Produktvariante",fr:"Variante du produit"}[lang];
+variantLabel.append(variantTitle,variantChoice);
+priceForm.elements.product_id.closest("label").after(variantLabel);
+function clearVariant(){
+ variantChoice.replaceChildren();variantChoice.disabled=true;variantChoice.required=false;variantLabel.hidden=true;
+ delete variantChoice.dataset.context;
+}
 function showHistory(){
  previous.replaceChildren();
  if(!token||!capabilities?.read.includes("quotation_lines"))return;
  const fields=priceForm.elements;
  const quote=records.quotations?.find(q=>q.id===fields.quotation_id.value&&q.project_id===activeProject()?.id);
+ const assigned=records.project_products?.find(x=>x.project_id===quote?.project_id&&x.product_id===fields.product_id.value);
+ const context=JSON.stringify([quote?.id,assigned?.product_id,assigned?.variant_ids]);
+ if(context!==variantChoice.dataset.context){
+   clearVariant();
+   variantChoice.dataset.context=context;
+   if(assigned?.variants?.length){
+     variantChoice.disabled=false;variantChoice.required=true;variantLabel.hidden=false;
+     variantChoice.add(new Option("—",""));
+     assigned.variants.forEach((spec,i)=>{
+       const id=assigned.variant_ids?.[i];
+       if(id)variantChoice.add(new Option(Object.values(spec).join(" · "),id));
+     });
+   }
+ }
+ const variant=variantChoice.value;
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Vancouver"}).format(new Date());
  if(["suppliers","supplier_products","project_products","quotations"].every(key=>capabilities.read.includes(key))){
-   const offers=window.werkarCosting.alternatives(records,quote,fields.product_id.value,fields.unit.value.trim(),fields.quantity_decimal.value,today);
+   const offers=window.werkarCosting.alternatives(records,quote,fields.product_id.value,fields.unit.value.trim(),fields.quantity_decimal.value,today,variant);
    if(offers.length){
      const details=document.createElement("details"),title=document.createElement("summary");
      title.textContent={tr:"Diğer tedarikçiler · Birim fiyatlar",en:"Other suppliers · Unit prices",fr:"Autres fournisseurs · Prix unitaires",de:"Andere Lieferanten · Stückpreise"}[lang]+" ("+offers.length+")";
@@ -977,12 +1001,11 @@ function showHistory(){
      previous.append(details);
    }
  }
- const past=window.werkarCosting.history(records,quote,fields.product_id.value,fields.unit.value.trim(),today);
- const assigned=records.project_products?.find(x=>x.project_id===quote?.project_id&&x.product_id===fields.product_id.value);
+ const past=window.werkarCosting.history(records,quote,fields.product_id.value,fields.unit.value.trim(),today).filter(({line})=>assigned?.variants?.length?variant&&line.variant_id===variant:!line.variant_id);
  if((past.length||previous.childElementCount)&&assigned?.variants?.length){
    const warning=document.createElement("p");
    warning.className="wk-variant-warning";
-   warning.textContent={tr:"Fiyatlar ürün bazındadır. Ölçü ve kaplama eşleşmesi doğrulanmadı. Teklif belgesini kontrol edin.",
+   warning.textContent={tr:"Seçilen ölçü ve kaplamayı teklif belgesiyle kontrol edin.",
      en:"Prices are for the product. Check dimensions and finish against the original quote.",
      fr:"Prix par produit. Vérifiez les dimensions et la finition sur le devis original.",
      de:"Produktpreise. Maße und Oberfläche mit dem Originalangebot abgleichen."}[lang];
@@ -996,7 +1019,7 @@ function showHistory(){
    const row=document.createElement("p");
    row.textContent=[q.reference,q.quote_date,line.quantity_decimal+" "+line.unit,line.unit_price_decimal+" "+q.currency,
      expired?{tr:"Süresi doldu",en:"Expired",fr:"Expiré",de:"Abgelaufen"}[lang]:q.valid_until].filter(Boolean).join(" · ");
-   if(capabilities.read.includes("project_products")&&window.werkarCosting.canReuse(records,quote,q,line,fields.quantity_decimal.value,today)){
+   if(capabilities.read.includes("project_products")&&window.werkarCosting.canReuse(records,quote,q,line,fields.quantity_decimal.value,today,variant)){
      const use=document.createElement("button");
      use.type="button";use.textContent={tr:"Fiyatı kullan",en:"Use price",fr:"Utiliser",de:"Übernehmen"}[lang];
      use.onclick=()=>{fields.unit_price_decimal.value=line.unit_price_decimal;fields.unit_price_decimal.focus()};
@@ -1007,9 +1030,9 @@ function showHistory(){
 }
 for(const k of ["quotation_id","product_id","unit","quantity_decimal"])priceForm.elements[k].addEventListener("input",showHistory);
 priceForm.addEventListener("change",showHistory);
-priceForm.addEventListener("reset",()=>previous.replaceChildren());
+priceForm.addEventListener("reset",()=>{clearVariant();previous.replaceChildren()});
 document.addEventListener("werkar:active-project",showHistory);
-$("logout").addEventListener("click",()=>previous.replaceChildren());
+$("logout").addEventListener("click",()=>{clearVariant();previous.replaceChildren()});
 const estimate=document.createElement("div"),costButton=document.createElement("button");
 estimate.id="wk-estimate";
 costButton.type="button";

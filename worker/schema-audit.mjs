@@ -25,6 +25,7 @@ export function audit(directory,objects,history){
 export function inspectRemote(directory,query){
  const objects=query("SELECT name FROM sqlite_master WHERE type IN ('table','trigger','index','view')");
  const history=objects.some(r=>r.name==='d1_migrations')?query('SELECT name FROM d1_migrations ORDER BY id'):[];
+ if(namesColumnMismatch(objects,history,query))throw Error('D1 variant column and migration history disagree');
  const report=audit(directory,objects,history);
  if(report.conflicts.length)throw Error('D1 history mismatch: '+report.conflicts.join('; '));
  return report.pending;
@@ -41,4 +42,10 @@ export function checkDatabase(directory,name,run){
 }
 export function ensureReady(directory,name,run){
  if(checkDatabase(directory,name,run).length)throw Error('Pending D1 migrations. Verify backup and apply reviewed changes separately before publishing.');
+}
+
+function namesColumnMismatch(objects,history,query){
+ const applied=history.some(r=>r.name==='0022_quotation_variant.sql');
+ const present=objects.some(r=>r.name==='quotation_lines')&&query("SELECT name FROM pragma_table_info('quotation_lines')").some(r=>r.name==='variant_id');
+ return applied!==present;
 }
