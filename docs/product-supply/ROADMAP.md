@@ -14,3 +14,8 @@ Preserve, enhance, expand. Extend existing public pages and management modules; 
 Public repository: never commit real customer records, quotes, credentials or private catalogs. Separate public product DTO from internal costs and stock. No automatic production sync. Existing completed tests and migrations are not repeated unnecessarily; run targeted regression for changed behavior.
 ## Acceptance
 Existing URLs and languages remain functional; anonymous users cannot access private projects or costs; product selections are project scoped; local tests cannot modify remote stock; rollback documented. No deployment until staging target verified.
+
+## 2026-12-13 — Next gates
+1. Verify staging Build account against Worker and D1 owner, read logs, branch, runtime bindings, preview isolation and remote ledger. Verify recovery point. Reconcile any legacy 0018 collision and review only missing migrations including 0022/23.
+2. Review #13, stage only after gates, test authenticated routes, roles, archive/restore, variant selection and PDF revisions. Verify production Google callback and build command separately. Check website mail secrets and sender verification without real customer mail.
+3. Catalogue ingestion, immutable PDF assets, version-to-supplier/product links and explicit public projection remain open. Expand loaded supplier impact into server totals. Continue canonical identity, technical equivalence, stock reservations, secure customer areas, imports and notifications. Reconcile original PRs without duplicate merges.

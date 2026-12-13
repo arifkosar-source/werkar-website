@@ -1,4 +1,13 @@
 # WERKAR — Ortak proje devir dosyası
+
+## 2026-12-13 — [Draft PR #13](https://github.com/arifkosar-source/werkar-website/pull/13)
+Review branch review/stage4-readiness-20261213 based on review/werkar-supply-release ad3e376. Includes work from #8/#9/#11. #3/#6 remain separate, no merges. Stage tip d104524, production branch 934d45d at inspection.
+- 702ca68 worker/index.js, deploy scripts and schema-audit.mjs guard D1 and normalize slash route. 17 targeted tests.
+- afc36d1 js/management.js supplier detail, scoped history and loaded-only impact, reversible archive.
+- 007b09e database/0022, worker/project-variants, quotation items/snapshot, js/order-costing and management. 26 targeted tests plus 4 browser cases.
+- cf57a39 database/0023, worker/catalogue-api.js, index, production, migration manifest and management UI. Admin-only metadata for hosted PDF paths. 17 final targeted checks and 8 mocked mobile browser scenarios passed. Counts overlap. Staging and production Wrangler dry runs and two Cloudflare PR preview builds passed. No remote migration, merge or live deploy. Local SQLite copy through 0021 only.
+- Pages f1f6f1e run 49032871347. Live 91 cards, four locales and 65 WebKit pages matched TALI 2, PEKSAN 31, KENT 32. All three PDFs matched. Website channel reports automatic email disabled.
+- Staging panel routes redirect to Access (302), production returns 404. Authenticated session unverified. Cloudflare connection lacks Worker, Builds and D1 visibility. Staging and website preview check URLs reference different accounts. Confirm ownership before writes. Prior production screenshot shows check-only deploy. No proven root cause from current logs. See ROADMAP for gates. If smoke fails restore last verified Worker, preserve additive schema and data.
 ## Başlangıç
 Mevcut WERKAR platformunu koru, geliştir, genişlet. Ana depo arifkosar-source/werkar-website. Mevcut Stage 4 dalı stage-4-project-management; yeni çalışma dalı stage-4-product-supply-foundation. ROADMAP.md dosyasını oku. Her oturumda güncel commit, açık işler ve mevcut kodu kontrol et; sohbet hafızasına güvenme.
 ## Onaylanan yön
