@@ -17,3 +17,18 @@ test('filters by supplier and rejects unsafe URLs',()=>{
  assert.deepEqual(group(pdf,'javascript:void(0)','https://user@example.org/','https://example.org/other.pdf'),{catalogues:[[pdf,'Sample · PDF']],websites:[]});
  assert.equal(group('https://enderpen.com.tr.example.org/').catalogues.length,0);
 });
+
+test('keeps distinct product PDFs and does not repeat a shared catalogue',()=>{
+ const shared='https://example.org/shared.pdf';
+ const technical='https://example.org/window-spec.pdf';
+ const products=[
+  {id:1,name:'Door',catalogue_url:shared},
+  {id:2,name:'Window',catalogue_url:shared},
+  {id:3,name:'Window technical sheet',catalogue_url:technical},
+  {id:4,name:'Other supplier',catalogue_url:'https://example.org/other.pdf'}
+ ];
+ assert.deepEqual(links(products,new Set([1,2,3])),{
+  catalogues:[[shared,'Door · PDF'],[technical,'Window technical sheet · PDF']],
+  websites:[]
+ });
+});
