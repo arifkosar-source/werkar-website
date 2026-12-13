@@ -128,3 +128,29 @@ test('private tools are excluded from static uploads and never forwarded by the 
   }
   assert.equal(await (await worker.fetch(new Request('https://example.org/catalogues'),env)).text(),'public');
 });
+
+test('timeout, malformed receipt or missing settings keep a single saved reference without claiming delivery',async t=>{
+  const {db,DB}=storage(t);
+  const env={DB,MAIL_FROM:'sender@example.org',RESEND_API_KEY:'test-only'};
+  const failures=[
+    ()=>{throw new DOMException('test','TimeoutError')},
+    ()=>new Response('invalid'),
+    ()=>Response.json({}),
+  ];
+  const keys=[];
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    keys.push(options.headers['Idempotency-Key']);
+    return failures.shift()();
+  });
+  for(const settings of [env,env,env,{...env,MAIL_FROM:' '},{...env,RESEND_API_KEY:''}]){
+    const response=await submit(settings);
+    assert.equal(response.status,201);
+    const saved=await response.json();
+    assert.equal(saved.notificationSent,false);
+    assert.equal(db.prepare('SELECT notification_sent FROM inquiries WHERE id=?').get(saved.id).notification_sent,0);
+    if(settings===env)assert.equal(keys.at(-1),'inquiry-'+saved.id);
+  }
+  assert.equal(keys.length,3);
+  assert.equal(new Set(keys).size,3);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM inquiries').get().n,5);
+});
