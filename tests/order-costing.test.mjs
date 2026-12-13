@@ -62,3 +62,16 @@ test('alternatives match active project, linked approved supplier, validity and 
  const sorted=compare({quotation_lines:[line,{...line,unit_price_decimal:'9.999999'}]});
  assert.equal(sorted[0].line.unit_price_decimal,'9.999999');
 });
+
+test('reuse requires a known unconfigured assignment and matching commercial terms',()=>{
+ const q={project_id:'P',supplier_id:'S',incoterm:'DAP',named_place:'Vancouver',currency:'USD'};
+ const source={...q,id:'old',quote_date:'2026-01-01',valid_until:'2026-02-01',status:'received'};
+ const row={quotation_id:'old',product_id:'p',quantity_decimal:'2',unit:'pcs',unit_price_decimal:'100'};
+ const reuse=(variants,change={},qty='2.00')=>window.werkarCosting.canReuse(
+   {project_products:[{project_id:'P',product_id:'p',variants,unit:'pcs'}]},q,{...source,...change},row,qty,'2026-02-01');
+ assert.equal(reuse([]),true);
+ for(const v of [undefined,null,[{width:900,finish:'A'}]])assert.equal(reuse(v),false);
+ for(const change of [{incoterm:'EXW'},{named_place:'Toronto'},{valid_until:null},{valid_until:'2026-01-31'},{project_id:'B'}])
+   assert.equal(reuse([],change),false);
+ assert.equal(reuse([],{},'3'),false);
+});

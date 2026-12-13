@@ -69,6 +69,17 @@
    }
    return offers.sort((a,b)=>a.price===b.price?b.q.quote_date.localeCompare(a.q.quote_date):a.price<b.price?-1:1);
  }
+ function canReuse(records,quote,source,line,quantity,today){
+   const assignment=records.project_products?.find(x=>x.project_id===quote?.project_id&&x.product_id===line.product_id);
+   if(!assignment||assignment.unit!==line.unit||!Array.isArray(assignment.variants)||assignment.variants.length)return false;
+   if(!quote||quote.project_id!==source.project_id||quote.supplier_id!==source.supplier_id||
+      quote.currency!==source.currency||!quote.incoterm||quote.incoterm!==source.incoterm||
+      !quote.named_place||quote.named_place!==source.named_place||source.id!==line.quotation_id||
+      !['received','reviewed','accepted'].includes(source.status)||!source.valid_until||
+      source.valid_until<today||source.quote_date>today)return false;
+   try{return decimal(quantity)>0n&&decimal(quantity)===decimal(line.quantity_decimal)&&decimal(line.unit_price_decimal)>0n}
+   catch{return false}
+ }
  function history(records,quote,product,unit,today){
    if(!quote||!product||!unit)return [];
    const quotes=new Map((records.quotations||[]).filter(q=>
@@ -163,5 +174,5 @@
      }).catch(()=>{if(!edited)note.textContent=q.quote_date+' · '+t('Kur alınamadı. Elle girin.','Enter rate manually.','Saisie manuelle.','Manuell eingeben.')});
    }
  }
- window.werkarCosting={mount,estimate,draft,history,alternatives};
+ window.werkarCosting={mount,estimate,draft,history,alternatives,canReuse};
 })();

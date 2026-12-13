@@ -906,6 +906,16 @@ function showHistory(){
    }
  }
  const past=window.werkarCosting.history(records,quote,fields.product_id.value,fields.unit.value.trim(),today);
+ const assigned=records.project_products?.find(x=>x.project_id===quote?.project_id&&x.product_id===fields.product_id.value);
+ if((past.length||previous.childElementCount)&&assigned?.variants?.length){
+   const warning=document.createElement("p");
+   warning.className="wk-variant-warning";
+   warning.textContent={tr:"Fiyatlar ürün bazındadır. Ölçü ve kaplama eşleşmesi doğrulanmadı. Teklif belgesini kontrol edin.",
+     en:"Prices are for the product. Check dimensions and finish against the original quote.",
+     fr:"Prix par produit. Vérifiez les dimensions et la finition sur le devis original.",
+     de:"Produktpreise. Maße und Oberfläche mit dem Originalangebot abgleichen."}[lang];
+   previous.prepend(warning);
+ }
  if(!past.length)return;
  const header=document.createElement("summary"),list=document.createElement("details");
  header.textContent={tr:"Önceki teklif fiyatları",en:"Previous prices",fr:"Prix précédents",de:"Frühere Preise"}[lang]+" · "+past.length;
@@ -914,7 +924,7 @@ function showHistory(){
    const row=document.createElement("p");
    row.textContent=[q.reference,q.quote_date,line.quantity_decimal+" "+line.unit,line.unit_price_decimal+" "+q.currency,
      expired?{tr:"Süresi doldu",en:"Expired",fr:"Expiré",de:"Abgelaufen"}[lang]:q.valid_until].filter(Boolean).join(" · ");
-   if(!expired){
+   if(capabilities.read.includes("project_products")&&window.werkarCosting.canReuse(records,quote,q,line,fields.quantity_decimal.value,today)){
      const use=document.createElement("button");
      use.type="button";use.textContent={tr:"Fiyatı kullan",en:"Use price",fr:"Utiliser",de:"Übernehmen"}[lang];
      use.onclick=()=>{fields.unit_price_decimal.value=line.unit_price_decimal;fields.unit_price_decimal.focus()};

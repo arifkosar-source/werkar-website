@@ -60,6 +60,7 @@ with sync_playwright() as w:
     comparison=page.locator('#quotation_lines-form details').filter(has_text='ALT-01')
     assert comparison.count()==1 and '999 USD' in comparison.text_content()
     assert not comparison.locator('button').count()
+    assert page.locator('#quotation_lines-form .wk-variant-warning').count()==1
     values('2')
     assert not comparison.count()
     page.locator('#wk-grid button').first.click()
