@@ -26,3 +26,6 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 - 10 yapılandırma testi, yerel önizleme ve panel paketleme provaları geçti. GitHub üzerindeki website ve management-staging Cloudflare kontrolleri 69a9dc5 için başarılı. Bunlar canlı panel dağıtımı değildir.
 - review/inquiry-confirmation: 3d8343e tests/inquiries.test.mjs dosyasında ağ zaman aşımı, bozuk/eksik yanıt ve eksik e-posta ayarları için kayıt kontrolü. 10 test geçti. Gerçek e-posta veya talep gönderilmedi.
 - main ve management-production değişmedi. Panel HTTP 404, bildirim yapılandırması false. Sonraki işlem Cloudflare Builds ve Google OAuth ayarlarını yetkili oturumda doğrulamak, canlı D1 kimliğini incelemek ve inceleme sürümünü yayın öncesi değerlendirmek. Web sitesinde MAIL_FROM ve RESEND_API_KEY varlığı kontrol edilmeli. Gizli değerleri kaydetmeyin.
+
+## 2026-12-13 — Teklif varyant kontrolü
+review/werkar-supply-release ad3e376 · js/order-costing.js ve js/management.js. Seçenekli ürünlerde fiyat aktarımı engellendi, dört dilde belge kontrol uyarısı eklendi. Miktar, teslim koşulu, yer ve geçerlilik eşleşmesi aranıyor. tests/order-costing.test.mjs 6/6, tests/project_catalog_browser.py WebKit ve Chromium yönetici ve salt okunur 4/4. Teklif satırında varyant kaydı henüz yok. Sonraki adım varyant kimliği tasarımı. Canlı ayarlar ve veritabanları değişmedi.
