@@ -1,3 +1,4 @@
+import {catalogueApi} from "./catalogue-api.js";
 import {brandingPublicApi, brandingAdminApi, brandedDocumentApi} from "./branding-api.js";
 import {exportExpensesApi} from "./export-expenses-api.js";
 import {projectCockpitApi} from "./project-cockpit-api.js";
@@ -146,7 +147,8 @@ async function adminApi(request, env, pathname, ctx) {
   } else {
     const user=await managementIdentity(request,env);
     if(!user)return json({error:"Unauthorized"},401);
-    const resource=pathname.slice("/api/admin/".length);
+    const resource=pathname.slice("/api/admin/".length).split("/")[0];
+    if(pathname==="/api/admin/catalogues")return catalogueApi(request,env.DB,user,json);
     if(resource==="jobs"){
       const response=await jobQueueApi(request,env,user);
       if(request.method==="POST"&&response.status===202&&ctx){
@@ -178,7 +180,7 @@ async function adminApi(request, env, pathname, ctx) {
     actor=user.id;
   }
   if (pathname === "/api/admin/dashboard") return dashboardApi(request, env, actor);
-  if (pathname === "/api/admin/projects") return projectApi(request, env, actor);
+  if (pathname === "/api/admin/projects" || pathname.startsWith("/api/admin/projects/")) return projectApi(request, env, actor);
   if (["/api/admin/suppliers", "/api/admin/products", "/api/admin/product_compliance"].includes(pathname)) return masterDataApi(request, env, actor);
   if (["/api/admin/project_products","/api/admin/supplier_products"].includes(pathname)) return relationshipsApi(request, env, actor);
   if (["/api/admin/quotations","/api/admin/quotation_totals"].includes(pathname)) return quotationsApi(request, env, actor);
@@ -223,6 +225,9 @@ export default {
           return new Response(null,{status:303,headers:{location:"/auth/google/start","cache-control":"no-store"}});
         }
         if(!user)return json({error:"Unauthorized"},401);
+        // Keep relative script and image URLs rooted at / after login.
+        if(url.pathname==="/management/")return new Response(null,{status:303,
+          headers:{location:"/management"+url.search,"cache-control":"private, no-store"}});
         const asset=await env.ASSETS.fetch(request);
         const headers=new Headers(asset.headers);
         headers.set("cache-control","private, no-store");

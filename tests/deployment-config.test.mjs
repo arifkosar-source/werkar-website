@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 
-const production=JSON.parse(readFileSync("wrangler.jsonc","utf8"));
+const production=JSON.parse(readFileSync("wrangler.website.jsonc","utf8"));
 const staging=JSON.parse(readFileSync("wrangler.staging.jsonc","utf8"));
 
 test("Production Worker configuration remains unchanged and isolated from staging",()=>{
@@ -32,7 +32,7 @@ test("D1 migration binding and contiguous migration sequence",()=>{
 
 test("Backend and private admin files are excluded from Cloudflare static assets",()=>{
   const lines=readFileSync(".assetsignore","utf8").split(/\r?\n/).map(x=>x.replace(/^\//,""));
-  for(const path of ["worker/","database/","tests/",".github/","wrangler.jsonc","wrangler.staging.jsonc","wrangler.jsonc.example","wrangler.staging.jsonc.example","inquiries.html","js/inquiries-admin.js"])
+  for(const path of ["worker/","database/","tests/",".github/","wrangler.jsonc","wrangler.website.jsonc","wrangler.staging.jsonc","wrangler.jsonc.example","wrangler.staging.jsonc.example","inquiries.html","js/inquiries-admin.js"])
     assert.ok(lines.includes(path),path);
 });
 
@@ -46,7 +46,7 @@ test("Public Pages workflow never publishes private management entry points or s
 });
 
 test("Staging deploy script always selects the isolated staging Wrangler config",()=>{
-  const deploy=readFileSync("worker/deploy-staging.mjs","utf8");
+  const deploy=readFileSync("worker/deploy-staging.mjs","utf8")+readFileSync("worker/panel-assets.mjs","utf8");
   assert.match(deploy,/wrangler\.staging\.jsonc/);
   assert.match(deploy,/--config/);
   for(const path of ["management-forms.js","management-forms.css","management-form-data.js","management-form-phone.js","management-form-data.LICENSE.txt"])
@@ -54,4 +54,13 @@ test("Staging deploy script always selects the isolated staging Wrangler config"
   assert.doesNotMatch(deploy,/readFileSync\(join\(root, 'wrangler\.jsonc'/);
   for(const file of ["project-catalog.js","project-catalog-data.js","project-catalog.css","management.js","language-picker.js","language-picker.css","canada.svg","france.svg","germany.svg","turkey.svg"])
     assert.ok(deploy.includes(file),file);
+});
+
+test('staging rejects an unrelated account before invoking Wrangler',async()=>{
+ const {spawnSync}=await import('node:child_process');
+ const result=spawnSync(process.execPath,['worker/deploy-staging.mjs','--verify-db'],{
+  env:{CLOUDFLARE_ACCOUNT_ID:'wrong',PATH:''},encoding:'utf8'
+ });
+ assert.equal(result.status,1);
+ assert.match(result.stderr,/isolated WERKAR staging target/);
 });

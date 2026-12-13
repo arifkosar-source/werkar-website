@@ -33,3 +33,9 @@ test("checking an order draft validates input and never inserts an order",async(
  assert.deepEqual(reads,["test-quote","TEST-ORDER"]);
  assert.equal((await purchaseApi(request({quotation_id:"test-quote",order_number:" "}),{DB},"actor")).status,400);
 });
+
+test("purchase order API blocks inactive projects before insertion",async()=>{
+ let inserts=0;const DB={prepare(sql){return{bind(){return{first:async()=>({id:"q",status:"accepted",project_status:"inactive"}),run:async()=>{inserts++;return{meta:{changes:1}}}}}}}};
+ const request=new Request("https://example.com/api/admin/purchase_orders",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({quotation_id:"q",order_number:"PO-1"})});
+ const response=await purchaseApi(request,{DB},"actor");assert.equal(response.status,409);assert.equal(inserts,0);assert.match((await response.json()).error,/inactive/);
+});

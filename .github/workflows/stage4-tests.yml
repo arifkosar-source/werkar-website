@@ -3,7 +3,7 @@ on:
   push:
     branches: [stage-4-project-management]
   pull_request:
-    branches: [main]
+    branches: [main, stage-4-project-management]
 permissions:
   contents: read
 jobs:

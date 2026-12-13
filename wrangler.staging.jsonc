@@ -1,5 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  "account_id": "4cfcb6208ec8c397fa05aed5765dbe72",
   "name": "werkar-management-staging",
   "main": "worker/index.js",
   "compatibility_date": "2026-10-18",
@@ -22,6 +23,7 @@
       "/management/"
     ]
   },
+  "previews": {},
   "d1_databases": [
     {
       "binding": "DB",
