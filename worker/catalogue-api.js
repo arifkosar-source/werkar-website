@@ -11,6 +11,8 @@ export async function catalogueApi(request,db,user,json){
  const data=await request.json().catch(()=>null);
  if(typeof data?.slug!=='string'||!/^[a-z0-9-]{1,64}$/.test(data.slug))return json({error:'Invalid ID'},400);
  const {slug,revision,state}=data;
+ if(!Number.isSafeInteger(revision)||revision<0)return json({error:'Invalid revision'},400);
+ if(!['draft','approved','withdrawn'].includes(state))return json({error:'Invalid state'},400);
  const last=await db.prepare('SELECT * FROM catalogue_revisions WHERE slug=? ORDER BY revision DESC LIMIT 1').bind(slug).first();
  if(revision!==(last?.revision??0))return json({error:'Refresh required'},409);
  let {title,path}=data;
