@@ -93,13 +93,16 @@ document.addEventListener('DOMContentLoaded',()=>{
  form.addEventListener('submit',async event=>{
    event.preventDefault();
    if(emailOnly)return draft();
+   if(button.disabled)return;
    feedback.classList.remove('saved');
    const snapshot=messageText();
    button.disabled=true;
    feedback.textContent=copy[2];
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),20000);
    try{
      const response=await fetch('/api/inquiries',{
-       method:'POST',headers:{'Content-Type':'application/json'},
+       signal:controller.signal,method:'POST',headers:{'Content-Type':'application/json'},
        body:JSON.stringify(Object.fromEntries(new FormData(form)))
      });
      const result=await response.json();
@@ -133,7 +136,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      alternative.onclick=draft;
      feedback.append(alternative);
      panel.hidden=false;
-   }finally{button.disabled=false;}
+   }finally{clearTimeout(timer);button.disabled=false;}
  });
 });
 </script><footer class="foot"><div class="wrap footgrid"><div><img alt="WERKAR — Doors, Windows & Architectural Solutions" src="images/brand/werkar-logo-acik-yatay.svg" /><div class="small" data-en="Doors, Windows & Architectural Solutions" data-tr="Kapı, Pencere ve Mimari Çözümler">Doors, Windows & Architectural Solutions</div></div><div><strong data-en="Explore" data-tr="Keşfedin">Explore</strong><p><a href="products.html" data-en="Products" data-tr="Ürünler">Products</a></p><p><a href="projects.html" data-en="Projects" data-tr="Projeler">Projects</a></p><p><a href="about.html" data-en="About Werkar" data-tr="Werkar Hakkında">About Werkar</a></p></div><div><strong data-en="Contact" data-tr="İletişim">Contact</strong><p>Vancouver, British Columbia, Canada</p><p>info@werkar.ca</p><p class="small">© <span id="year"></span> WERKAR. <span data-en="All rights reserved." data-tr="Tüm hakları saklıdır.">All rights reserved.</span></p></div></div><div class="site-footer-meta"><nav><a href="privacy.html" data-en="Privacy Policy" data-tr="Gizlilik Politikası">Privacy Policy</a><a href="terms.html" data-en="Terms of Use" data-tr="Kullanım Koşulları">Terms of Use</a></nav><nav class="site-footer-social" aria-label="Social media"><a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">in</a><a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">◎</a><a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook">f</a><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube">▶</a></nav></div></footer><script>let lang='en';try{lang=localStorage.getItem('werkarLang')||'en'}catch(e){}
