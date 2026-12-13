@@ -59,5 +59,11 @@ with sync_playwright() as w:
    else:assert not page.locator('#supplier-archive').count() and not writes
    assert not errors,errors
    print(engine.name,lang,'OK')
+   if admin:
+    page.evaluate("document.querySelector('[data-panel-page=brand-center]').click()")
+    page.click('#catalogue-editor summary')
+    page.wait_for_selector('#catalogue-editor input')
+    assert page.locator('#catalogue-editor input').count()==3
+   else:assert not page.locator('#catalogue-editor').count()
    page.close()
   b.close()

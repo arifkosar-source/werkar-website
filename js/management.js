@@ -225,7 +225,7 @@ async function load(){const data=await api();populate("projects",data.projects);
  rows.append(tr)}}
 $("auth").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{capabilities=await api("GET",undefined,"session");token="active";applyCapabilities();$("identity-info").textContent=capabilities.name+" · "+capabilities.roles.join(", ");if(capabilities.read.includes("projects"))await load();$("login").hidden=true;$("panel").hidden=false;message("");startJobs()}catch(err){token="";message(err.message)}finally{btn.disabled=false}});
 $("project").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{const payload=Object.fromEntries(new FormData(e.target));if(capabilities?.job_queue){const job=await queueJob("projects",payload);if(token){e.target.reset();queuedMessage(job.sequence)}return}await api("POST",payload);e.target.reset();message("Project saved.");try{await load()}catch{message("Project saved; list refresh failed.")}}catch(err){message(err.message)}finally{btn.disabled=false}});
-$("logout").addEventListener("click",async()=>{const provider=capabilities?.auth_provider;token="";capabilities=null;$("identity-info").textContent="";$("rows").replaceChildren();$("project").reset();$("panel").hidden=true;$("login").hidden=false;message("");if(provider!=="google"){location.assign("/cdn-cgi/access/logout");return}
+$("logout").addEventListener("click",async()=>{const provider=capabilities?.auth_provider;token="";capabilities=null;$("catalogue-editor")?.remove();$("identity-info").textContent="";$("rows").replaceChildren();$("project").reset();$("panel").hidden=true;$("login").hidden=false;message("");if(provider!=="google"){location.assign("/cdn-cgi/access/logout");return}
  try{const response=await fetch("/auth/google/logout",{method:"POST",credentials:"same-origin"});if(!response.ok)throw Error("Sign-out failed.");location.assign("/auth/google/start")}catch(error){message(error.message)}});
 
 let session=0;
@@ -438,7 +438,56 @@ function syncProjectOptions(){
    if(el.value!==old)el.dispatchEvent(new Event("change",{bubbles:true}));
  }
 }
+function catalogueEditor(){
+ const owner=capabilities;
+ if(!owner?.roles.includes("administrator")||$("catalogue-editor")||!$("brand-center"))return;
+ const labels={
+ en:["Catalogue revisions","Refresh","ID","Title","PDF path","Save draft","Preview","Approve","Withdraw","Draft","Approved","Withdrawn","Approval does not change the live site."],
+ tr:["Katalog sürümleri","Yenile","Kod","Başlık","PDF yolu","Taslak kaydet","Ön izle","Onayla","Geri çek","Taslak","Onaylı","Geri çekildi","Onay canlı siteyi değiştirmez."],
+ de:["Katalogversionen","Aktualisieren","ID","Titel","PDF-Pfad","Entwurf speichern","Vorschau","Freigeben","Zurückziehen","Entwurf","Freigegeben","Zurückgezogen","Die Freigabe ändert die Website nicht."],
+ fr:["Versions du catalogue","Actualiser","ID","Titre","Chemin PDF","Enregistrer le brouillon","Aperçu","Approuver","Retirer","Brouillon","Approuvé","Retiré","La validation ne modifie pas le site public."]
+ }[lang];
+ function add(parent,tag,text=""){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+ const box=add($("brand-center"),"details");box.id="catalogue-editor";
+ add(box,"summary",labels[0]);add(box,"p",labels[12]);
+ const status=add(box,"p");status.role="status";
+ const list=add(box,"div");
+ let busy=false,loaded=false;
+ function button(parent,label,action){const b=add(parent,"button",label);b.type="button";b.onclick=action}
+ async function refresh(change){
+  if(busy||owner!==capabilities)return;
+  busy=true;status.textContent="…";
+  try{
+   if(change)await api("POST",change,"catalogues");
+   const {items}=await api("GET",null,"catalogues");
+   if(owner!==capabilities)return;
+   loaded=true;status.textContent="";list.replaceChildren();
+   const fields=labels.slice(2,5).map(label=>add(add(list,"label",label),"input"));
+   fields[2].placeholder="catalogs/turkey/peksan/peksan.pdf";
+   button(list,labels[5],()=>{
+    const [slug,title,path]=fields.map(f=>f.value.trim());
+    refresh({slug,title,path,state:"draft",revision:items.find(i=>i.slug===slug)?.revision??0});
+   });
+   const seen=new Set();
+   for(const item of items){
+    const {slug,revision,state,title,path}=item;
+    const line=add(list,"p",slug+" · v"+revision+" · "+title+" · "+labels[{draft:9,approved:10,withdrawn:11}[state]]+" · ");
+    const link=add(line,"a",labels[6]);
+    link.href="https://arifkosar-source.github.io/werkar-website/"+path;
+    link.target="_blank";link.rel="noopener noreferrer";
+    if(seen.has(slug))continue;
+    seen.add(slug);
+    button(line,labels[5]+"…",()=>{fields[0].value=slug;fields[1].value=title;fields[2].value=path;fields[1].focus()});
+    if(state!=="withdrawn")button(line,labels[state==="draft"?7:8],()=>refresh({slug,revision,state:state==="draft"?"approved":"withdrawn"}));
+   }
+  }catch(error){status.textContent=error.message}
+  finally{busy=false}
+ }
+ button(box,labels[1],()=>refresh());
+ box.ontoggle=()=>{if(box.open&&!loaded)refresh()};
+}
 function updateCatalog(){
+ catalogueEditor();
  if(!capabilities?.read.includes("products"))return;
  window.werkarCatalogUI?.update(records,activeProject(),capabilities.write,()=>showPanelPage("entry-center"));
 }

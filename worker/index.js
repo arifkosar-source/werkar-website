@@ -1,3 +1,4 @@
+import {catalogueApi} from "./catalogue-api.js";
 import {brandingPublicApi, brandingAdminApi, brandedDocumentApi} from "./branding-api.js";
 import {exportExpensesApi} from "./export-expenses-api.js";
 import {projectCockpitApi} from "./project-cockpit-api.js";
@@ -147,6 +148,7 @@ async function adminApi(request, env, pathname, ctx) {
     const user=await managementIdentity(request,env);
     if(!user)return json({error:"Unauthorized"},401);
     const resource=pathname.slice("/api/admin/".length).split("/")[0];
+    if(pathname==="/api/admin/catalogues")return catalogueApi(request,env.DB,user,json);
     if(resource==="jobs"){
       const response=await jobQueueApi(request,env,user);
       if(request.method==="POST"&&response.status===202&&ctx){
