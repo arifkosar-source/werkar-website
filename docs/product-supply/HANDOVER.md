@@ -64,3 +64,6 @@ User dashboard verified stage-4-project-management, root /, node worker/deploy-s
 
 ## 2026-12-13 — Authenticated project screen and production candidate
 User screenshot confirms staging administrator can view registered projects and selected project details. Other roles and supplier/catalogue actions remain unverified. Production dry-run passed for staging tree 4a02b646. [Draft #17](https://github.com/arifkosar-source/werkar-website/pull/17) targets management-production. Production Worker currently DB only, zero application tables, /management.html 404. Verify Google OAuth callback and encrypted build credentials before rollout. No production changes.
+
+## 2026-12-13 — Supplier catalogue links
+[PR #18](https://github.com/arifkosar-source/werkar-website/pull/18) a1eb141 merged e30b4a9 into staging. js/management.js separates websites from document links and links the WERKAR Enderpen 2027 HTML edition for the supplier homepage. tests/supplier-links.test.mjs passed 2/2. Public edition HTTP 200, 68 embedded images verified. Both PR tests and staging build passed. No database changes. User reported activation/archive working. Authenticated click after rollout and product-specific PDF not verified.
