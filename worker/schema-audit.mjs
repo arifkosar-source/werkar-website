@@ -9,6 +9,7 @@ export function audit(directory,objects,history){
  const applied=new Set(history.map(row=>row.name));
  const conflicts=[],pending=[];
  for(const name of applied)if(!files.includes(name))conflicts.push('unknown migration: '+name);
+ if(history.some((row,index)=>row.name!==files[index]))conflicts.push("Migration history contains gaps, duplicates or out-of-order steps");
  for(const file of files){
    const sql=readFileSync(join(directory,file),'utf8');
    const expected=[...sql.matchAll(/^\s*CREATE\s+(?:UNIQUE\s+)?(TABLE|TRIGGER|INDEX|VIEW)\s+(?:IF NOT EXISTS\s+)?(\w+)/gim)];

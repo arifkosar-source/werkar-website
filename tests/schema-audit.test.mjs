@@ -42,3 +42,29 @@ test('read-only audit rejects a migration ledger with the wrong object type',()=
    return [{name:'d1_migrations',type:'view'}];
  }),/migration ledger is not a table/);
 });
+
+test('upgrade from the staging baseline preserves the ledger and refuses gaps and reordering',t=>{
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec('PRAGMA foreign_keys=ON; CREATE TABLE d1_migrations(id INTEGER PRIMARY KEY,name TEXT UNIQUE)');
+ const files=readdirSync('database').filter(n=>n.endsWith('.sql')).sort();
+ const inspect=()=>inspectRemote('database',sql=>db.prepare(sql).all());
+ function migrate(name){
+  db.exec(readFileSync('database/'+name,'utf8'));
+  db.prepare('INSERT INTO d1_migrations(name) VALUES (?)').run(name);
+ }
+ files.slice(0,15).forEach(migrate);
+ const baseline=db.prepare('SELECT * FROM d1_migrations ORDER BY id').all();
+ const pending=inspect();
+ assert.deepEqual(pending,files.slice(15));
+ for(const change of ['DELETE FROM d1_migrations WHERE id=4','UPDATE d1_migrations SET id=99 WHERE id=3']){
+  db.exec('SAVEPOINT probe; '+change);
+  assert.throws(inspect,/gaps, duplicates or out-of-order/);
+  db.exec('ROLLBACK TO probe; RELEASE probe');
+ }
+ pending.forEach(migrate);
+ assert.deepEqual(inspect(),[]);
+ assert.deepEqual(db.prepare('SELECT * FROM d1_migrations WHERE id<=15 ORDER BY id').all(),baseline);
+ assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+ assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
