@@ -20,7 +20,7 @@ export async function quotationItemsApi(request,env,actor){
  if(line){
    const spec=await env.DB.prepare("SELECT variants_json FROM project_product_specs WHERE project_id=? AND product_id=?").bind(q.project_id,b.product_id).first();
    const ids=await variantIds(b.product_id,JSON.parse(spec?.variants_json||"[]"));
-   if(ids.length?!ids.includes(b.variant_id):!!b.variant_id)return json({error:"Select a valid project variant"},400);
+   if(ids.length?!ids.includes(b.variant_id):b.variant_id!=null&&b.variant_id!=="")return json({error:"Select a valid project variant"},400);
    b.variant_id=b.variant_id||null;
  }
  const id=crypto.randomUUID();

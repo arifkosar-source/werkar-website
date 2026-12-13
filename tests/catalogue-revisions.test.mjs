@@ -18,6 +18,10 @@ test('editorial versions require administrator, trusted origin, safe path and fr
  assert.equal((await send(null,'auditor')).status,403);
  assert.equal((await send(draft,'administrator','https://other.test')).status,403);
  assert.equal((await send({...draft,path:'catalogs/../test.pdf'})).status,400);
+ for(const revision of [undefined,-1,'0',0.5,Number.MAX_SAFE_INTEGER+1]){
+  assert.equal((await send({...draft,revision})).status,400);
+ }
+ assert.equal((await send({...draft,state:'published'})).status,400);
  assert.equal((await send(draft)).status,201);
  assert.equal((await send(draft)).status,409);
  assert.equal((await send({...draft,revision:1,state:'approved',title:'tampered'})).status,201);
