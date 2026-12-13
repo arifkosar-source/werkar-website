@@ -1,5 +1,7 @@
 # Werkar canlı yönetim paneli
 
+Kök ayar yalnızca önizleme içindir. Hesap ve D1 bağlantısı sadece yayın betiğinin açıkça seçtiği wrangler.management.jsonc içinde bulunur. Varsayılan wrangler deploy komutunu kullanmayın.
+
 Bu inceleme dalında kök `wrangler.jsonc` yönetim paneline aittir. Web sitesi ayarları karşılaştırma için `wrangler.website.jsonc` içinde korunur. Bu dalı main veya staging dalıyla birleştirmeyin. Yayın öncesi yalnızca `node worker/deploy-production.mjs --check` kullanın. Bu komut yayın yapmaz. Mevcut Worker varsa yeniden oluşturmayın. Ayarları Settings → Builds bölümünde doğrulayın.
 
 ## İlk bağlantı

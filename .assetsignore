@@ -25,3 +25,4 @@ js/inquiries-admin.js
 /.wrangler/
 
 wrangler.website.jsonc
+wrangler.management.jsonc
