@@ -37,3 +37,10 @@ test('management production bindings are isolated and package has only panel fil
    for(const f of ['worker','database','index.html','inquiries.html','.git','wrangler.jsonc'])assert.ok(!existsSync(join(out,f)));
  }finally{rmSync(out,{recursive:true,force:true})}
 });
+
+test('default Wrangler asset directory exists and contains no management or customer files',async()=>{
+ const {readdirSync}=await import('node:fs');
+ assert.equal(config.assets.directory,'./.panel-assets');
+ assert.deepEqual(readdirSync(config.assets.directory),['robots.txt']);
+ assert.equal((await get('/management.html',{})).status,503);
+});
