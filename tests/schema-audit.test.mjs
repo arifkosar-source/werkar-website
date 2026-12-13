@@ -68,3 +68,37 @@ test('upgrade from the staging baseline preserves the ledger and refuses gaps an
  assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
+
+test('staging upgrade preserves existing quote and resumes at each checkpoint',()=>{
+ const db=new DatabaseSync(':memory:');
+ try {
+  db.exec('PRAGMA foreign_keys=ON; CREATE TABLE d1_migrations(id INTEGER PRIMARY KEY,name TEXT UNIQUE)');
+  const files=readdirSync('database').filter(n=>n.endsWith('.sql')).sort();
+  const apply=file=>{
+   db.exec(readFileSync('database/'+file,'utf8'));
+   db.prepare('INSERT INTO d1_migrations(name) VALUES (?)').run(file);
+  };
+  files.slice(0,15).forEach(apply);
+  db.exec(`
+   INSERT INTO projects(id,code,name,country_code,city,project_type,base_currency,responsible)
+    VALUES('p','TEST','Demo','TR','Ankara','other','EUR','Test');
+   INSERT INTO suppliers(id,name,country_code,city,status) VALUES('s','Demo','TR','Ankara','approved');
+   INSERT INTO products(id,sku,name,category) VALUES('i','A','Door','Demo');
+   INSERT INTO quotations(id,project_id,supplier_id,reference,quote_date,currency,incoterm,named_place)
+    VALUES('q','p','s','T','2026-01-01','EUR','EXW','Ankara');
+   INSERT INTO quotation_lines VALUES('l','q','i','3','pcs','17.50','historical');
+  `);
+  const snapshot=()=>['projects','suppliers','products','quotations','quotation_lines'].map(t=>db.prepare('SELECT * FROM '+t).get());
+  const before=snapshot();
+  for(let i=15;i<=files.length;i++){
+   assert.deepEqual(inspectRemote('database',sql=>db.prepare(sql).all()),files.slice(i));
+   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+   snapshot().forEach((row,j)=>{
+    for(const [key,value] of Object.entries(before[j])) assert.equal(row[key],value,key);
+   });
+   if(i<files.length)apply(files[i]);
+  }
+  assert.equal(snapshot()[4].variant_id,null);
+  assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+ } finally {db.close()}
+});

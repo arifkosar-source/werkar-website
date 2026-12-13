@@ -15,7 +15,10 @@ const config = JSON.parse(readFileSync(configPath, 'utf8'));
 const db = config.d1_databases?.find(binding => binding.binding === 'DB');
 const callback = 'https://werkar-management-staging.arifkosar.workers.dev/auth/google/callback';
 
-if (config.name !== worker || db?.database_id !== databaseId || db.database_name !== worker ||
+if (config.account_id !== '4cfcb6208ec8c397fa05aed5765dbe72' ||
+    (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_ACCOUNT_ID !== config.account_id) ||
+    config.d1_databases?.length !== 1 || db?.migrations_dir !== 'database' ||
+    config.main !== 'worker/index.js' || config.name !== worker || db?.database_id !== databaseId || db.database_name !== worker ||
     config.workers_dev !== true || config.preview_urls !== false || config.routes?.length ||
     config.route || JSON.stringify(config.triggers?.crons) !== JSON.stringify(["* * * * *"]) ||
     config.vars?.JOB_QUEUE_ENABLED !== "true" ||
@@ -43,7 +46,7 @@ function runWrangler(args,capture=false) {
 
 const [mode, ...extra] = process.argv.slice(2);
 if (extra.length || !['--check', '--verify-db', '--deploy', '--deploy-build'].includes(mode)) {
-  throw new Error('Choose --check, --deploy, or --deploy-build for Cloudflare Workers Builds.');
+  throw new Error('Choose --check, --verify-db, --deploy, or --deploy-build for Cloudflare Workers Builds.');
 }
 
 const temp = mkdtempSync(join(tmpdir(), 'werkar-staging-'));
@@ -81,7 +84,7 @@ try {
     writeFileSync(secrets, JSON.stringify({ GOOGLE_CLIENT_SECRET }), { mode: 0o600 });
     runWrangler(['deploy', ...stagedAssets, '--dry-run', '--outdir', join(temp, 'bundle'), ...vars]);
     ensureReady(join(root,'database'),worker,runWrangler);
-    runWrangler(['deploy', ...stagedAssets, ...vars, '--secrets-file', secrets]);
+    runWrangler(['deploy', ...stagedAssets, '--keep-vars', ...vars, '--secrets-file', secrets]);
   }
 } finally {
   rmSync(temp, { recursive: true, force: true });

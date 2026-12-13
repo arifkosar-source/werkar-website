@@ -55,3 +55,12 @@ test("Staging deploy script always selects the isolated staging Wrangler config"
   for(const file of ["project-catalog.js","project-catalog-data.js","project-catalog.css","management.js","language-picker.js","language-picker.css","canada.svg","france.svg","germany.svg","turkey.svg"])
     assert.ok(deploy.includes(file),file);
 });
+
+test('staging rejects an unrelated account before invoking Wrangler',async()=>{
+ const {spawnSync}=await import('node:child_process');
+ const result=spawnSync(process.execPath,['worker/deploy-staging.mjs','--verify-db'],{
+  env:{CLOUDFLARE_ACCOUNT_ID:'wrong',PATH:''},encoding:'utf8'
+ });
+ assert.equal(result.status,1);
+ assert.match(result.stderr,/isolated WERKAR staging target/);
+});
