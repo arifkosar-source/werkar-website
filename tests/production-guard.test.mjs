@@ -16,6 +16,7 @@ test('production refuses changed SQL, wrong D1, missing login settings and other
 case "$*" in
   *--dry-run*) exit 0 ;;
   *"d1 list --json"*) echo "$FAKE_DB" ;;
+  *"d1 execute"*"SELECT name FROM sqlite_master"*) echo '[{"success":true,"results":[]}]' ;;
   *) echo WRITE_ATTEMPT >&2; exit 1 ;;
 esac
 `,{mode:0o700});
@@ -28,6 +29,12 @@ esac
     assert.doesNotMatch(result.stderr,/WRITE_ATTEMPT/);
     assert.match(result.stderr,pattern);
   }
+  const check=spawnSync(process.execPath,['worker/deploy-production.mjs','--check'],{
+    cwd,encoding:'utf8',env:{PATH:cwd,GOOGLE_CLIENT_SECRET:'test-hidden-value'}});
+  assert.equal(check.status,0);
+  assert.match(check.stdout,/absent: GOOGLE_CLIENT_ID, GOOGLE_BOOTSTRAP_ADMIN_EMAIL/);
+  assert.doesNotMatch(check.stdout+check.stderr,/test-hidden-value|WRITE_ATTEMPT/);
+  reject(/Pending D1 migrations/);
   reject(/Wrong release branch/,{WORKERS_CI_BRANCH:'main'});
   reject(/Missing production sign-in/,{GOOGLE_CLIENT_SECRET:''});
   reject(/D1 name or UUID mismatch/,{FAKE_DB:JSON.stringify([{uuid:db.database_id,name:'staging'}])});
