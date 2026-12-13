@@ -223,6 +223,9 @@ export default {
           return new Response(null,{status:303,headers:{location:"/auth/google/start","cache-control":"no-store"}});
         }
         if(!user)return json({error:"Unauthorized"},401);
+        // Keep relative script and image URLs rooted at / after login.
+        if(url.pathname==="/management/")return new Response(null,{status:303,
+          headers:{location:"/management"+url.search,"cache-control":"private, no-store"}});
         const asset=await env.ASSETS.fetch(request);
         const headers=new Headers(asset.headers);
         headers.set("cache-control","private, no-store");

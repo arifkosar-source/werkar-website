@@ -1,0 +1,44 @@
+import {readdirSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+
+// Compare migration filenames, including pre-integration aliases, with actual objects.
+export function audit(directory,objects,history){
+ const names=new Set(objects.map(row=>row.name));
+ const files=readdirSync(directory).filter(n=>n.endsWith('.sql')).sort();
+ const applied=new Set(history.map(row=>row.name));
+ const conflicts=[],pending=[];
+ for(const name of applied)if(!files.includes(name))conflicts.push('unknown migration: '+name);
+ for(const file of files){
+   const sql=readFileSync(join(directory,file),'utf8');
+   const expected=[...sql.matchAll(/^\s*CREATE\s+(?:UNIQUE\s+)?(?:TABLE|TRIGGER|INDEX|VIEW)\s+(?:IF NOT EXISTS\s+)?(\w+)/gim)].map(m=>m[1]);
+   const present=expected.filter(n=>names.has(n));
+   if(applied.has(file)){
+     for(const n of expected)if(!names.has(n))conflicts.push(file+' missing '+n);
+   }else{
+     pending.push(file);
+     if(present.length)conflicts.push(file+' already has '+present.join(', '));
+   }
+ }
+ return {pending,conflicts};
+}
+
+export function inspectRemote(directory,query){
+ const objects=query("SELECT name FROM sqlite_master WHERE type IN ('table','trigger','index','view')");
+ const history=objects.some(r=>r.name==='d1_migrations')?query('SELECT name FROM d1_migrations ORDER BY id'):[];
+ const report=audit(directory,objects,history);
+ if(report.conflicts.length)throw Error('D1 history mismatch: '+report.conflicts.join('; '));
+ return report.pending;
+}
+
+export function checkDatabase(directory,name,run){
+ const pending=inspectRemote(directory,sql=>{
+   const result=JSON.parse(run(['d1','execute',name,'--remote','--json','--command',sql],true));
+   if(result.length!==1||!result[0].success||!Array.isArray(result[0].results))throw Error('Invalid D1 audit response');
+   return result[0].results;
+ });
+ console.log('Pending D1 migrations:',pending.length?pending.join(', '):'none');
+ return pending;
+}
+export function ensureReady(directory,name,run){
+ if(checkDatabase(directory,name,run).length)throw Error('Pending D1 migrations. Verify backup and apply reviewed changes separately before publishing.');
+}
