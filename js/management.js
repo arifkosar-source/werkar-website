@@ -715,6 +715,26 @@ function syncSupplierSidebars(){
  const title=document.createElement("h2");title.textContent=labels[1];right.replaceChildren($("supplier-create"),title,$("supplier-search"),$("supplier-directory"));
 }
 
+function supplierLinks(products,ids){
+ const catalogues=new Map(),websites=new Map();
+ for(const product of products){
+  if(!ids.has(product.id)||!product.catalogue_url)continue;
+  let url;
+  try{url=new URL(product.catalogue_url)}catch{continue}
+  if(!["https:","http:"].includes(url.protocol)||url.username||url.password)continue;
+  if(/\.pdf$/i.test(url.pathname)){
+   if(!catalogues.has(url.href))catalogues.set(url.href,product.name+" · PDF");
+  }else if(url.origin==="https://arifkosar-source.github.io"&&/^\/werkar-website\/catalogs\/.+\.html$/i.test(url.pathname)){
+   catalogues.set(url.href,product.name);
+  }else{
+   websites.set(url.href,url.pathname==="/"?url.hostname:product.name+" · "+url.hostname);
+   if(["www.enderpen.com.tr","enderpen.com.tr"].includes(url.hostname)&&url.pathname==="/"){
+    catalogues.set("https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html","Enderpen 2027 · WERKAR");
+   }
+  }
+ }
+ return {catalogues:[...catalogues],websites:[...websites]};
+}
 function supplierDetails(container,supplier,ids,openStatus){
  const copy={
   en:["Products","Quotes","Compliance documents","Change history","Impact preview","Archive","Restore","Archived","Loaded records only. Existing links are retained. Archived suppliers cannot receive new orders.","No records","Loading…"],
@@ -818,9 +838,21 @@ function renderSupplierWorkspace(){
  if(selected){
  const heading=document.createElement("h3");heading.textContent={en:"Product catalogues",tr:"Ürün katalogları",de:"Produktkataloge",fr:"Catalogues produits"}[lang];links.append(heading);
  const productIds=new Set((records.supplier_products||[]).filter(p=>p.supplier_id===selected.id).map(p=>p.product_id));
- const seen=new Set();for(const product of records.products||[]){if(!productIds.has(product.id)||!product.catalogue_url)continue;try{const url=new URL(product.catalogue_url);if(!["https:","http:"].includes(url.protocol)||seen.has(url.href))continue;seen.add(url.href);const p=document.createElement("p"),a=document.createElement("a");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=product.name;p.append(a);links.append(p)}catch{}}
+ const groups=supplierLinks(records.products||[],productIds);
+ if(!groups.catalogues.length){
+  const p=document.createElement("p");p.textContent={en:"No linked product catalogues",tr:"Bağlı ürün kataloğu bulunmuyor",de:"Keine verknüpften Produktkataloge",fr:"Aucun catalogue produit associé"}[lang];links.append(p);
+ }
+ for(const group of [groups.catalogues,groups.websites]){
+  if(group===groups.websites&&group.length){
+   const title=document.createElement("h3");
+   title.textContent={en:"External websites",tr:"Dış web siteleri",de:"Externe Websites",fr:"Sites externes"}[lang];links.append(title);
+  }
+  for(const [href,label] of group){
+   const p=document.createElement("p"),a=document.createElement("a");
+   a.href=href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;p.append(a);links.append(p);
+  }
+ }
  supplierDetails(links,selected,productIds,openStatus);
- if(!seen.size){const p=document.createElement("p");p.textContent={en:"No linked product catalogues",tr:"Bağlı ürün kataloğu bulunmuyor",de:"Keine verknüpften Produktkataloge",fr:"Aucun catalogue produit associé"}[lang];links.append(p)}
  }
  const editLabels=({en:["Edit","Cancel","Change reason"],tr:["Düzenle","İptal","Değişiklik gerekçesi"],de:["Bearbeiten","Abbrechen","Änderungsgrund"],fr:["Modifier","Annuler","Motif de modification"]})[document.documentElement.lang]||["Edit","Cancel","Change reason"];
  let edit=$("supplier-edit"),cancel=$("supplier-cancel"),reason=$("supplier-edit-reason");
