@@ -32,7 +32,11 @@
      const link=links.find(r=>r.project_id===q.project_id&&r.product_id===p?.id);
      if(!p||!link||line.quotation_id!==q.id)throw Error('incomplete');
      let detail='';
-     if(link.variants?.length){
+     if(line.variant_id){
+       const v=link.variants?.[link.variant_ids?.indexOf(line.variant_id)];
+       if(!v||link.unit!==line.unit)throw Error('unverified variant');
+       detail=Object.entries(v).filter(([k])=>k!=='qty').map(([k,value])=>k+' '+value).join(', ');
+     }else if(link.variants?.length){
        detail=lines.filter(l=>l.product_id===p.id).length===1&&decimal(line.quantity_decimal)===decimal(String(link.quantity))&&line.unit===link.unit
        ?link.variants.map(v=>Object.entries(v).map(([k,value])=>k+' '+value).join(', ')).join(' / ')
        :'VERIFY VARIANT QUANTITIES';
@@ -40,6 +44,51 @@
      rows.push([p.sku,p.name,line.quantity_decimal,line.unit,line.unit_price_decimal,q.currency,detail]);
    }
    return rows;
+ }
+ // Compare quoted units only. Freight, taxes and FX belong to the cost report.
+ function matchedVariant(assignment,selected,line){
+   if(!assignment)return false;
+   if(!assignment.variants?.length)return !selected&&!line.variant_id;
+   return !!selected&&assignment.variant_ids?.includes(selected)&&line.variant_id===selected;
+ }
+ function alternatives(records,quote,product,unit,quantity,today,variant){
+   if(!quote?.project_id||!product||!unit||!quantity||!quote.incoterm||!quote.named_place)return [];
+   const assignment=records.project_products?.find(x=>x.project_id===quote.project_id&&x.product_id===product&&x.unit===unit);
+   if(!assignment)return [];
+   let qty;
+   try{qty=decimal(quantity)}catch{return []}
+   if(!qty)return [];
+   const linked=new Map((records.supplier_products||[]).filter(x=>x.product_id===product).map(x=>[x.supplier_id,x]));
+   const suppliers=new Map((records.suppliers||[]).filter(s=>s.status==='approved'&&!s.archived_at&&linked.has(s.id)).map(s=>[s.id,s]));
+   const quotes=new Map((records.quotations||[]).filter(q=>
+     q.project_id===quote.project_id&&q.supplier_id!==quote.supplier_id&&suppliers.has(q.supplier_id)&&
+     q.currency===quote.currency&&q.incoterm===quote.incoterm&&q.named_place===quote.named_place&&
+     q.quote_date<=today&&q.valid_until>=today&&['received','reviewed','accepted'].includes(q.status)
+   ).map(q=>[q.id,q]));
+   const offers=[];
+   for(const line of records.quotation_lines||[]){
+     const q=quotes.get(line.quotation_id);
+     if(!q||line.product_id!==product||line.unit!==unit||!matchedVariant(assignment,variant,line))continue;
+     let price;
+     try{
+       if(decimal(line.quantity_decimal)!==qty)continue;
+       price=decimal(line.unit_price_decimal);
+     }catch{continue}
+     if(!price)continue;
+     offers.push({line,q,supplier:suppliers.get(q.supplier_id),link:linked.get(q.supplier_id),price});
+   }
+   return offers.sort((a,b)=>a.price===b.price?b.q.quote_date.localeCompare(a.q.quote_date):a.price<b.price?-1:1);
+ }
+ function canReuse(records,quote,source,line,quantity,today,variant){
+   const assignment=records.project_products?.find(x=>x.project_id===quote?.project_id&&x.product_id===line.product_id);
+   if(!assignment||assignment.unit!==line.unit||!Array.isArray(assignment.variants)||!matchedVariant(assignment,variant,line))return false;
+   if(!quote||quote.project_id!==source.project_id||quote.supplier_id!==source.supplier_id||
+      quote.currency!==source.currency||!quote.incoterm||quote.incoterm!==source.incoterm||
+      !quote.named_place||quote.named_place!==source.named_place||source.id!==line.quotation_id||
+      !['received','reviewed','accepted'].includes(source.status)||!source.valid_until||
+      source.valid_until<today||source.quote_date>today)return false;
+   try{return decimal(quantity)>0n&&decimal(quantity)===decimal(line.quantity_decimal)&&decimal(line.unit_price_decimal)>0n}
+   catch{return false}
  }
  function history(records,quote,product,unit,today){
    if(!quote||!product||!unit)return [];
@@ -135,5 +184,5 @@
      }).catch(()=>{if(!edited)note.textContent=q.quote_date+' · '+t('Kur alınamadı. Elle girin.','Enter rate manually.','Saisie manuelle.','Manuell eingeben.')});
    }
  }
- window.werkarCosting={mount,estimate,draft,history};
+ window.werkarCosting={mount,estimate,draft,history,alternatives,canReuse};
 })();

@@ -24,4 +24,5 @@ js/inquiries-admin.js
 /.dev.vars*
 /.wrangler/
 
+wrangler.website.jsonc
 wrangler.management.jsonc

@@ -14,9 +14,12 @@ Keep the previous Access configuration available for rollback. When `AUTH_PROVID
 
 ## Deploy from the staging branch
 
-Use the existing Cloudflare account with the staging D1 database. The staging-only script checks the Worker name, D1 binding and Git branch, then packages the Worker before applying migrations and deploying. It does not need the Cloudflare Git build integration. The staging package serves only the management HTML and its JavaScript. Run from a clean checkout.
+Use the existing Cloudflare account with the staging D1 database. The staging-only script checks the Worker name, D1 binding and Git branch, then packages the Worker before checking the schema and deploying. It does not need the Cloudflare Git build integration. The staging package serves only the management HTML and its JavaScript. Run from a clean checkout.
 
 - Register `https://werkar-management-staging.arifkosar.workers.dev/auth/google/callback` on the staging Google OAuth client.
 - Run `node worker/deploy-staging.mjs --check` to package locally without deploying.
 - In your authorized Wrangler session, provide `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` through the local environment. For the first staging login, also set `GOOGLE_BOOTSTRAP_ADMIN_EMAIL` to the approved Gmail address. Run `node worker/deploy-staging.mjs --deploy`.
 - After the first administrator signs in, redeploy with `GOOGLE_BOOTSTRAP_ADMIN_EMAIL` unset to remove it. Verify staging login and authorization before requesting any production release.
+
+## Stage 4 integration gate
+Run `node worker/deploy-staging.mjs --verify-db` for a read-only audit. Check the target D1 and save a private backup and restore point before any approved schema work. Do not replay the legacy 0018 lifecycle migration. A historical name or pre-existing object requires reconciliation first. Apply only reviewed missing steps separately. Deployment checks history and stops on drift, including in Workers Builds. Restore the last known good Worker if login fails. Worker rollback does not undo database changes.

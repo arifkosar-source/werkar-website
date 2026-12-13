@@ -9,13 +9,17 @@ with sync_playwright() as w:
    page.set_default_timeout(2500)
    page.on('pageerror',lambda e:print('ERR',e))
    resources=['projects','products','project_products']
-   data={'session':dict(read=resources,write=resources if admin else [],roles=['administrator' if admin else 'auditor'],name='Test'),'projects':{'projects':[dict(id=i,name=i,code=i,country_code='CA',currency='CAD') for i in ['A','B']]},'products':{'items':[dict(id='p',sku='WK-PEKSAN-1',name='Lake · PKS 002 · İç kapı',category='Door')]},'project_products':{'items':[dict(product_id='p',project_id='B',unit='pcs',quantity=1,variants=[dict(qty=1,width=900,height=2100,finish='Meşe')])]}}
+   data={'session':dict(read=resources,write=resources if admin else [],roles=['administrator' if admin else 'auditor'],name='Test'),'projects':{'projects':[dict(id=i,name=i,code=i,country_code='CA',currency='CAD') for i in ['A','B']]},'products':{'items':[dict(id='p',sku='WK-PEKSAN-1',name='Lake · PKS 002 · İç kapı',category='Door')]},'project_products':{'items':[dict(product_id='p',project_id='B',unit='pcs',quantity=1,variant_ids=["a"*64],variants=[dict(qty=1,width=900,height=2100,finish='Meşe')])]}}
    if admin:
     resources.extend(['fx_lookup','suppliers','quotations','quotation_lines','quotation_costs','quotation_totals','purchase_order_preview'])
     data.update(fx_lookup=dict(rate_date='2026-01-02',source_currency='USD',target_currency='CAD',rate_decimal='1.37',source_name='Bank of Canada'),suppliers={'items':[dict(id='s',name='Supplier A · Örnek firma')]},
      quotations={'items':[dict(id='q',project_id='B',supplier_id='s',reference='DEMO-001',incoterm='EXW',named_place='İstanbul',quote_date='2026-01-02',currency='USD',status='draft')]},
-     quotation_lines={'items':[dict(quotation_id='q',product_id='p',quantity_decimal='1',unit_price_decimal='200',unit='pcs'),dict(quotation_id='other',product_id='p',quantity_decimal='1',unit_price_decimal='999',unit='pcs')]},
+     quotation_lines={'items':[dict(quotation_id='q',product_id='p',quantity_decimal='1',unit_price_decimal='200',unit='pcs'),dict(quotation_id='other',variant_id='a'*64,product_id='p',quantity_decimal='1',unit_price_decimal='999',unit='pcs')]},
      quotation_costs={'items':[]},quotation_totals=dict(amounts={'USD':'200.00'},lineCount=1,costCount=0))
+    resources.append('supplier_products')
+    data['suppliers']['items'].append(dict(id='b',name='Supplier B',status='approved'))
+    data['supplier_products']={'items':[dict(supplier_id='b',product_id='p',supplier_reference='ALT-01')]}
+    data['quotations']['items'].append(dict(data['quotations']['items'][0],id='other',supplier_id='b',reference='Q-B',status='received',valid_until='2099-12-31'))
    def handle(r):
     path=urlparse(r.request.url).path
     if path.startswith('/api/'):return r.fulfill(json=data.get(path.split('/')[-1],{'items':[]}))
@@ -45,6 +49,22 @@ with sync_playwright() as w:
     assert not page.locator(".wk-specs fieldset").count()
     page.select_option("#quotation_lines-form [name=product_id]","p",force=True)
     assert page.locator("#quotation_lines-form .wk-preview img").count()==1
+    page.select_option('#quotation_lines-form [name=quotation_id]','q',force=True)
+    def values(qty):
+     page.evaluate('''qty=>{
+       const f=document.getElementById('quotation_lines-form').elements;
+       f.unit.value='pcs'; f.quantity_decimal.value=qty;
+       f.quantity_decimal.dispatchEvent(new Event('input',{bubbles:true}));
+     }''',qty)
+    values('1')
+    comparison=page.locator('#quotation_lines-form details').filter(has_text='ALT-01')
+    assert not comparison.count()
+    page.select_option('#quotation_lines-form [name=variant_id]','a'*64,force=True)
+    assert comparison.count()==1 and '999 USD' in comparison.text_content()
+    assert not comparison.locator('button').count()
+    assert page.locator('#quotation_lines-form .wk-variant-warning').count()==1
+    values('2')
+    assert not comparison.count()
     page.locator('#wk-grid button').first.click()
     assert page.locator('#wk-detail button').count()==1
     page.click('#wk-detail button')
