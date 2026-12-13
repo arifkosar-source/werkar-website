@@ -1,3 +1,4 @@
+import {checkDatabase,ensureReady} from './schema-audit.mjs';
 import {packagePanel} from './panel-assets.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,7 +15,10 @@ const config = JSON.parse(readFileSync(configPath, 'utf8'));
 const db = config.d1_databases?.find(binding => binding.binding === 'DB');
 const callback = 'https://werkar-management-staging.arifkosar.workers.dev/auth/google/callback';
 
-if (config.name !== worker || db?.database_id !== databaseId || db.database_name !== worker ||
+if (config.account_id !== '4cfcb6208ec8c397fa05aed5765dbe72' ||
+    (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_ACCOUNT_ID !== config.account_id) ||
+    config.d1_databases?.length !== 1 || db?.migrations_dir !== 'database' ||
+    config.main !== 'worker/index.js' || config.name !== worker || db?.database_id !== databaseId || db.database_name !== worker ||
     config.workers_dev !== true || config.preview_urls !== false || config.routes?.length ||
     config.route || JSON.stringify(config.triggers?.crons) !== JSON.stringify(["* * * * *"]) ||
     config.vars?.JOB_QUEUE_ENABLED !== "true" ||
@@ -23,7 +27,7 @@ if (config.name !== worker || db?.database_id !== databaseId || db.database_name
   throw new Error('Wrangler configuration does not match the isolated WERKAR staging target.');
 }
 
-function runWrangler(args) {
+function runWrangler(args,capture=false) {
   const npm = process.platform === 'win32' ? process.execPath : 'npm';
   const npmCli = process.platform === 'win32'
     ? [join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js')]
@@ -33,15 +37,16 @@ function runWrangler(args) {
     '--config', configPath, ...args,
   ];
   const result = spawnSync(npm, command, {
-    cwd: root, stdio: 'inherit', env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
+    cwd: root, stdio: capture?['ignore','pipe','inherit']:'inherit', encoding:'utf8', env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
   });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error('Wrangler command failed.');
+  return result.stdout;
 }
 
 const [mode, ...extra] = process.argv.slice(2);
-if (extra.length || !['--check', '--deploy', '--deploy-build'].includes(mode)) {
-  throw new Error('Choose --check, --deploy, or --deploy-build for Cloudflare Workers Builds.');
+if (extra.length || !['--check', '--verify-db', '--deploy', '--deploy-build'].includes(mode)) {
+  throw new Error('Choose --check, --verify-db, --deploy, or --deploy-build for Cloudflare Workers Builds.');
 }
 
 const temp = mkdtempSync(join(tmpdir(), 'werkar-staging-'));
@@ -52,9 +57,13 @@ try {
   packagePanel(root,assets);
   const stagedAssets = ['--assets', assets];
 
-  if (mode === '--check') {
+  if (mode === '--verify-db') {
+    checkDatabase(join(root,'database'),worker,runWrangler);
+  } else if (mode === '--check') {
     runWrangler(['deploy', ...stagedAssets, '--dry-run', '--outdir', join(temp, 'bundle')]);
   } else if (mode === '--deploy-build') {
+    if(process.env.WORKERS_CI_BRANCH!==branch)throw Error('Wrong staging branch');
+    ensureReady(join(root,'database'),worker,runWrangler);
     // Use the existing staging runtime bindings and secrets. D1 migrations are managed separately.
     runWrangler(['deploy', ...stagedAssets, '--keep-vars', '--var', 'AUTH_PROVIDER:google']);
   } else {
@@ -74,8 +83,8 @@ try {
     const secrets = join(temp, 'worker-secrets.json');
     writeFileSync(secrets, JSON.stringify({ GOOGLE_CLIENT_SECRET }), { mode: 0o600 });
     runWrangler(['deploy', ...stagedAssets, '--dry-run', '--outdir', join(temp, 'bundle'), ...vars]);
-    runWrangler(['d1', 'migrations', 'apply', worker, '--remote']);
-    runWrangler(['deploy', ...stagedAssets, ...vars, '--secrets-file', secrets]);
+    ensureReady(join(root,'database'),worker,runWrangler);
+    runWrangler(['deploy', ...stagedAssets, '--keep-vars', ...vars, '--secrets-file', secrets]);
   }
 } finally {
   rmSync(temp, { recursive: true, force: true });

@@ -107,7 +107,11 @@ test('Google staging sign-in, enrollment, access denial and session revocation',
   const identity = await (await api('/api/admin/session')).json();
   assert.deepEqual(identity.roles, ['administrator']);
   assert.equal(identity.auth_provider, 'google');
-  assert.equal((await api('/management.html')).status, 200);
+  for(const path of ['/management.html','/management'])assert.equal((await api(path)).status,200);
+  const slash=await api('/management/?lang=fr');
+  assert.equal(slash.status,303);
+  assert.equal(slash.headers.get('location'),'/management?lang=fr');
+  assert.equal(slash.headers.get('cache-control'),'private, no-store');
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM management_access_events WHERE action='bootstrap'").get().count, 1);
   const stored = sqlite.prepare('SELECT token_hash FROM management_google_sessions').get().token_hash;
   assert.notEqual(stored, cookie.split('=')[1]);
