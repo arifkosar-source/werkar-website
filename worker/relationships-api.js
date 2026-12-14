@@ -17,6 +17,6 @@ export async function relationshipsApi(request,env,actor){
  if(!project&&b.supplier_reference!=null&&(typeof b.supplier_reference!=="string"||b.supplier_reference.length>200))return json({error:"Invalid supplier reference"},400);
  const a=await env.DB.prepare("SELECT id FROM "+parentTable+" WHERE id=?").bind(b[parent]).first(),p=await env.DB.prepare("SELECT id FROM products WHERE id=?").bind(b.product_id).first();
  if(!a||!p)return json({error:"Referenced record not found"},404);
- try{if(project)await assign(env.DB,b);else await env.DB.prepare("INSERT INTO supplier_products(supplier_id,product_id,supplier_reference) VALUES(?,?,?)").bind(b[parent],b.product_id,b.supplier_reference||null).run()}catch(e){if(String(e).includes("UNIQUE constraint failed"))return json({error:"Duplicate relationship"},409);throw e}
+ try{if(project)await assign(env.DB,b);else await env.DB.prepare("INSERT INTO supplier_products(supplier_id,product_id,supplier_reference) VALUES(?,?,?)").bind(b[parent],b.product_id,b.supplier_reference?.trim()||null).run()}catch(e){if(String(e).includes("UNIQUE constraint failed"))return json({error:"Duplicate relationship"},409);throw e}
  return json({ok:true},201);
 }
