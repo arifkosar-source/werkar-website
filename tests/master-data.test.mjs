@@ -103,7 +103,7 @@ test("supplier restore records history before removing the archive marker", asyn
  const DB={prepare:sql=>({bind:(...args)=>({
   first:async()=>sql.startsWith("SELECT * FROM suppliers")?old:({supplier_id:"supplier-1"}),
   sql,args
- })}),batch:async rows=>{statements.push(...rows)}};
+ })}),batch:async rows=>{statements.push(...rows);return rows.map(()=>({meta:{changes:1}}))}};
  const response=await masterDataApi(req("suppliers",{operation:"restore",id:"supplier-1",reason:"Reactivated after review"}),{DB},"actor-1");
  assert.equal(response.status,200);
  assert.equal(statements.length,2);

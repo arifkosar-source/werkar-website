@@ -68,10 +68,11 @@ export async function masterDataApi(request,env,actor){
    return json({id:b.id,archived:true});
   }
   if(!archived)return json({error:"Supplier is not archived"},409);
-  await env.DB.batch([
-   env.DB.prepare("INSERT INTO supplier_change_history(id,supplier_id,actor_id,action,reason,old_values,new_values) VALUES(?,?,?,'restore',?,?,?)").bind(crypto.randomUUID(),b.id,actor,b.reason.trim(),JSON.stringify({...old,archived:true}),JSON.stringify({...old,archived:false})),
+  const [,removed]=await env.DB.batch([
+   env.DB.prepare("INSERT INTO supplier_change_history(id,supplier_id,actor_id,action,reason,old_values,new_values) SELECT ?,supplier_id,?,'restore',?,?,? FROM supplier_archives WHERE supplier_id=?").bind(crypto.randomUUID(),actor,b.reason.trim(),JSON.stringify({...old,archived:true}),JSON.stringify({...old,archived:false}),b.id),
    env.DB.prepare("DELETE FROM supplier_archives WHERE supplier_id=?").bind(b.id)
   ]);
+  if(!removed.meta?.changes)return json({error:"Supplier is not archived"},409);
   return json({id:b.id,archived:false});
  }
  if(table==="suppliers"&&b.operation==="status"){
