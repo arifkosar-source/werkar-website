@@ -85,3 +85,6 @@ User reported production OAuth client, build secrets and deploy command saved. T
 
 ## 2026-12-14 — OAuth validation
 Review branch review/production-oauth-guard at 5de6fd3 based on 3086d74 updates worker/deploy-production.mjs and tests/production-guard.test.mjs. Offline guard test passed including misplaced ID and duplicate values. Format checks cannot verify a working pair. No merge or production deployment. Confirm fresh production secret rotation, revoked prior secrets and actual deploy command before release. Three panel routes still 404.
+
+## 2026-12-14 — Release after user-reported OAuth rotation
+Promoted 5de6fd3 to management-production. Build a8333606-bb9d-45f7-b2ca-470d0ae33303 succeeded but version list still ends at 6abbe06e (DB only, workers.dev disabled). All three management paths, Google start and admin projects returned 404. Logs API 403. Inspect actual build branch and deploy command in this build before any retry. Do not expose the old version. No manual migrations.
