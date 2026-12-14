@@ -43,3 +43,17 @@ test('explicit refresh fetches a new quote after the minimum interval', async ()
   time += 60000;
   assert.equal((await latestFxRate('GBP', 'CAD', fetcher, now, true)).rate_decimal, '2');
 });
+
+test('uses the newest usable rate when the provider returns mixed rows', async () => {
+  const now = () => Date.parse('2026-12-08T12:00:00Z');
+  const rows = [
+    { date: '2026-12-09', rate: 2 },
+    { date: '2026-12-06', rate: 1.1 },
+    { date: '2026-12-07', rate: 1.2 },
+    { date: '2026-12-08', rate: 1e-14 },
+    { date: '2026-11-31', rate: 1.3 }
+  ].map(row => ({ base: 'EUR', quote: 'CAD', ...row }));
+  const result = await latestFxRate('EUR', 'CAD', async () => Response.json(rows), now);
+  assert.equal(result.rate_date, '2026-12-07');
+  assert.equal(result.rate_decimal, '1.2');
+});

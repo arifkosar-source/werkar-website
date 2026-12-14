@@ -16,15 +16,22 @@ export async function latestFxRate(base, quote, fetcher = fetch, now = Date.now,
       const response = await fetcher(url, { signal: AbortSignal.timeout(5000), redirect: 'manual' });
       if (!response.ok) throw new Error('Reference provider unavailable');
       const rows = await response.json();
-      const row = Array.isArray(rows) && rows.find(entry => entry?.base === base && entry.quote === quote);
-      if (!row || !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || !Number.isFinite(Date.parse(row.date)) ||
-          new Date(row.date).toISOString().slice(0, 10) !== row.date ||
-          row.date > new Date(now()).toISOString().slice(0, 10) || !Number.isFinite(row.rate) ||
-          row.rate <= 0 || row.rate >= 1e12) throw new Error('No valid reference rate');
-      const decimal = row.rate.toFixed(12).replace(/\.?0+$/, '');
-      if (Number(decimal) <= 0) throw new Error('Rate exceeds precision');
+      const today = new Date(now()).toISOString().slice(0, 10);
+      let selected;
+      let decimal;
+      for (const row of Array.isArray(rows) ? rows : []) {
+        if (row?.base !== base || row.quote !== quote ||
+            typeof row.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date) ||
+            !Number.isFinite(Date.parse(row.date)) || new Date(row.date).toISOString().slice(0, 10) !== row.date ||
+            row.date > today || !Number.isFinite(row.rate) || row.rate <= 0 || row.rate >= 1e12) continue;
+        const candidate = row.rate.toFixed(12).replace(/\.?0+$/, '');
+        if (Number(candidate) <= 0 || (selected && selected.date >= row.date)) continue;
+        selected = row;
+        decimal = candidate;
+      }
+      if (!selected) throw new Error('No valid reference rate');
       const result = {
-        source_currency: base, target_currency: quote, rate_date: row.date, rate_decimal: decimal,
+        source_currency: base, target_currency: quote, rate_date: selected.date, rate_decimal: decimal,
         source_name: 'Frankfurter', source_reference: url.href, fetched_at: new Date(now()).toISOString(),
         stale: false
       };
