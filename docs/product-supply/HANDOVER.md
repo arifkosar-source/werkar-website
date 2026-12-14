@@ -94,3 +94,4 @@ Dashboard evidence confirmed prior build used --check twice. After deploy comman
 
 ### 2026-12-14 — Catalogue directory
 Owner reports production panel opened. Verify re-login and retire bootstrap separately. Feature/catalog-directory (branch feature/catalog-directory, da7cc05, PR #20 into stage-4-project-management) adds localized search, reader/PDF links and draft prefill for PEKSAN, TALI DOORS and KENT KAPI Urban. Product and supplier matches rely on loaded records with canonical catalogue URLs. Six public URLs returned 200. Five targeted Node test files passed and isolated mobile Chromium smoke with mocked API passed. No production or database changes. Next verify in authenticated staging, then implement explicit catalogue/product ID assignment.
+Both GitHub tests passed. PR #20 merged to staging branch at 1ae8415. Cloudflare deployment and authenticated smoke still require verification.
