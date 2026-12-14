@@ -82,3 +82,6 @@ Production workers.dev disabled, previews disabled, DB only. Production D1 conta
 
 ## 2026-12-14 — Production build succeeded without a new version
 User reported production OAuth client, build secrets and deploy command saved. Triggered management-production 3086d74 (same tree as b59f4ae). Workers Builds production 11f3848d-06ae-4ff7-86c3-00c5c48f4333 succeeded at 15:06:37 UTC. No new version listed. 6abbe06e at 100%, DB only, workers.dev and previews disabled. /management, /management/ and /management.html all returned 404. No manual D1 changes. Builds log API 403. Inspect this build's actual branch and deploy command in dashboard before retry. Keep old worker disabled.
+
+## 2026-12-14 — OAuth validation
+Review branch review/production-oauth-guard at 5de6fd3 based on 3086d74 updates worker/deploy-production.mjs and tests/production-guard.test.mjs. Offline guard test passed including misplaced ID and duplicate values. Format checks cannot verify a working pair. No merge or production deployment. Confirm fresh production secret rotation, revoked prior secrets and actual deploy command before release. Three panel routes still 404.
