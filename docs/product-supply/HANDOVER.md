@@ -88,3 +88,6 @@ Review branch review/production-oauth-guard at 5de6fd3 based on 3086d74 updates 
 
 ## 2026-12-14 — Release after user-reported OAuth rotation
 Promoted 5de6fd3 to management-production. Build a8333606-bb9d-45f7-b2ca-470d0ae33303 succeeded but version list still ends at 6abbe06e (DB only, workers.dev disabled). All three management paths, Google start and admin projects returned 404. Logs API 403. Inspect actual build branch and deploy command in this build before any retry. Do not expose the old version. No manual migrations.
+
+## 2026-12-14 — Production management rollout verified
+Dashboard evidence confirmed prior build used --check twice. After deploy command changed to --deploy, management-production 280b438 (same tree as 5de6fd3) built successfully, build 81758dd0-9955-4a15-9cfe-0badbc4f8164. Worker 5674444c serves 100%, workers.dev enabled, previews disabled, ASSETS, DB and OAuth bindings present. GET /management, /management/ and /management.html each returned 303 to /auth/google/start, which redirected to Google with the expected production callback. Anonymous /api/admin/projects returned 401. No manual migrations. Pending first administrator sign-in, authenticated UI/data verification, then retire bootstrap setting from build and runtime and verify re-login. Keep staging separate.
