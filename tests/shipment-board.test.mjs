@@ -16,6 +16,8 @@ test('schedule follows the next milestone and excludes completed shipments',()=>
  assert.equal(deadline({...row,status:'dispatched'},today).group,13);
  assert.equal(deadline({...row,status:'customs'},'2026-12-19').group,12);
  assert.equal(deadline({status:'customs'},today).group,15);
+ for(const planned_arrival of ['unknown','2026-02-30','2026-1-5'])
+   assert.equal(deadline({status:'customs',planned_arrival},today).group,15);
  for(const status of ['delivered','closed','cancelled'])assert.equal(deadline({...row,status},today).group,16);
 });
 import {logisticsApi} from '../worker/logistics-api.js';

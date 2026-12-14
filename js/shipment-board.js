@@ -15,8 +15,9 @@
    const transit=['dispatched','customs'].includes(row.status);
    const departure=!transit&&row.planned_departure;
    const date=departure||row.planned_arrival;
-   if(!date)return {group:15};
-   const days=(Date.parse(date)-Date.parse(today))/86400000;
+   const planned=Date.parse(date),current=Date.parse(today);
+   if(!Number.isFinite(planned)||!Number.isFinite(current)||new Date(planned).toISOString().slice(0,10)!==date)return {group:15};
+   const days=(planned-current)/86400000;
    return {group:days<0?11:days===0?12:days<=7?13:14,days,date,label:departure?9:10};
  }
  function mount(lang){
