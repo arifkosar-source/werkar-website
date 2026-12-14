@@ -65,3 +65,12 @@ test("a transient rate failure retries independently and revoked roles prevent w
   assert.equal(sqlite.prepare("SELECT message FROM management_jobs ORDER BY sequence DESC LIMIT 1").get().message,"Permission revoked");
   assert.equal(sqlite.prepare("SELECT count(*) AS n FROM projects").get().n,1);
 });
+
+test("rate lookup queue rejects non-string currencies and identical pairs before writing",async t=>{
+  const {sqlite,env}=fixture();
+  t.after(()=>sqlite.close());
+  for(const payload of [{base:["CAD"],quote:"USD"},{base:"USD",quote:["CAD"]},{base:"CAD",quote:"CAD"}]){
+    assert.equal((await jobQueueApi(post("fx_lookup",payload,"fx-invalid-request-001"),env,actor)).status,400);
+  }
+  assert.equal(sqlite.prepare("SELECT count(*) AS n FROM management_jobs").get().n,0);
+});

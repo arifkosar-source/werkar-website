@@ -30,7 +30,11 @@ function authorized(user, resource, payload) {
 
 function validPayload(resource, payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return false;
-  if (resource === "fx_lookup") return /^[A-Z]{3}$/.test(payload.base) && /^[A-Z]{3}$/.test(payload.quote) && payload.base !== payload.quote;
+  if (resource === "fx_lookup") {
+    const {base, quote} = payload;
+    return typeof base === "string" && typeof quote === "string" &&
+      /^[A-Z]{3}$/.test(base) && /^[A-Z]{3}$/.test(quote) && base !== quote;
+  }
   return true;
 }
 
