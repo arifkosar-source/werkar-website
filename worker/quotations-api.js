@@ -18,10 +18,11 @@ export async function quotationsApi(request,env,actor){
  let b;try{b=await request.json()}catch{return json({error:"Invalid JSON"},400)}
  if(!b||typeof b!=="object"||Array.isArray(b))return json({error:"Invalid payload"},400);
  for(const [k,max] of Object.entries({project_id:80,supplier_id:80,reference:200,named_place:300})){if(!str(b[k],max))return json({error:"Invalid "+k},400)}
- if(!validDate(b.quote_date)||(b.valid_until&&(!validDate(b.valid_until)||b.valid_until<b.quote_date)))return json({error:"Invalid quotation dates"},400);
+ const validUntil=b.valid_until===""?null:b.valid_until??null;
+ if(!validDate(b.quote_date)||(validUntil!==null&&(!validDate(validUntil)||validUntil<b.quote_date)))return json({error:"Invalid quotation dates"},400);
  if(typeof b.currency!=="string"||!/^[A-Z]{3}$/.test(b.currency)||!terms.has(b.incoterm))return json({error:"Invalid currency or Incoterm"},400);
  for(const [table,id] of [["projects",b.project_id],["suppliers",b.supplier_id]]){if(!await env.DB.prepare("SELECT id FROM "+table+" WHERE id=?").bind(id).first())return json({error:"Referenced record not found"},404)}
  const id=crypto.randomUUID();
- try{await env.DB.prepare("INSERT INTO quotations(id,project_id,supplier_id,reference,quote_date,valid_until,currency,incoterm,named_place) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,b.project_id,b.supplier_id,b.reference.trim(),b.quote_date,b.valid_until||null,b.currency,b.incoterm,b.named_place.trim()).run()}catch(e){if(String(e).includes("UNIQUE constraint failed"))return json({error:"Duplicate quotation"},409);throw e}
+ try{await env.DB.prepare("INSERT INTO quotations(id,project_id,supplier_id,reference,quote_date,valid_until,currency,incoterm,named_place) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,b.project_id,b.supplier_id,b.reference.trim(),b.quote_date,validUntil,b.currency,b.incoterm,b.named_place.trim()).run()}catch(e){if(String(e).includes("UNIQUE constraint failed"))return json({error:"Duplicate quotation"},409);throw e}
  return json({id},201);
 }
