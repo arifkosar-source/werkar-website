@@ -6,6 +6,7 @@
  const root=node("div",""), dialog=node("dialog",""),grid=node("div",""), filters=node("div","");
  root.id="wk-browser";dialog.id="wk-detail";grid.id="wk-grid";filters.className="wk-filters";
  const search=node("input",""), maker=node("select",""), count=node("p","");
+ count.setAttribute("role","status");
  search.type="search";search.placeholder=t("Kod, model veya seri","Code, model or series","Code, modèle ou série","Code, Modell oder Serie");
  search.setAttribute("aria-label",search.placeholder);
  maker.add(new Option(t("Tüm firmalar","All brands","Toutes les marques","Alle Marken"),""));
@@ -83,7 +84,8 @@
      b.title=[p.info,p.model,p.sku].filter(Boolean).join(" · ");
      b.onclick=()=>detail(p,saved,linked);grid.append(b);
    }
-   count.textContent=(project?.name||"")+" · "+grid.childElementCount+" / "+window.werkarCatalog.length;
+   const resultCount=grid.childElementCount+" / "+window.werkarCatalog.length;
+   count.textContent=project?.name?project.name+" · "+resultCount:resultCount;
  }
  search.oninput=maker.onchange=render;
  window.werkarCatalogUI={
