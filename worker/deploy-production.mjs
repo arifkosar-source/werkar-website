@@ -56,6 +56,11 @@ try{
  }
  if(mode==='--deploy'){
    if(!secrets.GOOGLE_CLIENT_ID||!secrets.GOOGLE_CLIENT_SECRET||secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL&&!/^[^@\s]+@gmail\.com$/i.test(secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL))throw Error('Missing production sign-in settings');
+   const {GOOGLE_CLIENT_ID:idValue,GOOGLE_CLIENT_SECRET:secretValue}=secrets;
+   if(!/^[0-9]+-[a-z0-9_-]+\.apps\.googleusercontent\.com$/i.test(idValue))
+     throw Error('Invalid GOOGLE_CLIENT_ID format');
+   if(secretValue===idValue||/\.apps\.googleusercontent\.com$/i.test(secretValue)||/\s/.test(secretValue))
+     throw Error('Invalid GOOGLE_CLIENT_SECRET format');
    if(!secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL)delete secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL;
    const branch=process.env.WORKERS_CI_BRANCH||execFileSync('git',['branch','--show-current'],{cwd:root,encoding:'utf8'}).trim();
    if(branch!=='management-production')throw Error('Wrong release branch');

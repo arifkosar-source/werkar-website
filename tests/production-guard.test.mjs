@@ -21,12 +21,13 @@ case "$*" in
 esac
 `,{mode:0o700});
   function reject(pattern,changes={}){
-    const env={PATH:cwd,WORKERS_CI_BRANCH:'management-production',GOOGLE_CLIENT_ID:'example',
+    const env={PATH:cwd,WORKERS_CI_BRANCH:'management-production',GOOGLE_CLIENT_ID:'123-test.apps.googleusercontent.com',
       GOOGLE_CLIENT_SECRET:'example',GOOGLE_BOOTSTRAP_ADMIN_EMAIL:'example@gmail.com',
       FAKE_DB:JSON.stringify([{uuid:db.database_id,name:db.database_name}]),...changes};
     const result=spawnSync(process.execPath,['worker/deploy-production.mjs','--deploy'],{env,cwd,encoding:'utf8'});
     assert.notEqual(result.status,0);
     assert.doesNotMatch(result.stderr,/WRITE_ATTEMPT/);
+    assert.doesNotMatch(result.stderr+result.stdout,/123-test|456-other|dummy-secret/);
     assert.match(result.stderr,pattern);
   }
   const users=(total,admins)=>JSON.stringify([{success:true,results:[{total,admins}]}]);
@@ -37,6 +38,9 @@ esac
   reject(/Missing production sign-in/,{GOOGLE_CLIENT_SECRET:''});
   reject(/D1 name or UUID mismatch/,{FAKE_DB:JSON.stringify([{uuid:db.database_id,name:'staging'}])});
   reject(/D1 name or UUID mismatch/,{FAKE_DB:JSON.stringify([{uuid:'other',name:db.database_name}])});
+  reject(/Invalid GOOGLE_CLIENT_ID format/,{GOOGLE_CLIENT_ID:'dummy-secret',GOOGLE_CLIENT_SECRET:'dummy-secret'});
+  reject(/Invalid GOOGLE_CLIENT_SECRET format/,{GOOGLE_CLIENT_SECRET:'123-test.apps.googleusercontent.com'});
+  reject(/Invalid GOOGLE_CLIENT_SECRET format/,{GOOGLE_CLIENT_SECRET:'456-other.apps.googleusercontent.com'});
   const path=join(cwd,'database/0014_purchase_release_lock.sql');
   writeFileSync(path,'-- changed');
   reject(/Unreviewed production migrations/);
