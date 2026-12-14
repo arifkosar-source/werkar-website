@@ -47,3 +47,20 @@ test("final approval readiness is restricted to active administrators and remain
   const response = await finalApprovalApi(request("final_approval", "POST"), {}, user("administrator"));
   assert.equal(response.status, 405);
 });
+
+test("review history and readiness are read in one database batch", async () => {
+ const evidence={id:"e1"};
+ const DB={
+  prepare(sql){return {bind(id){return {sql,id}}}},
+  async batch(statements){
+   assert.equal(statements.length,5);
+   assert.ok(statements.every(statement=>statement.id==="q1"));
+   assert.match(statements[4].sql,/ORDER BY created_at DESC,id DESC LIMIT 200/);
+   return [[{id:"q1"}],[],[],[evidence],[evidence]].map(results=>({results}));
+  }
+ };
+ const request=new Request("https://example.test/review?quotation_id=q1");
+ const response=await reviewEvidenceApi(request,{DB},{status:"active",roles:["auditor"]});
+ assert.equal(response.status,200);
+ assert.deepEqual((await response.json()).items,[evidence]);
+});

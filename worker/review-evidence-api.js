@@ -8,8 +8,9 @@ export async function reviewEvidenceApi(request,env,user){
  if(request.method==="GET"){
  const id=new URL(request.url).searchParams.get("quotation_id");
  if(!id||id.length>80)return json({error:"Invalid quotation"},400);
- const r=await env.DB.prepare("SELECT * FROM quotation_review_evidence WHERE quotation_id=? ORDER BY created_at DESC,id DESC LIMIT 200").bind(id).all();
- const [q,l,c,e]=await env.DB.batch(["quotations","quotation_lines","quotation_costs","quotation_review_evidence"].map((t,i)=>env.DB.prepare("SELECT * FROM "+t+" WHERE "+(i?"quotation_id":"id")+"=?").bind(id)));
+ const snapshotQueries=["quotations","quotation_lines","quotation_costs","quotation_review_evidence"].map((t,i)=>env.DB.prepare("SELECT * FROM "+t+" WHERE "+(i?"quotation_id":"id")+"=?").bind(id));
+ const history=env.DB.prepare("SELECT * FROM quotation_review_evidence WHERE quotation_id=? ORDER BY created_at DESC,id DESC LIMIT 200").bind(id);
+ const [q,l,c,e,r]=await env.DB.batch([...snapshotQueries,history]);
  if(!q.results?.length)return json({error:"Quotation not found"},404);
  const hash=await quotationSnapshot(q.results[0],l.results||[],c.results||[]);
  return json({items:r.results||[],limit:200,readiness:reviewReadiness(hash,e.results||[]),snapshot:hash});
