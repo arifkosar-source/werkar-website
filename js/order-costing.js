@@ -77,7 +77,11 @@
      if(!price)continue;
      offers.push({line,q,supplier:suppliers.get(q.supplier_id),link:linked.get(q.supplier_id),price});
    }
-   return offers.sort((a,b)=>a.price===b.price?b.q.quote_date.localeCompare(a.q.quote_date):a.price<b.price?-1:1);
+   return offers.sort((a,b)=>{
+     if(a.price!==b.price)return a.price<b.price?-1:1;
+     return b.q.quote_date.localeCompare(a.q.quote_date)||
+       a.q.id.localeCompare(b.q.id)||String(a.line.id??'').localeCompare(String(b.line.id??''));
+   });
  }
  function canReuse(records,quote,source,line,quantity,today,variant){
    const assignment=records.project_products?.find(x=>x.project_id===quote?.project_id&&x.product_id===line.product_id);

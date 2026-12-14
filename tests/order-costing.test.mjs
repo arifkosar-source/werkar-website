@@ -61,6 +61,10 @@ test('alternatives match active project, linked approved supplier, validity and 
  assert.equal(compare({},'2.').length,0);
  const sorted=compare({quotation_lines:[line,{...line,unit_price_decimal:'9.999999'}]});
  assert.equal(sorted[0].line.unit_price_decimal,'9.999999');
+ const equal=[{...line,id:'b'},{...line,id:'a'}];
+ for(const quotation_lines of [equal,[...equal].reverse()]){
+   assert.deepEqual(Array.from(compare({quotation_lines}),offer=>offer.line.id),['a','b']);
+ }
 });
 
 test('reuse requires a known unconfigured assignment and matching commercial terms',()=>{
