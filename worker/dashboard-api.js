@@ -16,7 +16,7 @@ export async function dashboardApi(request,env,actor){
  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Vancouver"}).format(new Date());
  if(!/^\d{4}-\d{2}-\d{2}$/.test(today))throw Error("Invalid report date");
  const queries=[
- "SELECT p.id,p.code,p.name,p.status,(SELECT COUNT(*) FROM quotations q WHERE q.project_id=p.id) AS quotation_count,(SELECT COUNT(*) FROM purchase_orders o JOIN quotations q ON q.id=o.quotation_id WHERE q.project_id=p.id) AS order_count,(SELECT COUNT(*) FROM shipments s JOIN purchase_orders o ON o.id=s.purchase_order_id JOIN quotations q ON q.id=o.quotation_id WHERE q.project_id=p.id AND s.planned_arrival<'" + today + "' AND s.status NOT IN ('delivered','closed','cancelled')) AS overdue_count FROM projects p ORDER BY p.code LIMIT 500",
+ "SELECT p.id,p.code,p.name,p.status,(SELECT COUNT(*) FROM quotations q WHERE q.project_id=p.id) AS quotation_count,(SELECT COUNT(*) FROM purchase_orders o JOIN quotations q ON q.id=o.quotation_id WHERE q.project_id=p.id) AS order_count,(SELECT COUNT(*) FROM shipments s JOIN purchase_orders o ON o.id=s.purchase_order_id JOIN quotations q ON q.id=o.quotation_id WHERE q.project_id=p.id AND o.status!='cancelled' AND s.planned_arrival<'" + today + "' AND s.status NOT IN ('delivered','closed','cancelled')) AS overdue_count FROM projects p ORDER BY p.code LIMIT 500",
  `WITH departures AS (
     SELECT shipment_id,MIN(event_date) AS actual FROM shipment_events
     WHERE event_type='dispatched' AND event_date<='${today}' GROUP BY shipment_id

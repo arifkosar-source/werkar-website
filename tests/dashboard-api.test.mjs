@@ -22,3 +22,26 @@ test("finance reports recorded CAD costs without inventing completeness",async()
  const r=await dashboardApi(new Request("https://example.com/api/admin/dashboard?view=finance"),{DB},"admin");
  assert.equal(r.status,200);const b=await r.json();assert.equal(b.rows[0].variance,"20.00");assert.equal(b.complete,false);
 });
+
+test("project performance excludes overdue shipments on cancelled orders",async t=>{
+ const {DatabaseSync}=await import("node:sqlite");
+ const db=new DatabaseSync(":memory:");
+ t.after(()=>db.close());
+ db.exec(`CREATE TABLE projects(id,code,name,status);
+ CREATE TABLE suppliers(id,name,country_code);
+ CREATE TABLE quotations(id,project_id,supplier_id,valid_until,status);
+ CREATE TABLE purchase_orders(id,quotation_id,status);
+ CREATE TABLE shipments(id,purchase_order_id,planned_arrival,planned_departure,status);
+ CREATE TABLE shipment_events(shipment_id,event_type,event_date);
+ CREATE TABLE shipment_documents(status);
+ INSERT INTO projects VALUES('p','P1','Synthetic','active');
+ INSERT INTO quotations VALUES('q','p','s',NULL,'accepted');
+ INSERT INTO purchase_orders VALUES('o1','q','cancelled'),('o2','q','issued');
+ INSERT INTO shipments VALUES
+ ('s1','o1','2020-01-01',NULL,'planned'),
+ ('s2','o2','2020-01-01',NULL,'planned'),
+ ('s3','o2','2020-01-01',NULL,'delivered');`);
+ const DB={prepare:sql=>db.prepare(sql),batch:statements=>statements.map(statement=>({results:statement.all()}))};
+ const response=await dashboardApi(new Request("https://example.com/api/admin/dashboard?view=performance"),{DB},"admin");
+ assert.equal((await response.json()).projects[0].overdue_count,1);
+});
