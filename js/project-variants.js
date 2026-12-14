@@ -14,16 +14,20 @@
  const rows=document.createElement("div"),add=document.createElement("button"),total=form.elements.quantity;
  add.type="button";add.textContent=t("+ Ölçü ve özellik ekle","+ Add specifications","+ Ajouter des détails","+ Details hinzufügen");
  rows.className="wk-specs";form.querySelector("button[data-master]").before(rows,add);
+ let nextVariant=1;
  function sum(){
    add.disabled=rows.childElementCount>=50;
    total.readOnly=!!rows.childElementCount;
    total.value=total.readOnly?[...rows.querySelectorAll('[data-key="qty"]')].reduce((n,input)=>n+Number(input.value),0):"";
  }
- function clear(){rows.replaceChildren();add.disabled=false;total.readOnly=false}
+ function clear(){nextVariant=1;rows.replaceChildren();add.disabled=false;total.readOnly=false}
  form.addEventListener("reset",clear);
  form.elements.product_id.addEventListener("change",()=>{if(total.readOnly){clear();total.value=""}});
  add.onclick=()=>{
    const row=document.createElement("fieldset");
+   const legend=document.createElement("legend");
+   legend.textContent=t("Varyant","Variant","Variante","Variante")+" "+nextVariant++;
+   row.append(legend);
    for(const [key,title] of Object.entries(labels)){
      const label=document.createElement("label"),input=document.createElement("input");
      input.dataset.key=key;label.textContent=title;
