@@ -42,7 +42,7 @@
    const cards=put(root,'div','');cards.setAttribute('aria-live','polite');
    function draw(){
      cards.replaceChildren();
-     const s=input.value.trim().replace(',','.');
+     const s=input.value.trim().replace(',','.').replace(/^\.(?=\d)/,'0.');
      if(s&&!/^\d+(\.\d{1,2})?$/.test(s)){put(cards,'p',w[8]);return}
      results(report,s).forEach((r,i)=>{
        const card=put(cards,'article','');put(card,'strong',w[i+2]);

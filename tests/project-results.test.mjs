@@ -48,3 +48,32 @@ test('10% sales target is separate from realized margin',()=>{
  assert.equal(actual.target,'1055.56');
  assert.equal(actual.margin,'5.00%');
 });
+
+test('sales field accepts fractions entered without a leading zero',()=>{
+ const element=()=>({
+   value:'',
+   children:[],
+   append(child){this.children.push(child)},
+   replaceChildren(){this.children=[]},
+   setAttribute(){},
+   style:{}
+ });
+ const browser={};
+ vm.runInNewContext(readFileSync('js/project-results.js','utf8'),{
+   window:browser,document:{createElement:element}
+ });
+ const root=element();
+ browser.werkarResults.mount(root,{
+   currency:'CAD',missing:[],rows:[{estimatedCount:1,estimated:'0.25'}]
+ },'tr');
+ const input=root.children[1].children[0];
+ const cards=root.children[3];
+ for(const value of [',50','.50']){
+   input.value=value;
+   input.oninput();
+   assert.equal(cards.children[0].children.at(-1).textContent,'Marj · 50.00%');
+ }
+ input.value=',';
+ input.oninput();
+ assert.equal(cards.children[0].textContent,'Geçerli bir satış tutarı girin.');
+});
