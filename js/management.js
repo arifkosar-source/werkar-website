@@ -438,7 +438,41 @@ function syncProjectOptions(){
    if(el.value!==old)el.dispatchEvent(new Event("change",{bubbles:true}));
  }
 }
+function catalogueDirectory(data,language,query="",brand=""){
+ const root="https://arifkosar-source.github.io/werkar-website/";
+ const suppliers=new Map((data.suppliers||[]).map(s=>[s.id,s.name]));
+ const links=new Map();
+ for(const row of data.supplier_products||[]){
+  const name=suppliers.get(row.supplier_id);
+  if(!name)continue;
+  if(!links.has(row.product_id))links.set(row.product_id,new Set());
+  links.get(row.product_id).add(name);
+ }
+ const normalize=value=>value.normalize("NFKD").toLowerCase().replace(/\p{M}/gu,"").replaceAll("ı","i");
+ const terms=normalize(query).trim().split(/\s+/);
+ return [
+  ["turkey","peksan","PEKSAN 2026"],
+  ["china","tali-doors","TALI DOORS"],
+  ["turkey","kent-kapi-urban","KENT KAPI · Urban"]
+ ].map(([country,slug,title])=>{
+  const folder="catalogs/"+country+"/"+slug+"/";
+  const path=folder+slug+".pdf";
+  const files=new Set([root+path,...["index","1-index","de-index","fr-index","index-mobile"].map(file=>root+folder+file+".html")]);
+  const products=[];
+  for(const product of data.products||[]){
+   let url;
+   try{url=new URL(product.catalogue_url)}catch{continue}
+   if(url.username||url.password||!files.has(url.origin+url.pathname))continue;
+   products.push([product.name,...(links.get(product.id)||[])].join(" · "));
+  }
+  return {slug,title,path,products,pdf:root+path,reader:root+folder+"index.html?lang="+language};
+ }).filter(card=>{
+  const text=normalize([card.title,card.slug,...card.products].join(" "));
+  return (!brand||brand===card.slug)&&terms.every(term=>text.includes(term));
+ });
+}
 function catalogueEditor(){
+ $("catalogue-editor")?.refreshDirectory?.();
  const owner=capabilities;
  if(!owner?.roles.includes("administrator")||$("catalogue-editor")||!$("brand-center"))return;
  const labels={
@@ -449,7 +483,41 @@ function catalogueEditor(){
  }[lang];
  function add(parent,tag,text=""){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
  const box=add($("brand-center"),"details");box.id="catalogue-editor";
- add(box,"summary",labels[0]);add(box,"p",labels[12]);
+ const copy={
+  en:["E-catalogues","Search by catalogue, product or supplier","All brands","Open catalogue","No linked products","No results","Prepare draft"],
+  tr:["E-Kataloglar","Katalog, ürün veya tedarikçi ara","Tüm markalar","Kataloğu aç","Bağlı ürün yok","Sonuç bulunamadı","Taslak hazırla"],
+  de:["E-Kataloge","Katalog, Produkt oder Lieferant suchen","Alle Marken","Katalog öffnen","Keine verknüpften Produkte","Keine Treffer","Entwurf vorbereiten"],
+  fr:["E-catalogues","Rechercher un catalogue, produit ou fournisseur","Toutes les marques","Ouvrir le catalogue","Aucun produit associé","Aucun résultat","Préparer un brouillon"]
+ }[lang];
+ add(box,"summary",copy[0]);
+ const search=add(add(box,"label",copy[1]),"input");search.type="search";
+ const brand=add(box,"select");brand.setAttribute("aria-label",copy[2]);
+ add(brand,"option",copy[2]).value="";
+ for(const card of catalogueDirectory({},lang))add(brand,"option",card.title).value=card.slug;
+ const grid=add(box,"div");grid.className="catalogue-grid";
+ let prepare;
+ function renderDirectory(){
+  grid.replaceChildren();
+  const cards=catalogueDirectory(records,lang,search.value,brand.value);
+  if(!cards.length)add(grid,"p",copy[5]).role="status";
+  for(const card of cards){
+   const section=add(grid,"article");
+   add(section,"h4",card.title);
+   for(const [label,url] of [[copy[3],card.reader],["PDF",card.pdf]]){
+    const link=add(section,"a",label);
+    link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+   }
+   if(card.products.length){
+    const ul=add(section,"ul");
+    for(const name of card.products)add(ul,"li",name);
+   }else add(section,"p",copy[4]);
+   if(prepare)button(section,copy[6],()=>prepare(card));
+  }
+ }
+ search.oninput=brand.onchange=box.refreshDirectory=renderDirectory;
+ renderDirectory();
+ add(box,"h4",labels[0]);add(box,"p",labels[12]);
+
  const status=add(box,"p");status.role="status";
  const list=add(box,"div");
  let busy=false,loaded=false;
@@ -463,6 +531,11 @@ function catalogueEditor(){
    if(owner!==capabilities)return;
    loaded=true;status.textContent="";list.replaceChildren();
    const fields=labels.slice(2,5).map(label=>add(add(list,"label",label),"input"));
+   prepare=card=>{
+    fields[0].value=items.find(i=>i.path===card.path)?.slug||card.slug;
+    fields[1].value=card.title;fields[2].value=card.path;fields[1].focus();
+   };
+   renderDirectory();
    fields[2].placeholder="catalogs/turkey/peksan/peksan.pdf";
    button(list,labels[5],()=>{
     const [slug,title,path]=fields.map(f=>f.value.trim());
@@ -539,7 +612,7 @@ function populate(resource,items){
  }
  renderProjectInformation();
  syncProjectOptions();
- if(["products","projects","project_products"].includes(resource))updateCatalog();
+ if(["products","projects","project_products","suppliers","supplier_products"].includes(resource))updateCatalog();
 }
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
 const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")];
