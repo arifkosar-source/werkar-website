@@ -808,6 +808,86 @@ function supplierLinks(products,ids){
  }
  return {catalogues:[...catalogues],websites:[...websites]};
 }
+function supplierComplianceDetails(container,supplier,products){
+ const labels={
+ en:["Supplier evidence","Loading…","No documents for this supplier.","Could not load documents.","Add document","Scope","Company","Profile only","Finished assembly","Linked product","Market (ISO)","Document title","Report ID","Issuer","Manufacturer / plant","Tested configuration","Evidence URL (HTTPS)","Expires on","Save document","Not verified","Expired","First 200 documents shown.","No expiry recorded"],
+ tr:["Tedarikçiye ait belgeler","Yükleniyor…","Bu tedarikçiye ait belge yok.","Belgeler yüklenemedi.","Belge ekle","Kapsam","Firma","Sadece profil","Bitmiş ürün","Bağlı ürün","Pazar (ISO)","Belge adı","Rapor numarası","Düzenleyen kurum","Üretici / tesis","Test edilen konfigürasyon","Belge bağlantısı (HTTPS)","Son geçerlilik tarihi","Belgeyi kaydet","Doğrulanmadı","Süresi doldu","İlk 200 belge gösteriliyor.","Son geçerlilik tarihi kayıtlı değil"],
+ de:["Lieferantennachweise","Lädt…","Keine Nachweise für diesen Lieferanten.","Nachweise konnten nicht geladen werden.","Nachweis hinzufügen","Umfang","Unternehmen","Nur Profil","Fertigprodukt","Verknüpftes Produkt","Markt (ISO)","Dokumenttitel","Berichtsnummer","Aussteller","Hersteller / Werk","Geprüfte Konfiguration","Nachweislink (HTTPS)","Gültig bis","Nachweis speichern","Nicht verifiziert","Abgelaufen","Die ersten 200 Nachweise werden angezeigt.","Kein Ablaufdatum erfasst"],
+ fr:["Justificatifs du fournisseur","Chargement…","Aucun justificatif pour ce fournisseur.","Impossible de charger les justificatifs.","Ajouter un document","Portée","Entreprise","Profilé seul","Produit assemblé","Produit associé","Marché (ISO)","Titre du document","Numéro du rapport","Organisme émetteur","Fabricant / usine","Configuration testée","Lien du justificatif (HTTPS)","Valable jusqu’au","Enregistrer","Non vérifié","Expiré","Les 200 premiers documents sont affichés.","Aucune date d’expiration enregistrée"]
+ }[lang];
+ const make=(parent,tag,text="")=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el};
+ const box=make(container,"details");box.id="supplier-compliance";box.open=true;
+ make(box,"summary",labels[0]);
+ const output=make(box,"div");output.setAttribute("role","status");
+ const scopes={company:labels[6],profile:labels[7],finished_assembly:labels[8]};
+ const current=session,path="supplier_compliance?supplier_id="+encodeURIComponent(supplier.id);
+ let loadId=0;
+ const live=()=>current===session&&selectedSupplierId===supplier.id&&box.isConnected;
+ const refresh=async()=>{
+   const request=++loadId;
+   output.textContent=labels[1];
+   try{
+     const data=await api("GET",undefined,path);
+     if(!live()||request!==loadId)return;
+     output.replaceChildren();
+     const docs=(data.items||[]).filter(d=>d.supplier_id===supplier.id&&Object.hasOwn(scopes,d.scope));
+     for(const doc of docs){
+       const row=make(output,"p",[doc.title,scopes[doc.scope],doc.sku,doc.market_country,
+         doc.reference,doc.issuer,doc.maker,doc.configuration,doc.expires_on||labels[22],
+         doc.status==="expired"?labels[20]:labels[19]].filter(Boolean).join(" · "));
+       try{
+         const link=new URL(doc.evidence_url);
+         if(link.protocol==="https:"&&!link.username&&!link.password){
+           const a=make(row,"a"," ↗ "+labels[16]);a.href=link.href;a.target="_blank";a.rel="noopener noreferrer";
+         }
+       }catch{}
+     }
+     if(!docs.length)output.textContent=labels[2];
+     if(data.has_more)make(output,"p",labels[21]);
+   }catch{if(live()&&request===loadId)output.textContent=labels[3]}
+ };
+ if(capabilities.write.includes("supplier_compliance")&&!supplier.archived_at){
+   const editor=make(box,"details");make(editor,"summary",labels[4]);
+   const form=make(editor,"form");
+   const select=(name,title,options)=>{
+     const label=make(form,"label",title),el=make(label,"select");el.name=name;
+     for(const [value,text] of options){const option=make(el,"option",text);option.value=value}
+     return el;
+   };
+   const input=(name,title,type,max,required=false)=>{
+     const label=make(form,"label",title),el=make(label,"input");
+     el.name=name;el.type=type;if(max)el.maxLength=max;el.required=required;return el;
+   };
+   const scope=select("scope",labels[5],Object.entries(scopes));
+   const product=select("product_id",labels[9],[["","—"],...products.map(p=>[p.id,p.sku+" · "+p.name])]);
+   const market=input("market_country",labels[10],"text",2,true);market.pattern="[A-Z]{2}";
+   market.addEventListener("input",()=>{market.value=market.value.toUpperCase()});
+   input("title",labels[11],"text",200,true);
+   input("reference",labels[12],"text",200,true);
+   input("issuer",labels[13],"text",200,true);
+   const maker=input("maker",labels[14],"text",200);
+   const config=input("configuration",labels[15],"text",1000);
+   input("evidence_url",labels[16],"url",1000,true);
+   input("expires_on",labels[17],"date");
+   const button=make(form,"button",labels[18]);button.type="submit";
+   const feedback=make(form,"p");feedback.setAttribute("role","status");
+   const sync=()=>{for(const el of [product,maker,config]){
+     const company=scope.value==="company";el.disabled=company;el.required=!company;el.parentElement.hidden=company;
+   }};
+   scope.addEventListener("change",sync);sync();
+   form.addEventListener("submit",async event=>{
+     event.preventDefault();if(!live()||button.disabled)return;
+     button.disabled=true;feedback.textContent="";
+     try{
+       await api("POST",Object.fromEntries(new FormData(form)),path);
+       if(!live())return;
+       form.reset();sync();editor.open=false;await refresh();
+     }catch(error){if(live())feedback.textContent=error.message}
+     finally{if(live())button.disabled=false}
+   });
+ }
+ refresh();
+}
 function supplierDetails(container,supplier,ids,openStatus){
  const copy={
   en:["Products","Quotes","Compliance documents","Change history","Impact preview","Archive","Restore","Archived","Loaded records only. Existing links are retained. Archived suppliers cannot receive new orders.","No records","Loading…"],
@@ -837,15 +917,11 @@ function supplierDetails(container,supplier,ids,openStatus){
  const summary=[];
  if(read("supplier_products")&&read("products")){
    const products=(records.products||[]).filter(p=>ids.has(p.id));
-   const names=new Map(products.map(p=>[p.id,p.sku]));
    section(copy[0],products,p=>[p.sku,p.name,p.model,p.technical_specs],"image_url");
    summary.push(copy[0]+" "+products.length);
-   if(read("product_compliance")){
-     const docs=(records.product_compliance||[]).filter(d=>names.has(d.product_id));
-     section(copy[2],docs,d=>[names.get(d.product_id),d.market_country,d.requirement,d.status],"evidence_url");
-     summary.push(copy[2]+" "+docs.length);
-   }
  }
+ if(read("supplier_compliance"))supplierComplianceDetails(container,supplier,
+   (records.products||[]).filter(p=>ids.has(p.id)));
  if(read("quotations")){
    const quotes=(records.quotations||[]).filter(q=>q.supplier_id===supplier.id);
    section(copy[1],quotes,q=>[q.reference,q.quote_date,q.status,q.currency,q.incoterm,q.named_place,q.valid_until]);

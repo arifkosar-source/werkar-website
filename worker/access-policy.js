@@ -1,6 +1,6 @@
 const readGroups={
  project_manager:["projects","products","suppliers","quotations","quotation_lines","quotation_costs","shipments","shipment_events","shipment_summary","dashboard","cost_report"],
- procurement:["projects","products","suppliers","product_compliance","project_products","supplier_products","quotation_totals","quotations","quotation_lines","quotation_costs","quotation_decisions","purchase_orders"],
+ procurement:["projects","products","suppliers","product_compliance","supplier_compliance","project_products","supplier_products","quotation_totals","quotations","quotation_lines","quotation_costs","quotation_decisions","purchase_orders"],
  logistics:["projects","purchase_orders","shipments","shipment_packages","shipment_documents","shipment_events","shipment_summary"],
  finance:["projects","quotations","quotation_totals","quotation_costs","purchase_orders","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"]
 };
