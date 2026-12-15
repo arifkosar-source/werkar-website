@@ -1,3 +1,4 @@
+import {supplierComplianceApi} from "./supplier-compliance-api.js";
 import {catalogueApi} from "./catalogue-api.js";
 import {brandingPublicApi, brandingAdminApi, brandedDocumentApi} from "./branding-api.js";
 import {exportExpensesApi} from "./export-expenses-api.js";
@@ -170,7 +171,7 @@ async function adminApi(request, env, pathname, ctx) {
       return json({items:result.results||[],limit:200});
     }
     if(resource==="session"&&request.method==="GET"){
-      const resources=["projects","suppliers","products","product_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","purchase_order_preview","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
+      const resources=["projects","suppliers","products","product_compliance","supplier_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","purchase_order_preview","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
       return json({name:user.display_name,roles:user.roles,job_queue:await queueEnabled(env),auth_provider:env.AUTH_PROVIDER==="google"?"google":"cloudflare_access",read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
     }
     const allowed=permits(user,resource,request.method);
@@ -179,6 +180,7 @@ async function adminApi(request, env, pathname, ctx) {
     if(!allowed)return json({error:"Forbidden"},403);
     actor=user.id;
   }
+  if (pathname === "/api/admin/supplier_compliance") return supplierComplianceApi(request, env, actor);
   if (pathname === "/api/admin/dashboard") return dashboardApi(request, env, actor);
   if (pathname === "/api/admin/projects" || pathname.startsWith("/api/admin/projects/")) return projectApi(request, env, actor);
   if (["/api/admin/suppliers", "/api/admin/products", "/api/admin/product_compliance"].includes(pathname)) return masterDataApi(request, env, actor);

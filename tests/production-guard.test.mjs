@@ -30,6 +30,9 @@ esac
     assert.match(result.stderr,pattern);
   }
   const users=(total,admins)=>JSON.stringify([{success:true,results:[{total,admins}]}]);
+  // The staged supplier migration must not be implicitly promoted to production.
+  reject(/Unreviewed production migrations/);
+  unlinkSync(join(cwd,'database/0024_supplier_compliance_documents.sql'));
   reject(/before first deployment/,{FAKE_USERS:users(0,0),GOOGLE_BOOTSTRAP_ADMIN_EMAIL:''});
   reject(/No active administrator/,{FAKE_USERS:users(1,0)});
   reject(/Invalid administrator audit/,{FAKE_USERS:'[]'});

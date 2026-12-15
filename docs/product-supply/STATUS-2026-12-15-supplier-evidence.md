@@ -1,0 +1,9 @@
+# Supplier compliance evidence (2026-12-15)
+
+**Approved scope:** track evidence by supplier and retrieve it from the supplier panel. This is an additive Stage 4 change, not authorization to migrate, deploy, or merge to production.
+
+- The supplier details panel uses its own authenticated, supplier-scoped endpoint. Records for products shared across suppliers are not copied or inferred. Existing project/market compliance records are unchanged and are not backfilled as supplier evidence.
+- Authorized staff can read evidence; only an administrator can add it. Company records cannot be attached to a product. Profile and finished-assembly records must reference a product linked to that supplier and identify the maker and tested configuration. No supplier document is automatically verified or accepted for a project. An elapsed provided date marks a record expired; an absent date is not proof it is current. Links refer to existing HTTPS evidence; this change does not host files or make records public.
+- Review branch baseline: `1ae84158e514932f7ae6e9390574a4974395cad6`. Local Node suite (148 tests) and database integrity checks passed; the isolated two-supplier SQLite fixture checks owner, scope, expiry and the unchanged project compliance table. A DOM-level test verifies delayed responses do not leak between selections. Authenticated browser acceptance has not been run.
+- Before authenticated staging acceptance, review migration order and recovery point, apply only new `0024_supplier_compliance_documents.sql` to the staging D1 through the existing procedure, and verify the isolated target. Then use two synthetic suppliers with one shared product: A's assembly report must not appear for B; a profile-only record for B must not verify B's assembly or affect the project's compliance. Check an administrator and an authorized read-only role.
+- Production manifest is intentionally not updated. No live or remote staging database writes performed.
