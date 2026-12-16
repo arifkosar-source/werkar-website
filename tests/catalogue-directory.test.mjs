@@ -27,3 +27,19 @@ test('match trusted files, join suppliers by product and filter Turkish text',()
  assert.equal(directory(data,'tr','izmir','peksan').length,0);
  assert.equal(directory(data,'en','','tali-doors').length,1);
 });
+
+test('localized catalogue readers link products only to their own catalogue',()=>{
+ const readers=['index','1-index','de-index','fr-index','index-mobile'];
+ for(const lang of ['en','tr','de','fr']){
+  const cards=directory({},lang);
+  const products=cards.flatMap(({slug,reader})=>readers.map(file=>({
+   id:slug+'/'+file,
+   name:slug+'/'+file,
+   catalogue_url:new URL(file+'.html?lang='+lang,reader).href
+  })));
+  const results=directory({products},lang);
+  for(const card of results){
+   assert.deepEqual(card.products,readers.map(file=>card.slug+'/'+file));
+  }
+ }
+});
