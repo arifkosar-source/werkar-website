@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dijital Showroom — WERKAR inceleme taslağı</title>
+<link rel="stylesheet" href="../../css/site-content.css">
+<style>
+  body { margin:0; font:1rem/1.55 system-ui,sans-serif; color:#202326; background:#f6f6f4 }
+  header { background:#171c21; color:white }
+  header, main { padding:clamp(1rem,4vw,3rem) }
+  header img { display:block; width:min(15rem,100%); margin-bottom:1rem }
+  nav, .grid { display:flex; flex-wrap:wrap; gap:1rem }
+  nav a { color:inherit }
+  main { max-width:72rem; margin:auto }
+  section { padding:2rem 0; border-bottom:1px solid #e1e3e4 }
+  article { flex:1 1 16rem; padding:1rem; background:white; border:1px solid #e1e3e4 }
+  .cta { display:inline-block; background:#bd202b; color:white; padding:.6rem .85rem; margin-right:.5rem }
+  a:focus-visible { outline:3px solid currentColor; outline-offset:3px }
+</style>
+<header>
+  <img src="../../images/brand/werkar-logo-acik-yatay-tr.svg" alt="WERKAR">
+  <nav aria-label="Showroom ekranları">
+    <a href="#showroom">Showroom</a><a href="#kapilar">Kapılar</a>
+    <a href="#pencereler">Pencereler</a><a href="#urun">Ürün detayı</a>
+  </nav>
+</header>
+<main>
+  <section id="showroom">
+    <h1>Dijital Showroom</h1>
+    <p>İnceleme taslağı · Ürün ailelerini ve katalog kaynaklarını proje bazında inceleyin.</p>
+    <a class="cta" href="#kapilar">Kapıları incele</a>
+    <a class="cta" href="#pencereler">Pencereleri incele</a>
+  </section>
+  <section id="kapilar">
+    <h2>Kapılar</h2>
+    <div class="grid">
+      <article><h3>PEKSAN PKS 002</h3><p>Lake iç kapı</p><a href="#urun">Ürün detayını incele</a></article>
+      <article><h3>Kent Kapı URB DV 1001</h3><p>Urban Diva</p><a href="../../catalogs/turkey/kent-kapi-urban/index.html?lang=tr">Üretici kataloğu</a></article>
+    </div>
+  </section>
+  <section id="pencereler">
+    <h2>Pencereler</h2>
+    <div class="grid">
+      <article><h3>Enderpen Highline Classic</h3><p>PVC profil. Tam pencere konfigürasyonu doğrulama bekliyor.</p><a href="../../catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html?lang=tr">Üretici kataloğu</a></article>
+    </div>
+  </section>
+  <section id="urun">
+    <h2>PEKSAN PKS 002</h2>
+    <dl><dt>Üretici</dt><dd>PEKSAN</dd><dt>Ürün grubu</dt><dd>Lake iç kapı</dd>
+    <dt>Ölçüler, uygunluk belgeleri ve numune</dt><dd>Proje bazında doğrulama bekliyor</dd></dl>
+    <a href="../../catalogs/turkey/peksan/index.html?lang=tr">Üretici kataloğu</a>
+  </section>
+</main>
+</html>
