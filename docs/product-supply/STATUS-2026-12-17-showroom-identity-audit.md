@@ -13,3 +13,7 @@
 Üç sentetik Node kontrolü geçti. Aynı ürün ve ölçülerde adet ve alan sırası değişse de kimlik sabit kaldı. Ürün veya ölçü değiştiğinde kimlik değişti.
 
 Pencere ekranındaki Enderpen Highline Classic mevcut katalogda PVC profil olarak kayıtlı. Tam pencere konfigürasyonu ve yayın izni açık. Sıradaki adım, tam model kaynağı bulunduğunda panel ürünü ve üreticiyle teyitli eşleşmeyi kaydetmek.
+
+## SQL kısıtları
+
+Stage 4 dalındaki 0003, 0018, 0022 ve 0023 dosyaları okundu. Yerel bellek içi SQLite deneyi tedarikçi-ürün ve proje-ürün yabancı anahtarlarını doğruladı. Katalog revizyonu tablosunda ürün FK'si yok. Teklif varyantı NULL veya 64 karakter küçük harfli hex kabul ediyor, seri adı reddediliyor. Proje ve teklif tabloları testte asgari şemayla temsil edildi. Canlı/staging D1 incelenmedi. Sonraki adım PKS 002 ve URB DV 1001 için yetkili okuma ortamında mevcut ürün ID/SKU eşleşmesini doğrulamak ve PR #13 ile örtüşmeyi kontrol etmek.
