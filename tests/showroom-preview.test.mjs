@@ -18,9 +18,14 @@ test('all four showroom sections are reachable and catalogue readers exist', () 
   assert.deepEqual(sections, ['showroom', 'kapilar', 'pencereler', 'urun']);
   const links = [...preview.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match => match[1]);
   for (const section of sections) assert.ok(links.includes('#' + section), section);
+  const details = [...preview.matchAll(/<article id="([^"]+)">\s*<h3>([^<]+)<\/h3>/g)]
+    .map(([, id, title]) => [id, title]);
+  assert.deepEqual(details, [['urun-peksan', 'PEKSAN PKS 002'], ['urun-kent', 'Kent Kapı URB DV 1001']]);
+  for (const [id] of details) assert.ok(links.includes('#' + id), id);
+  const targets = new Set([...sections, ...details.map(([id]) => id)]);
   for (const href of links) {
     if (href.startsWith('#')) {
-      assert.ok(sections.includes(href.slice(1)), href);
+      assert.ok(targets.has(href.slice(1)), href);
       continue;
     }
     if (href === 'https://www.enderpen.com.tr/products/technical-comparison/') continue;
