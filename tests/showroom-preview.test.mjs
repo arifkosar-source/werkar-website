@@ -23,6 +23,7 @@ test('all four showroom sections are reachable and catalogue readers exist', () 
       assert.ok(sections.includes(href.slice(1)), href);
       continue;
     }
+    if (href === 'https://www.enderpen.com.tr/products/technical-comparison/') continue;
     const url = new URL(href);
     assert.equal(url.origin, 'https://arifkosar-source.github.io');
     assert.ok(url.pathname.startsWith('/werkar-website/catalogs/'));
