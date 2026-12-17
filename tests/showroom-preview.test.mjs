@@ -61,3 +61,18 @@ test('narrow showroom screens stack cards and keep both family links easy to tap
   assert.match(css, /\.cta\s*\{[^}]*min-height:\s*44px\b/);
   assert.match(css, /@media\s*\(max-width:\s*36rem\)\s*\{\s*\.showroom-actions,\s*\.grid\s*\{[^}]*flex-direction:\s*column\b/);
 });
+
+test('Enderpen classic reader points to a packaged mobile reader with all its pages', () => {
+  const directory = 'catalogs/turkey/enderpen/';
+  const classic = read(directory + 'WERKAR_Enderpen_2027.html');
+  const mobile = classic.match(/location\.replace\("(WERKAR_Enderpen_2027-mobile\.html)"/)?.[1];
+  assert.ok(mobile, 'classic redirect target');
+  const html = read(directory + mobile);
+  const pages = [...html.matchAll(/"(WERKAR_Enderpen_2027-mobile\/\d+\.jpg)"/g)]
+    .map(([, page]) => page);
+  assert.ok(pages.length > 1, 'mobile reader has multiple pages');
+  for (const page of new Set(pages)) {
+    const image = readFileSync(new URL('../' + directory + page, import.meta.url));
+    assert.equal(image.subarray(0, 3).toString('hex'), 'ffd8ff', page);
+  }
+});
