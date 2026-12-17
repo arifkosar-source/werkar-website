@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {closeSync, openSync, readFileSync, readSync} from 'node:fs';
 import test from 'node:test';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -32,7 +32,21 @@ test('all four showroom sections are reachable and catalogue readers exist', () 
     const url = new URL(href);
     assert.equal(url.origin, 'https://arifkosar-source.github.io');
     assert.ok(url.pathname.startsWith('/werkar-website/catalogs/'));
-    assert.match(read(url.pathname.slice('/werkar-website/'.length)), /<title>/i);
+    const reader = new URL('../' + url.pathname.slice('/werkar-website/'.length), import.meta.url);
+    const html = readFileSync(reader, 'utf8');
+    assert.match(html, /<title>/i);
+    // Enderpen uses a standalone flipbook without a PDF fallback.
+    if (url.pathname.endsWith('/enderpen/WERKAR_Enderpen_2027.html')) continue;
+    const pdf = html.match(/<a id="pdf" href="([^"]+)"/)?.[1];
+    assert.match(pdf ?? '', /^[a-z0-9-]+\.pdf$/i, 'reader has a local PDF fallback');
+    const fd = openSync(new URL(pdf, reader), 'r');
+    try {
+      const header = Buffer.alloc(5);
+      assert.equal(readSync(fd, header, 0, header.length, 0), header.length);
+      assert.equal(header.toString('ascii'), '%PDF-', pdf);
+    } finally {
+      closeSync(fd);
+    }
   }
 });
 
