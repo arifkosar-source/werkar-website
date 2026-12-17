@@ -35,3 +35,15 @@ test('all four showroom sections are reachable and catalogue readers exist', () 
     assert.match(read(url.pathname.slice('/werkar-website/'.length)), /<title>/i);
   }
 });
+
+test('narrow showroom screens stack cards and keep both family links easy to tap', () => {
+  const viewport = preview.match(/<meta name="viewport" content="([^"]+)"/)?.[1];
+  assert.ok(viewport?.includes('width=device-width'));
+  const actions = preview.match(/<div class="showroom-actions">([\s\S]*?)<\/div>/)?.[1] ?? '';
+  const familyLinks = [...actions.matchAll(/<a class="cta" href="(#[^"]+)"/g)]
+    .map(([, href]) => href);
+  assert.deepEqual(familyLinks, ['#kapilar', '#pencereler']);
+  const css = [...preview.matchAll(/<style>([\s\S]*?)<\/style>/g)].at(-1)?.[1] ?? '';
+  assert.match(css, /\.cta\s*\{[^}]*min-height:\s*44px\b/);
+  assert.match(css, /@media\s*\(max-width:\s*36rem\)\s*\{\s*\.showroom-actions,\s*\.grid\s*\{[^}]*flex-direction:\s*column\b/);
+});
