@@ -22,7 +22,12 @@
   main { max-width:72rem; margin:auto }
   section { padding:2rem 0; border-bottom:1px solid #e1e3e4 }
   article { flex:1 1 16rem; padding:1rem; background:white; border:1px solid #e1e3e4 }
-  .cta { display:inline-block; background:#bd202b; color:white; padding:.6rem .85rem; margin-right:.5rem }
+  .showroom-actions { display:flex; flex-wrap:wrap; gap:.5rem }
+  .cta { display:inline-flex; align-items:center; box-sizing:border-box; min-height:44px; background:#bd202b; color:white; padding:.6rem .85rem }
+  @media (max-width:36rem) {
+    .showroom-actions, .grid { flex-direction:column }
+    .grid > article { flex:auto; overflow-wrap:anywhere }
+  }
   a:focus-visible { outline:3px solid currentColor; outline-offset:3px }
 </style>
 <header>
@@ -36,8 +41,10 @@
   <section id="showroom">
     <h1>Dijital Showroom</h1>
     <p>İnceleme taslağı · Ürün ailelerini ve katalog kaynaklarını proje bazında inceleyin.</p>
-    <a class="cta" href="#kapilar">Kapıları incele</a>
-    <a class="cta" href="#pencereler">Pencereleri incele</a>
+    <div class="showroom-actions">
+      <a class="cta" href="#kapilar">Kapıları incele</a>
+      <a class="cta" href="#pencereler">Pencereleri incele</a>
+    </div>
   </section>
   <section id="kapilar">
     <h2>Kapılar</h2>
