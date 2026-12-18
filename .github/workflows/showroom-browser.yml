@@ -78,7 +78,7 @@ jobs:
                   assert destination.netloc == 'arifkosar-source.github.io' and destination.scheme == 'https'
                   assert destination.path == '/werkar-website/' + expected and destination.query == 'lang=tr'
                   local_url = Path(expected).resolve().as_uri() + '?lang=tr'
-                  script(link + '.href = ' + json.dumps(local_url) + '; ' + link + '.focus()')
+                  script('const anchor = ' + link + '; anchor.href = ' + json.dumps(local_url) + '; anchor.focus()')
                   press(chr(0xE007))
                   assert script('return location.href') == local_url, model
                   assert title in script('return document.title'), model
