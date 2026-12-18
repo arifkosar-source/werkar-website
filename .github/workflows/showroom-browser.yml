@@ -1,7 +1,7 @@
 name: Showroom Chrome acceptance
 on:
   push:
-    branches: [review/showroom-browser-check-20261218]
+    branches: [review/showroom-browser-return-20261218]
     paths: [.github/workflows/showroom-browser.yml]
 permissions:
   contents: read
@@ -58,6 +58,14 @@ jobs:
                   assert script("return getComputedStyle(document.activeElement).clipPath") == 'none', width
                   press(chr(0xE007))
                   assert script("return document.activeElement.id") == 'showroom', width
+                  for model in ('peksan', 'kent'):
+                      script(f"Array.from(document.querySelectorAll('#kapilar a')).find(a => a.hash === '#urun-{model}').focus()")
+                      press(chr(0xE007))
+                      assert script('return location.hash') == '#urun-' + model, (width, model)
+                      script(f"Array.from(document.querySelectorAll('#urun-{model} a')).find(a => a.hash === '#kapilar').focus()")
+                      press(chr(0xE007))
+                      assert script('return location.hash') == '#kapilar', (width, model)
+                      assert script('return document.activeElement.id') == 'kapilar', (width, model)
                   print(f'{width}px: no horizontal overflow, Tab and Enter passed')
           finally:
               with urlopen(Request('http://localhost:9515' + base, method='DELETE'), timeout=15):
