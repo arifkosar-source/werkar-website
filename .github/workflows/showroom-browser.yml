@@ -1,0 +1,65 @@
+name: Showroom Chrome acceptance
+on:
+  push:
+    branches: [review/showroom-browser-check-20261218]
+    paths: [.github/workflows/showroom-browser.yml]
+permissions:
+  contents: read
+jobs:
+  keyboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check keyboard focus and horizontal overflow
+        run: |
+          chromedriver --port=9515 > /tmp/showroom-chromedriver.log 2>&1 &
+          trap 'kill $!' EXIT
+          curl --fail --silent --retry 5 --retry-connrefused http://localhost:9515/status
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          def request(path, data=None):
+              body = json.dumps(data).encode() if data is not None else None
+              req = Request('http://localhost:9515' + path, body,
+                            {'Content-Type': 'application/json'})
+              with urlopen(req, timeout=15) as response:
+                  return json.load(response)['value']
+
+          session = request('/session', {'capabilities': {'alwaysMatch': {
+              'browserName': 'chrome',
+              'goog:chromeOptions': {'args': ['--headless=new']}
+          }}})['sessionId']
+          base = '/session/' + session
+          try:
+              url = Path('docs/product-supply/showroom-layout-preview.html').resolve().as_uri()
+
+              def script(code):
+                  return request(base + '/execute/sync', {'script': code, 'args': []})
+
+              def press(key):
+                  request(base + '/actions', {'actions': [{'type': 'key', 'id': 'keyboard',
+                      'actions': [{'type': 'keyDown', 'value': key}, {'type': 'keyUp', 'value': key}]}]})
+
+              for width in (320, 390, 1280):
+                  request(base + '/goog/cdp/execute', {
+                      'cmd': 'Emulation.setDeviceMetricsOverride',
+                      'params': {'width': width, 'height': 800, 'deviceScaleFactor': 1, 'mobile': False}
+                  })
+                  request(base + '/url', {'url': url})
+                  assert script('return innerWidth') == width, width
+                  assert script('return document.documentElement.scrollWidth') <= width, width
+                  press(chr(0xE004))
+                  assert script("return document.activeElement.matches('.skip-link')"), width
+                  assert script("return getComputedStyle(document.activeElement).clipPath") == 'none', width
+                  press(chr(0xE007))
+                  assert script("return document.activeElement.id") == 'showroom', width
+                  print(f'{width}px: no horizontal overflow, Tab and Enter passed')
+          finally:
+              with urlopen(Request('http://localhost:9515' + base, method='DELETE'), timeout=15):
+                  pass
+          PY
