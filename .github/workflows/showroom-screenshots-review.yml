@@ -1,0 +1,53 @@
+name: Showroom visual review
+on:
+  push:
+    branches: ['review/showroom-screenshots-20261218']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install playwright==1.55.0
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          from shutil import which
+          from playwright.sync_api import sync_playwright
+
+          output = Path('showroom-review')
+          output.mkdir()
+          source = Path('docs/product-supply/showroom-layout-preview.html').resolve().as_uri()
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch(executable_path=which('google-chrome'))
+              for width, height in ((390, 844), (1280, 900)):
+                  page = browser.new_page(viewport={'width': width, 'height': height})
+                  page.goto(source)
+                  assert page.locator('header img').evaluate('(img) => img.complete && img.naturalWidth > 0')
+                  for section in ('showroom', 'kapilar', 'pencereler', 'urun'):
+                      target = page.locator(f'section#{section}')
+                      assert target.locator('h1, h2').is_visible()
+                      if section == 'showroom':
+                          target = page.locator('body')
+                          page.evaluate("""() => {
+                              for (const section of document.querySelectorAll('main section:not(#showroom)')) {
+                                  section.hidden = true;
+                              }
+                          }""")
+                      target.screenshot(path=str(output / f'{width}-{section}.png'))
+                      if section == 'showroom':
+                          page.reload()
+                  page.close()
+              browser.close()
+          assert len(list(output.glob('*.png'))) == 8
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: werkar-showroom-review
+          path: showroom-review/*.png
+          if-no-files-found: error
+          retention-days: 7
