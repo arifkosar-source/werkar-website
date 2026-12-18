@@ -1,7 +1,7 @@
 name: Showroom Chrome acceptance
 on:
   push:
-    branches: [review/showroom-browser-catalogues-20261218]
+    branches: [review/showroom-mobile-catalogue-return-20261218]
     paths: [.github/workflows/showroom-browser.yml]
 permissions:
   contents: read
@@ -69,6 +69,10 @@ jobs:
                       assert script('return location.hash') == '#kapilar', (width, model)
                       assert script('return document.activeElement.id') == 'kapilar', (width, model)
                   print(f'{width}px: no horizontal overflow, Tab and Enter passed')
+              request(base + '/goog/cdp/execute', {
+                  'cmd': 'Emulation.setDeviceMetricsOverride',
+                  'params': {'width': 390, 'height': 800, 'deviceScaleFactor': 1, 'mobile': False}
+              })
               for model, folder, title in (('peksan', 'peksan', 'PEKSAN'),
                                            ('kent', 'kent-kapi-urban', 'KENT KAPI')):
                   request(base + '/url', {'url': url})
@@ -80,10 +84,13 @@ jobs:
                   local_url = Path(expected).resolve().as_uri() + '?lang=tr'
                   script('const anchor = ' + link + '; anchor.href = ' + json.dumps(local_url) + '; anchor.focus()')
                   press(chr(0xE007))
-                  assert script('return location.href') == local_url, model
+                  assert script('return location.href') == local_url.replace('/index.html', '/index-mobile.html'), model
                   assert title in script('return document.title'), model
                   assert script("const page = document.querySelector('#page'); return page?.complete && page.naturalWidth > 0"), model
-                  print(f'{title}: catalogue linked and first page loaded')
+                  script("document.querySelector('#back').focus()")
+                  press(chr(0xE007))
+                  assert script('return location.href') == Path('catalogues.html').resolve().as_uri() + '?lang=tr', model
+                  print(f'{title}: mobile redirect, first page and Turkish catalogue return passed')
           finally:
               with urlopen(Request('http://localhost:9515' + base, method='DELETE'), timeout=15):
                   pass
