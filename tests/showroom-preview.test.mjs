@@ -76,3 +76,10 @@ test('Enderpen classic reader points to a packaged mobile reader with all its pa
     assert.equal(image.subarray(0, 3).toString('hex'), 'ffd8ff', page);
   }
 });
+
+test('the skip link is the first navigation link and targets focusable content', () => {
+  const firstLink = preview.match(/<a\b[^>]*>/)?.[0];
+  assert.match(firstLink ?? '', /class="skip-link" href="#showroom"/);
+  assert.match(preview, /<section id="showroom" tabindex="-1">/);
+  assert.match(preview, /\.skip-link:not\(:focus\)\s*\{\s*clip-path:inset\(50%\)/);
+});
