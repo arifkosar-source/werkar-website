@@ -28,8 +28,11 @@
     .showroom-actions, .grid { flex-direction:column }
     .grid > article { flex:auto; overflow-wrap:anywhere }
   }
+  .skip-link { position:absolute; top:1rem; left:1rem; z-index:1; padding:.65rem 1rem; background:white; color:#171c21 }
+  .skip-link:not(:focus) { clip-path:inset(50%) }
   a:focus-visible { outline:3px solid currentColor; outline-offset:3px }
 </style>
+<a class="skip-link" href="#showroom">Ana içeriğe geç</a>
 <header>
   <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MDAiIGhlaWdodD0iMTA0IiB2aWV3Qm94PSIwIDAgNTAwIDEwNCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InQgZCI+PHRpdGxlIGlkPSJ0Ij5XZXJrYXIgYcOnxLFrIHRlbWEgeWF0YXkgbG9nbzwvdGl0bGU+PGRlc2MgaWQ9ImQiPldlcmthciBmbGF0IHZlY3RvciBsb2dvIGFydHdvcms8L2Rlc2M+PGcgdHJhbnNmb3JtPSJzY2FsZSguOTQpIj48cmVjdCB4PSIxLjUiIHk9IjEuNSIgd2lkdGg9IjEwNSIgaGVpZ2h0PSIxMDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2NiZDBkNSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZmlsbD0iI2VkMWMyZSIgZD0iTTIyIDI4aDIwbC0xLjUgNTFIMjJ6IE00NiAyOGgyNEw0OCA3OUgyOS41eiBNNzUgMjhoMjJMNzMgNzlINTF6Ii8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTQwLjUgMjhoNUwyNiA3OWgtNC41eiBNNjkgMjhoNUw1Mi41IDc5aC01eiIvPjwvZz48dGV4dCB4PSIxMjYiIHk9IjQ5IiBmb250LWZhbWlseT0iTW9udHNlcnJhdCwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzYiIGZvbnQtd2VpZ2h0PSI4MDAiIGxldHRlci1zcGFjaW5nPSIuNCIgZmlsbD0iIzIwMjQyYiI+V0VSS0FSPC90ZXh0Pjx0ZXh0IHg9IjEyNyIgeT0iNzYiIGZvbnQtZmFtaWx5PSJNb250c2VycmF0LCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNS41IiBmb250LXdlaWdodD0iNTAwIiBmaWxsPSIjNTU1YjY0Ij5LYXDEsSwgUGVuY2VyZSB2ZSBNaW1hcmkgw4fDtnrDvG1sZXI8L3RleHQ+PC9zdmc+" alt="WERKAR">
   <nav aria-label="Showroom ekranları">
@@ -38,7 +41,7 @@
   </nav>
 </header>
 <main>
-  <section id="showroom">
+  <section id="showroom" tabindex="-1">
     <h1>Dijital Showroom</h1>
     <p>İnceleme taslağı · Ürün ailelerini ve katalog kaynaklarını proje bazında inceleyin.</p>
     <div class="showroom-actions">
