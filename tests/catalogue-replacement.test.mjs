@@ -12,7 +12,10 @@ test('a withdrawn catalogue needs a new draft and retains its PDF history', asyn
   const db = {
     prepare(query) {
       const statement = sqlite.prepare(query);
-      return { bind: (...values) => ({ first: () => statement.get(...values) }) };
+      return {
+        all: () => ({ results: statement.all() }),
+        bind: (...values) => ({ first: () => statement.get(...values) })
+      };
     }
   };
   const origin = 'https://example.test';
@@ -44,4 +47,11 @@ test('a withdrawn catalogue needs a new draft and retains its PDF history', asyn
     [4, 'draft', replacement],
     [5, 'approved', replacement]
   ]);
+
+  const history = await catalogueApi(
+    new Request(origin + '/api/admin/catalogues'), db,
+    { roles: ['administrator'] }, body => body
+  );
+  assert.deepEqual(history.items.map(({ revision }) => revision), [5, 4, 3, 2, 1]);
+  assert.ok(history.items.every(item => !Object.hasOwn(item, 'actor')));
 });
