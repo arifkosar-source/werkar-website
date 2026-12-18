@@ -1,0 +1,38 @@
+name: Showroom section focus
+on:
+  push:
+    branches: ['review/showroom-section-focus-ci-20261218']
+permissions:
+  contents: read
+jobs:
+  focus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install playwright==1.55.0
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          from shutil import which
+          from playwright.sync_api import sync_playwright
+
+          preview = Path('docs/product-supply/showroom-layout-preview.html').resolve().as_uri()
+          chrome = which('google-chrome')
+          assert chrome, 'Chrome missing from the runner'
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch(executable_path=chrome)
+              for width in (320, 390, 1280):
+                  page = browser.new_page(viewport={'width': width, 'height': 850})
+                  for target in ('pencereler', 'urun'):
+                      page.goto(preview)
+                      page.locator(f'nav a[href="#{target}"]').focus()
+                      page.keyboard.press('Enter')
+                      assert page.evaluate('document.activeElement.id') == target, (width, target)
+                      assert page.evaluate('location.hash') == '#' + target, (width, target)
+                      print(f'{width}px {target}: PASS')
+                  page.close()
+              browser.close()
+          PY
