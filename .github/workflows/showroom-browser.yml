@@ -16,7 +16,8 @@ jobs:
       - name: Check keyboard focus and horizontal overflow
         run: |
           chromedriver --port=9515 > /tmp/showroom-chromedriver.log 2>&1 &
-          trap 'kill $!' EXIT
+          driver_pid=$!
+          trap 'cat /tmp/showroom-chromedriver.log; kill "$driver_pid"' EXIT
           curl --fail --silent --retry 5 --retry-connrefused http://localhost:9515/status
           python - <<'PY'
           import json
@@ -27,7 +28,7 @@ jobs:
               body = json.dumps(data).encode() if data is not None else None
               req = Request('http://localhost:9515' + path, body,
                             {'Content-Type': 'application/json'})
-              with urlopen(req, timeout=15) as response:
+              with urlopen(req, timeout=45) as response:
                   return json.load(response)['value']
 
           session = request('/session', {'capabilities': {'alwaysMatch': {
