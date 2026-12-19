@@ -120,6 +120,12 @@ jobs:
                       page.get_by_label('Tüm markalar').select_option('peksan')
                       expect(page.locator('.catalogue-grid article')).to_have_count(1)
                       expect(page.locator('.catalogue-grid article')).to_contain_text('PEKSAN 2026')
+                      catalogue = page.locator('.catalogue-grid article')
+                      reader = catalogue.get_by_role('link', name='Kataloğu aç')
+                      pdf = catalogue.get_by_role('link', name='PDF', exact=True)
+                      root = 'https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/'
+                      expect(reader).to_have_attribute('href', root + 'index.html?lang=tr')
+                      expect(pdf).to_have_attribute('href', root + 'peksan.pdf')
                       page.get_by_role('button', name='Taslak hazırla', exact=True).click()
                       expect(page.get_by_label('Kod', exact=True)).to_have_value('peksan')
                       expect(page.get_by_label('PDF yolu', exact=True)).to_have_value('catalogs/turkey/peksan/peksan.pdf')
