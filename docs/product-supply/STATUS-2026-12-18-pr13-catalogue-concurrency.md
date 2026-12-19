@@ -12,6 +12,8 @@ Sonraki adım, yetkili ve izole panelde katalog revizyonu kabulü. Mevcut kanıt
 
 [Stage 4 iş akışı](https://github.com/arifkosar-source/werkar-website/blob/bc83c75d5a384d8990a37ae34138c688185e6cd7/.github/workflows/stage4-tests.yml) `tests/*.test.mjs` ile PDF değiştirme testini dosya adı üzerinden kapsıyor. PR #13'ün mevcut hedefi `review/werkar-supply-release`, iş akışının pull request hedefleri ise `main` ve `stage-4-project-management`. Bu nedenle yeni test için doğrulanmış inceleme CI'sı [50396788349](https://github.com/arifkosar-source/werkar-website/actions/runs/50396788349) kabul kanıtı olarak saklanıyor. Sonraki entegrasyonda test dosyasını taşı; ana iş akışındaki test komutunu değiştirmek gerekmiyor. Yetkili izole panel kabulü açık.
 
-### 19 Aralık 2026 — Panel kabulünün başlangıç noktası
+### 19 Aralık 2026 — Panel bağlantısı düzeltmesi
 
-PR #13 kaynak sürümü `bc83c75`: [Worker](https://github.com/arifkosar-source/werkar-website/blob/bc83c75d5a384d8990a37ae34138c688185e6cd7/worker/index.js) yönetici katalog revizyonu API'sine yönlendiriyor. İncelenen `management.html` ve `js/management.js` bu uç noktayı çağırmıyor. Bu nedenle [Node 22 CI sonucu](https://github.com/arifkosar-source/werkar-website/actions/runs/50421042472) API davranışını kanıtlıyor. Panel ekranından taslak, onay ve geri çekme adımlarını kapsayan kabul için önce mevcut e-katalog panelinde revizyon denetimlerini bağla, ardından izole tarayıcı testinde sentetik kayıt ile doğrula. Bu turda yalnızca kaynak incelemesi yapıldı.
+Önceki inceleme tam API yolunu aradığı için mevcut panel bağlantısını gözden kaçırdı. `js/management.js` içindeki `catalogueEditor()`, Marka Merkezi altında mevcut genel istemciye kaynak adı olarak `catalogues` geçiriyor. İstemci tam yolu oluşturuyor. Taslak, onay ve geri çekme kontrolleri kaynakta mevcut.
+
+Yerel Node VM testi, sentetik yöneticiye editör eklendiğini ve Yenile düğmesinin katalog GET çağrısı yaptığını doğruladı. Denetçi için editör eklenmedi. Sonraki adım mevcut ekranı izole tarayıcıda sentetik verilerle uçtan uca doğrulamak.
