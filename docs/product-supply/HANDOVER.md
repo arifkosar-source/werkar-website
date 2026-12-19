@@ -25,3 +25,7 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 ## 2026-12-19 — E-katalog boş sonuçtan dönüş
 
 `fb4eadcd9dd221bcc55f75d1e3d8386ebcc66880`: [Chrome CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50519773595) 390 ve 1280 px'de geçti. Sentetik tedarikçi araması ve TALI filtresi boş sonuç mesajını üretti. Aramayı temizlemek TALI kartını geri getirdi ve marka seçimini korudu. Sıradaki adım yetkili staging oturumuyla salt okunur kabul kontrolü.
+
+## 2026-12-19 — PEKSAN kartının katalog ve PDF hedefleri
+
+`353e329ecfb802e1a9bbc386e5733932c72e0206`: [Chrome CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50526579933) 390 ve 1280 px'de geçti. PEKSAN kartı Türkçe okuyucuya ve ilgili PDF'ye bağlanıyor. Test bağlantı hedeflerini doğruladı. Sıradaki adım yetkili staging oturumunda okuyucu ve PDF bağlantılarını salt okunur açarak doğrulamak.
