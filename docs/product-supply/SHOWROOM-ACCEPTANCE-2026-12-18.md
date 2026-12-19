@@ -9,6 +9,10 @@
 | Depodaki katalog kopyaları, hedef adres ve dil | [Chrome](https://github.com/arifkosar-source/werkar-website/actions/runs/50228124112) |
 | 390 px'de PEKSAN ve Kent katalog yönlendirmesi, ilk görsel ve Türkçe listeye dönüş | [Chrome](https://github.com/arifkosar-source/werkar-website/actions/runs/50235953056) |
 
+## 19 Aralık 2026 — Görsel inceleme paketi
+
+[GitHub Actions görsel paketi](https://github.com/arifkosar-source/werkar-website/actions/runs/50343659118/artifacts/17246693578), ana ekran, kapı koleksiyonları, pencere sistemleri ve ürün detayının 390 ve 1280 px için sekiz Chrome görüntüsünü içerir. [Kaynak ve CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50343659118). CI logonun yüklendiğini ve dört bölüm başlığının görünür olduğunu sınadı. Paketin GitHub'daki saklama süresi 25 Aralık 2026'da doluyor. Görsel onay ve yayın izinleri açık.
+
 ## Açık kabul maddeleri
 
 - Dört ekranın görsel onayı.
