@@ -45,3 +45,7 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 ## 20 Aralık 2026 — PEKSAN Türkçe mobil okuyucu
 
 [Doğrudan mobil adres](https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/index-mobile.html?lang=tr) Chrome'da açıldı. Dil seçimi TR, toplam sayfa sayısı 31 ve Sonraki düğmesinden sonra sayaç 2 olarak görüldü. Katalog listesi ve klasik görünüm bağlantıları `lang=tr` içeriyor. Doğrudan mobil adres doğrulandı. Sıradaki adım dar ekran girişinden otomatik yönlendirmeyi ve yetkili staging panelinden geçişi doğrulamak.
+
+## 20 Aralık 2026 — PEKSAN otomatik mobil yönlendirmesi
+
+`3ac3c6aad9defa1655ab57c93223c61dcc761b70`: [Chrome CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50556379744) 390 px genişlikte kamuya açık ana okuyucudan mobil okuyucuya yönlendirmeyi doğruladı. `lang=tr`, URL çapasının metni ve TR dil seçimi korundu. Çapanın ilgili sayfaya kaydırma davranışı test edilmedi. Yetkili staging panelinden bağlantı geçişi açık; sıradaki adım salt okunur kabul kontrolü.
