@@ -1,0 +1,55 @@
+name: Catalogue editor browser review
+on:
+  push:
+    branches: ['review/catalogue-editor-browser-20261219']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install playwright==1.55.0
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          from shutil import which
+          from playwright.sync_api import sync_playwright, expect
+
+          source = Path('js/management.js').read_text()
+          editor = source[source.index('function catalogueEditor(){'):source.index('function updateCatalog(){')]
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch(executable_path=which('google-chrome'))
+              for width in (390, 1280):
+                  page = browser.new_page(viewport={'width': width, 'height': 850})
+                  page.route('**/*', lambda route: route.abort())
+                  page.set_content('<section id="brand-center"></section>')
+                  page.add_script_tag(content="""
+                      const $ = id => document.getElementById(id);
+                      const lang = 'tr';
+                      const capabilities = {roles: ['administrator']};
+                      const items = [];
+                      async function api(method, body, resource) {
+                          if (resource !== 'catalogues') throw Error('Unexpected resource');
+                          if (method === 'GET') return {items: [...items].reverse()};
+                          if (body.revision !== items.length) throw Error('Wrong prior revision');
+                          items.push({...items.at(-1), ...body, revision: body.revision + 1});
+                      }
+                  """ + editor + '\ncatalogueEditor();')
+                  page.get_by_text('Katalog sürümleri', exact=True).click()
+                  page.get_by_label('Kod', exact=True).fill('synthetic')
+                  page.get_by_label('Başlık', exact=True).fill('Synthetic PDF')
+                  page.get_by_label('PDF yolu', exact=True).fill('catalogs/synthetic.pdf')
+                  page.get_by_role('button', name='Taslak kaydet', exact=True).click()
+                  expect(page.get_by_text('synthetic · v1 · Synthetic PDF · Taslak', exact=False)).to_be_visible()
+                  page.get_by_role('button', name='Onayla', exact=True).click()
+                  expect(page.get_by_text('synthetic · v2 · Synthetic PDF · Onaylı', exact=False)).to_be_visible()
+                  page.get_by_role('button', name='Geri çek', exact=True).click()
+                  expect(page.get_by_text('synthetic · v3 · Synthetic PDF · Geri çekildi', exact=False)).to_be_visible()
+                  expect(page.locator('#catalogue-editor p').filter(has_text='Synthetic PDF')).to_have_count(3)
+                  page.close()
+              browser.close()
+          PY
