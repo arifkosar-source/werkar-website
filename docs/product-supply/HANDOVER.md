@@ -29,3 +29,7 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 ## 2026-12-19 — PEKSAN kartının katalog ve PDF hedefleri
 
 `353e329ecfb802e1a9bbc386e5733932c72e0206`: [Chrome CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50526579933) 390 ve 1280 px'de geçti. PEKSAN kartı Türkçe okuyucuya ve ilgili PDF'ye bağlanıyor. Test bağlantı hedeflerini doğruladı. Sıradaki adım yetkili staging oturumunda okuyucu ve PDF bağlantılarını salt okunur açarak doğrulamak.
+
+## 2026-12-19 — PEKSAN okuyucu kaynak kontrolü
+
+[PEKSAN masaüstü okuyucu kaynağı](https://github.com/arifkosar-source/werkar-website/blob/main/catalogs/turkey/peksan/index.html) ve [mobil okuyucu kaynağı](https://github.com/arifkosar-source/werkar-website/blob/main/catalogs/turkey/peksan/index-mobile.html) GitHub üzerinden okundu. Masaüstü HTML'si dokunmatik veya dar ekranda, `classic` parametresi yoksa, sorgu parametrelerini ve sayfa çapasını koruyarak mobil okuyucuya yönlendiriyor. İncelenen panel review dalında bu katalog dosyaları bulunmadı. Web aracı kamuya açık okuyucu ve PDF adreslerini açamadı. PDF içeriği ve yayın erişilebilirliği bu turda doğrulanmadı. [Panel bağlantı testi](https://github.com/arifkosar-source/werkar-website/actions/runs/50526579933) ayrı kanıttır. Sıradaki adım tarayıcıda gerçek okuyucu ve PDF teslimini, ardından yetkili staging panelinden bağlantı geçişini kontrol etmek.
