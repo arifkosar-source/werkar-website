@@ -11,3 +11,7 @@ Sonraki adım, yetkili ve izole panelde katalog revizyonu kabulü. Mevcut kanıt
 ### 19 Aralık 2026 — Stage 4 CI kapsamı
 
 [Stage 4 iş akışı](https://github.com/arifkosar-source/werkar-website/blob/bc83c75d5a384d8990a37ae34138c688185e6cd7/.github/workflows/stage4-tests.yml) `tests/*.test.mjs` ile PDF değiştirme testini dosya adı üzerinden kapsıyor. PR #13'ün mevcut hedefi `review/werkar-supply-release`, iş akışının pull request hedefleri ise `main` ve `stage-4-project-management`. Bu nedenle yeni test için doğrulanmış inceleme CI'sı [50396788349](https://github.com/arifkosar-source/werkar-website/actions/runs/50396788349) kabul kanıtı olarak saklanıyor. Sonraki entegrasyonda test dosyasını taşı; ana iş akışındaki test komutunu değiştirmek gerekmiyor. Yetkili izole panel kabulü açık.
+
+### 19 Aralık 2026 — Panel kabulünün başlangıç noktası
+
+PR #13 kaynak sürümü `bc83c75`: [Worker](https://github.com/arifkosar-source/werkar-website/blob/bc83c75d5a384d8990a37ae34138c688185e6cd7/worker/index.js) yönetici katalog revizyonu API'sine yönlendiriyor. İncelenen `management.html` ve `js/management.js` bu uç noktayı çağırmıyor. Bu nedenle [Node 22 CI sonucu](https://github.com/arifkosar-source/werkar-website/actions/runs/50421042472) API davranışını kanıtlıyor. Panel ekranından taslak, onay ve geri çekme adımlarını kapsayan kabul için önce mevcut e-katalog panelinde revizyon denetimlerini bağla, ardından izole tarayıcı testinde sentetik kayıt ile doğrula. Bu turda yalnızca kaynak incelemesi yapıldı.
