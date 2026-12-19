@@ -15,4 +15,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-default-type=module --test tests/catalogue-replacement.test.mjs tests/catalogue-concurrent-approval.test.mjs
+      - run: node --experimental-default-type=module --test tests/catalogue-replacement.test.mjs tests/catalogue-concurrent-approval.test.mjs tests/catalogue-editor-integration.test.mjs
