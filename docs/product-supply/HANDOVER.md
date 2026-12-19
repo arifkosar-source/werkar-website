@@ -21,3 +21,7 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 ## 2026-12-19 — Birleşik e-katalog araması ve marka filtresi
 - Test commit’i `0f56a7f39df60f6137ac668f837af351da1f73b5`, [başarılı Chrome CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50489713709). Sentetik tedarikçi araması TALI DOORS filtresinde boş sonuç, PEKSAN filtresinde tek eşleşme verdi (390 ve 1280 px).
 - Sonraki adım: Yetkili staging oturumuyla salt okunur kontrol veya erişim yoksa mevcut marka varlıklarıyla showroom inceleme taslağı.
+
+## 2026-12-19 — E-katalog boş sonuçtan dönüş
+
+`fb4eadcd9dd221bcc55f75d1e3d8386ebcc66880`: [Chrome CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50519773595) 390 ve 1280 px'de geçti. Sentetik tedarikçi araması ve TALI filtresi boş sonuç mesajını üretti. Aramayı temizlemek TALI kartını geri getirdi ve marka seçimini korudu. Sıradaki adım yetkili staging oturumuyla salt okunur kabul kontrolü.
