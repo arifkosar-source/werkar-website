@@ -78,7 +78,14 @@ jobs:
                       page.add_script_tag(content="""
                           const $ = id => document.getElementById(id);
                           const lang = 'tr';
-                          const records = {};
+                          const records = {
+                            products: [{
+                              id: 'p1', name: 'Numune Kapı',
+                              catalogue_url: 'https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/index.html?lang=tr'
+                            }],
+                            suppliers: [{id: 's1', name: 'Işık Tedarik'}],
+                            supplier_products: [{product_id: 'p1', supplier_id: 's1'}]
+                          };
                           const capabilities = {roles: ['administrator']};
                           async function api(method, body, resource) {
                               const response = await fetch('/api/admin/' + resource, {
@@ -91,6 +98,12 @@ jobs:
                           }
                       """ + editor + '\ncatalogueEditor();')
                       page.get_by_text('E-Kataloglar', exact=True).click()
+                      search = page.get_by_label('Katalog, ürün veya tedarikçi ara')
+                      search.fill('isik tedarik')
+                      matches = page.locator('.catalogue-grid article')
+                      expect(matches).to_have_count(1)
+                      expect(matches).to_contain_text('PEKSAN 2026')
+                      search.fill('')
                       page.get_by_label('Tüm markalar').select_option('peksan')
                       expect(page.locator('.catalogue-grid article')).to_have_count(1)
                       expect(page.locator('.catalogue-grid article')).to_contain_text('PEKSAN 2026')
