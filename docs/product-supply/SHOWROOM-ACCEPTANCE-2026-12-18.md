@@ -32,3 +32,7 @@ Sonraki adım, görsel inceleme sonrasında model/SKU eşleşmesini sentetik ver
 [Katalog kaynak testi](https://github.com/arifkosar-source/werkar-website/blob/c7a9328e328b58cdc61f1680cb81e18e1e718bac/docs/product-supply/SHOWROOM-PILOT-SOURCE-TEST-20261217.md) ve [sentetik teklif/varyant testi](https://github.com/arifkosar-source/werkar-website/blob/29c6c94276d762d5360fb9d87f1ca3da2054be1c/docs/product-supply/STATUS-2026-12-18-showroom-quote-variant.md) mevcut kanıtlardır. [Şema denetiminde](https://github.com/arifkosar-source/werkar-website/blob/f23357f26d264acb84c021fb223b8805b388773a/docs/product-supply/STATUS-2026-12-17-showroom-identity-audit.md) ayrı üretici anahtarı ve katalog revizyonundan ürüne yabancı anahtar bulunmadı.
 
 Sonraki adım, yetkili ortamda iki kapı modelinin ürün kimliği ve SKU'sunu salt okunur teyit etmek. Sıfır veya birden çok eşleşmede kayıt beklemede kalır. Varyant kontrolü doğrulanmış ürünün ölçü ve özellikleriyle yapılır. Bu oturumda yeni test çalıştırılmadı ve panel verisi okunmadı.
+
+## 19 Aralık 2026 — Görsel paket bütünlüğü
+
+[İnceleme paketi](https://github.com/arifkosar-source/werkar-website/actions/runs/50343659118/artifacts/17246693578) indirildi. SHA-256 GitHub kaydıyla eşleşti, ZIP bütünlük kontrolü geçti ve sekiz PNG dosyası başarıyla açıldı. Dört ekranın her biri 390 ve 1280 px tarayıcı genişlikleri için pakette yer alıyor. Bu kontrol dosya bütünlüğü kapsamındadır. Sıradaki adım ekranların görsel kabulü ve üretici görsellerinin izin kaydıdır.
