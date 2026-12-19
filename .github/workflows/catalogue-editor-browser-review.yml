@@ -12,44 +12,95 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: python -m pip install playwright==1.55.0
       - run: |
           python - <<'PY'
+          import json
+          import subprocess
           from pathlib import Path
           from shutil import which
           from playwright.sync_api import sync_playwright, expect
 
           source = Path('js/management.js').read_text()
           editor = source[source.index('function catalogueEditor(){'):source.index('function updateCatalog(){')]
+          backend = """
+          import {createInterface} from 'node:readline';
+          import {readFileSync} from 'node:fs';
+          import {DatabaseSync} from 'node:sqlite';
+          import {catalogueApi} from './worker/catalogue-api.js';
+          const sqlite = new DatabaseSync(':memory:');
+          sqlite.exec(readFileSync('database/0023_catalogue_revisions.sql', 'utf8'));
+          const db = {prepare(query) {
+            const statement = sqlite.prepare(query);
+            return {
+              all: () => ({results: statement.all()}),
+              bind: (...args) => ({first: () => statement.get(...args)})
+            };
+          }};
+          for await (const line of createInterface({input: process.stdin})) {
+            const {method, body} = JSON.parse(line);
+            const request = new Request('http://catalogue.test/api/admin/catalogues', {
+              method,
+              headers: {origin: 'http://catalogue.test', 'content-type': 'application/json'},
+              body: body ?? undefined
+            });
+            const reply = await catalogueApi(request, db, {
+              id: 'synthetic-admin', roles: ['administrator']
+            }, (data, status = 200) => ({data, status}));
+            console.log(JSON.stringify(reply));
+          }
+          sqlite.close();
+          """
           with sync_playwright() as playwright:
               browser = playwright.chromium.launch(executable_path=which('google-chrome'))
               for width in (390, 1280):
                   page = browser.new_page(viewport={'width': width, 'height': 850})
-                  page.route('**/*', lambda route: route.abort())
-                  page.set_content('<section id="brand-center"></section>')
-                  page.add_script_tag(content="""
-                      const $ = id => document.getElementById(id);
-                      const lang = 'tr';
-                      const capabilities = {roles: ['administrator']};
-                      const items = [];
-                      async function api(method, body, resource) {
-                          if (resource !== 'catalogues') throw Error('Unexpected resource');
-                          if (method === 'GET') return {items: [...items].reverse()};
-                          if (body.revision !== items.length) throw Error('Wrong prior revision');
-                          items.push({...items.at(-1), ...body, revision: body.revision + 1});
-                      }
-                  """ + editor + '\ncatalogueEditor();')
-                  page.get_by_text('Katalog sürümleri', exact=True).click()
-                  page.get_by_label('Kod', exact=True).fill('synthetic')
-                  page.get_by_label('Başlık', exact=True).fill('Synthetic PDF')
-                  page.get_by_label('PDF yolu', exact=True).fill('catalogs/synthetic.pdf')
-                  page.get_by_role('button', name='Taslak kaydet', exact=True).click()
-                  expect(page.get_by_text('synthetic · v1 · Synthetic PDF · Taslak', exact=False)).to_be_visible()
-                  page.get_by_role('button', name='Onayla', exact=True).click()
-                  expect(page.get_by_text('synthetic · v2 · Synthetic PDF · Onaylı', exact=False)).to_be_visible()
-                  page.get_by_role('button', name='Geri çek', exact=True).click()
-                  expect(page.get_by_text('synthetic · v3 · Synthetic PDF · Geri çekildi', exact=False)).to_be_visible()
-                  expect(page.locator('#catalogue-editor p').filter(has_text='Synthetic PDF')).to_have_count(3)
-                  page.close()
+                  with subprocess.Popen(
+                      ['node', '--experimental-default-type=module', '--input-type=module', '-e', backend],
+                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+                  ) as service:
+                      def route_request(route):
+                          request = route.request
+                          if request.url == 'http://catalogue.test/':
+                              route.fulfill(status=200, content_type='text/html', body='<section id="brand-center"></section>')
+                          elif request.url == 'http://catalogue.test/api/admin/catalogues':
+                              service.stdin.write(json.dumps({'method': request.method, 'body': request.post_data}) + '\n')
+                              service.stdin.flush()
+                              reply = json.loads(service.stdout.readline())
+                              route.fulfill(status=reply['status'], json=reply['data'])
+                          else:
+                              route.abort()
+                      page.route('**/*', route_request)
+                      page.goto('http://catalogue.test/')
+                      page.add_script_tag(content="""
+                          const $ = id => document.getElementById(id);
+                          const lang = 'tr';
+                          const capabilities = {roles: ['administrator']};
+                          async function api(method, body, resource) {
+                              const response = await fetch('/api/admin/' + resource, {
+                                  method, headers: {'content-type': 'application/json'},
+                                  body: body ? JSON.stringify(body) : undefined
+                              });
+                              const result = await response.json();
+                              if (!response.ok) throw Error(result.error);
+                              return result;
+                          }
+                      """ + editor + '\ncatalogueEditor();')
+                      page.get_by_text('Katalog sürümleri', exact=True).click()
+                      page.get_by_label('Kod', exact=True).fill('synthetic')
+                      page.get_by_label('Başlık', exact=True).fill('Synthetic PDF')
+                      page.get_by_label('PDF yolu', exact=True).fill('catalogs/synthetic.pdf')
+                      page.get_by_role('button', name='Taslak kaydet', exact=True).click()
+                      expect(page.get_by_text('synthetic · v1 · Synthetic PDF · Taslak', exact=False)).to_be_visible()
+                      page.get_by_role('button', name='Onayla', exact=True).click()
+                      expect(page.get_by_text('synthetic · v2 · Synthetic PDF · Onaylı', exact=False)).to_be_visible()
+                      page.get_by_role('button', name='Geri çek', exact=True).click()
+                      expect(page.get_by_text('synthetic · v3 · Synthetic PDF · Geri çekildi', exact=False)).to_be_visible()
+                      expect(page.locator('#catalogue-editor p').filter(has_text='Synthetic PDF')).to_have_count(3)
+                      page.close()
+                      service.stdin.close()
               browser.close()
           PY
