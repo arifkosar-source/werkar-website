@@ -106,7 +106,7 @@ jobs:
                       brand = page.get_by_label('Tüm markalar')
                       brand.select_option('tali-doors')
                       expect(matches).to_have_count(0)
-                      expect(page.get_by_role('status')).to_have_text('Sonuç bulunamadı')
+                      expect(page.locator('.catalogue-grid').get_by_role('status')).to_have_text('Sonuç bulunamadı')
                       expect(search).to_have_value('isik tedarik')
                       search.fill('')
                       expect(matches).to_have_count(1)
