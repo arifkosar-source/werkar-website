@@ -104,7 +104,7 @@ jobs:
                       expect(matches).to_have_count(1)
                       expect(matches).to_contain_text('PEKSAN 2026')
                       brand = page.get_by_label('Tüm markalar')
-                      brand.select_option('tali')
+                      brand.select_option('tali-doors')
                       expect(matches).to_have_count(0)
                       expect(page.get_by_text('Sonuç bulunamadı', exact=True)).to_be_visible()
                       brand.select_option('peksan')
