@@ -17,3 +17,7 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 - Kod: `fae638ae11e2a7311e9cf7e072d08466d2856451`. Yalnızca review dalındaki tarayıcı senaryosu güncellendi.
 - Kanıt: [GitHub Actions #50483937794](https://github.com/arifkosar-source/werkar-website/actions/runs/50483937794) tarayıcı adımı başarılı. Sentetik Işık Tedarik ilişkisiyle ASCII arama 390 ve 1280 pikselde yalnızca PEKSAN kataloğunu buldu.
 - Açık: Kimlik doğrulamalı staging Worker üzerinde doğrulama bekliyor. Sonraki adım: katalog listesini ve tedarikçi aramasını yetkili staging oturumunda salt okunur doğrula.
+
+## 2026-12-19 — Birleşik e-katalog araması ve marka filtresi
+- Test commit’i `0f56a7f39df60f6137ac668f837af351da1f73b5`, [başarılı Chrome CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50489713709). Sentetik tedarikçi araması TALI DOORS filtresinde boş sonuç, PEKSAN filtresinde tek eşleşme verdi (390 ve 1280 px).
+- Sonraki adım: Yetkili staging oturumuyla salt okunur kontrol veya erişim yoksa mevcut marka varlıklarıyla showroom inceleme taslağı.
