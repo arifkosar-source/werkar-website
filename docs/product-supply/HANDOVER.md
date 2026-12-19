@@ -33,3 +33,7 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 ## 2026-12-19 — PEKSAN okuyucu kaynak kontrolü
 
 [PEKSAN masaüstü okuyucu kaynağı](https://github.com/arifkosar-source/werkar-website/blob/main/catalogs/turkey/peksan/index.html) ve [mobil okuyucu kaynağı](https://github.com/arifkosar-source/werkar-website/blob/main/catalogs/turkey/peksan/index-mobile.html) GitHub üzerinden okundu. Masaüstü HTML'si dokunmatik veya dar ekranda, `classic` parametresi yoksa, sorgu parametrelerini ve sayfa çapasını koruyarak mobil okuyucuya yönlendiriyor. İncelenen panel review dalında bu katalog dosyaları bulunmadı. Web aracı kamuya açık okuyucu ve PDF adreslerini açamadı. PDF içeriği ve yayın erişilebilirliği bu turda doğrulanmadı. [Panel bağlantı testi](https://github.com/arifkosar-source/werkar-website/actions/runs/50526579933) ayrı kanıttır. Sıradaki adım tarayıcıda gerçek okuyucu ve PDF teslimini, ardından yetkili staging panelinden bağlantı geçişini kontrol etmek.
+
+## 19 Aralık 2026 — PEKSAN canlı okuyucu tarayıcı kontrolü
+
+[Türkçe okuyucu](https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/index.html?lang=tr) Chrome'da açıldı. Türkçe kontroller ve 31 sayfa görüldü. Sonraki sayfa düğmesi sayacı ve sayfa görseli etiketini 1'den 2'ye taşıdı. PDF indirme bağlantısı görüldü. PDF içeriği, mobil yönlendirme ve yetkili staging panelinden geçiş ayrı doğrulama bekliyor. Sıradaki adım PDF'nin açılmasını ve yetkili paneldeki bağlantı geçişini salt okunur doğrulamak.
