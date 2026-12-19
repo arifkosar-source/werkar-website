@@ -37,3 +37,7 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 ## 19 Aralık 2026 — PEKSAN canlı okuyucu tarayıcı kontrolü
 
 [Türkçe okuyucu](https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/index.html?lang=tr) Chrome'da açıldı. Türkçe kontroller ve 31 sayfa görüldü. Sonraki sayfa düğmesi sayacı ve sayfa görseli etiketini 1'den 2'ye taşıdı. PDF indirme bağlantısı görüldü. PDF içeriği, mobil yönlendirme ve yetkili staging panelinden geçiş ayrı doğrulama bekliyor. Sıradaki adım PDF'nin açılmasını ve yetkili paneldeki bağlantı geçişini salt okunur doğrulamak.
+
+## 20 Aralık 2026 — PEKSAN PDF tarayıcı kontrolü
+
+[Kamuya açık PEKSAN PDF](https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/peksan.pdf) Chrome PDF görüntüleyicisinde açıldı. Kapak ve sonraki sayfadaki PEKSAN tanıtım bölümü görüntülendi. Önceki bağlantı testini tamamlayan bu salt okunur kontrol PDF'nin doğrudan teslimini doğruladı. Yetkili staging panelinden geçiş ve mobil okuyucu yönlendirmesi açık. Sıradaki adım mobil okuyucunun Türkçe parametresini koruduğunu tarayıcıda doğrulamak.
