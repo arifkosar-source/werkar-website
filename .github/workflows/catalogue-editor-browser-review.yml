@@ -153,3 +153,20 @@ jobs:
                       service.stdin.close()
               browser.close()
           PY
+
+      - name: Verify PEKSAN mobile redirect
+        run: |
+          python - <<'PY'
+          from shutil import which
+          from playwright.sync_api import sync_playwright, expect
+
+          root = 'https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/'
+          suffix = '?lang=tr#page-2'
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch(executable_path=which('google-chrome'))
+              page = browser.new_page(viewport={'width': 390, 'height': 844})
+              page.goto(root + 'index.html' + suffix, wait_until='domcontentloaded')
+              expect(page).to_have_url(root + 'index-mobile.html' + suffix)
+              expect(page.get_by_label('Dilinizi seçin')).to_have_value('tr')
+              browser.close()
+          PY
