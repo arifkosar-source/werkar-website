@@ -76,9 +76,17 @@
     });
     panel.innerHTML=`<h2>${names[product][i]}</h2><div class="spec-cards range-cards">${cards.join('')}</div>`;
     panel.dataset.lang=lang;
-    panel.hidden=false;
+    reveal(panel);
   }
   let source;
+  let pendingAnchor=location.hash==='#specs';
+  function reveal(panel){
+    panel.hidden=false;
+    if(pendingAnchor && location.hash==='#specs'){
+      pendingAnchor=false;
+      requestAnimationFrame(()=>panel.scrollIntoView({block:'start',behavior:'instant'}));
+    }
+  }
   async function showSpecs(lang,i){
     const panel=document.getElementById('specs');
     if(!panel||!models[product])return;
@@ -114,7 +122,7 @@
     }
     panel.replaceChildren(content,actions);
     panel.dataset.lang=lang;
-    panel.hidden=false;
+    reveal(panel);
   }
   function update(){
     const lang=document.documentElement.lang;

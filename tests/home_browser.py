@@ -22,18 +22,24 @@ with sync_playwright() as w:
             p.goto(f'https://werkar.test/{file}.html')
             p.set_default_timeout(6500)
             assert p.locator('html').get_attribute('lang')==lang
-            assert p.locator('#urunler .category:visible').count()==9
+            assert p.locator('#urunler .category:visible').count()==15
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
             assert p.locator('.actions .primary').get_attribute('href')=='#urunler'
             for link in p.locator('.actions .ghost,.systems-head a,#urunler .category').all():
                 assert (root/urlparse(link.get_attribute('href')).path.split('/')[-1]).exists()
             if lang=='tr':p.screenshot(path=f'/tmp/home{width}.png')
-            for group,total in [('outdoor',5),('custom',1),('openings',3)]:
+            for code,key in [('PKS002','doors'),('Highline','windows'),('FS 60','facades'),('smart slide','sliding-folding')]:
+                p.fill('#system-query',code)
+                assert p.locator('.category:visible').count()==1
+                assert p.locator('.category:visible').get_attribute('href').endswith('#specs')
+                assert key in p.locator('.category:visible').get_attribute('href')
+            p.fill('#system-query','')
+            for group,total in [('outdoor',6),('indoor',4),('custom',2),('openings',3)]:
                 p.click(f'[data-group="{group}"]')
                 assert p.locator('.category:visible').count()==total
             gallery=p.locator('.home-gallery')
             gallery.scroll_into_view_if_needed()
-            gallery.locator('img').evaluate_all('imgs=>Promise.all(imgs.map(i=>i.decode()))')
+            p.wait_for_function("[...document.querySelectorAll('.home-gallery img')].every(i=>i.complete && i.naturalWidth>0)")
             if lang=='tr':gallery.screenshot(path=f'/tmp/gallery{width}.png')
             links=gallery.locator('nav a').evaluate_all('links=>links.map(l=>l.href)')
             assert len(links)==3
@@ -42,7 +48,7 @@ with sync_playwright() as w:
             p.fill('#system-query','not-a-product')
             assert p.locator('.category:visible').count()==0
             p.click('.systems-empty button')
-            assert p.locator('.category:visible').count()==9
+            assert p.locator('.category:visible').count()==15
             for anchor in ['kapilar','pencereler']:
                 link=p.locator(f'.home-guide a[href$="#{anchor}"]')
                 assert link.evaluate('a=>a.href')==f'https://werkar.test/showroom.html?lang={lang}#{anchor}'

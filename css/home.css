@@ -77,3 +77,7 @@
  .home-gallery{padding-inline:5%}
  .home-gallery nav{grid-template-columns:1fr}
 }
+.systems-search{width:clamp(288px,25vw,380px);max-width:100%}
+@media(max-width:720px){.systems-search{width:100%}}
+#urunler .category:focus-visible{outline:3px solid #bd1325;outline-offset:3px}
+#urunler .category img[src$="peksan/index-mobile/3.jpg"]{width:200%;max-width:none;object-position:left center!important}
