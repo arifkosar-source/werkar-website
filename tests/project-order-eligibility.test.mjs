@@ -32,3 +32,47 @@ test("project lifecycle state takes precedence when checking new order eligibili
     db.close();
   }
 });
+
+
+test("reviewed quotes cannot be accepted or create purchase orders while final approval is disabled", async () => {
+  const { purchaseApi } = await import("../worker/purchase-api.js");
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec(`
+      CREATE TABLE projects(id TEXT PRIMARY KEY, status TEXT NOT NULL);
+      CREATE TABLE project_lifecycle_state(project_id TEXT PRIMARY KEY, status TEXT NOT NULL);
+      CREATE TABLE quotations(id TEXT PRIMARY KEY, project_id TEXT NOT NULL, status TEXT NOT NULL);
+      CREATE TABLE purchase_orders(id TEXT PRIMARY KEY, quotation_id TEXT, order_number TEXT UNIQUE, created_by TEXT);
+      CREATE TABLE quotation_events(id TEXT PRIMARY KEY);
+      INSERT INTO projects VALUES('pilot','active');
+      INSERT INTO quotations VALUES('offer','pilot','reviewed');
+    `);
+    const DB = {
+      prepare: sql => ({ bind: (...args) => ({
+        first: () => db.prepare(sql).get(...args),
+        run: () => db.prepare(sql).run(...args)
+      }) })
+    };
+    const submit = (path, fields) => purchaseApi(new Request("https://werkar.example/api/admin/" + path, {
+      method: "POST",
+      body: JSON.stringify({ quotation_id: "offer", ...fields })
+    }), { DB }, "synthetic-actor");
+
+    const decision = await submit("quotation_decisions", { status: "accepted", reason: "Pilot" });
+    assert.equal(decision.status, 409);
+    assert.equal((await decision.json()).error, "Final approval not enabled");
+
+    const preview = await submit("purchase_order_preview", { order_number: "PILOT-1" });
+    assert.equal(preview.status, 200);
+    assert.deepEqual(await preview.json(), { quotationAccepted: false, releaseEnabled: false });
+
+    const order = await submit("purchase_orders", { order_number: "PILOT-1" });
+    assert.equal(order.status, 409);
+    assert.equal((await order.json()).error, "Accepted quotation required");
+    assert.equal(db.prepare("SELECT status FROM quotations WHERE id='offer'").get().status, "reviewed");
+    assert.equal(db.prepare("SELECT COUNT(*) AS total FROM quotation_events").get().total, 0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS total FROM purchase_orders").get().total, 0);
+  } finally {
+    db.close();
+  }
+});
