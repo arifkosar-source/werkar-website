@@ -49,3 +49,7 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 ## 20 Aralık 2026 — PEKSAN otomatik mobil yönlendirmesi
 
 `3ac3c6aad9defa1655ab57c93223c61dcc761b70`: [Chrome CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50556379744) 390 px genişlikte kamuya açık ana okuyucudan mobil okuyucuya yönlendirmeyi doğruladı. `lang=tr`, URL çapasının metni ve TR dil seçimi korundu. Çapanın ilgili sayfaya kaydırma davranışı test edilmedi. Yetkili staging panelinden bağlantı geçişi açık; sıradaki adım salt okunur kabul kontrolü.
+
+## 20 Aralık 2026 — Mobil okuyucudan klasik görünüme dönüş
+
+`5816e58e20604e871ef2353fe11633e8204a8dec`: [Chrome CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50561673176) 390 px genişlikte PEKSAN mobil okuyucusundan Klasik görünüm bağlantısına tıklamayı doğruladı. Klasik okuyucu `classic=1&lang=tr` adresinde açıldı ve Türkçe Sonraki sayfa düğmesi görünür kaldı. Sıradaki adım yetkili staging panelinden katalog ve PDF geçişinin salt okunur doğrulaması.
