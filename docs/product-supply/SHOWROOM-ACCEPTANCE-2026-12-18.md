@@ -46,3 +46,7 @@ Proje sahibi dört ekranın görsel kabulünü ve yetkili staging oturumuyla sal
 Yönetici oturumunda Marka ve Kurumsal Ayarlar → E-Kataloglar → PEKSAN 2026 kartı görüldü. Panel bağlantısından Türkçe okuyucu yeni sekmede açıldı. PDF bağlantısı `peksan.pdf` hedefini gösterdi ve tıklandı. Panel tıklamasından sonra yeni bir PDF görüntüleyici sekmesi gözlenmedi. [PDF'nin doğrudan Chrome doğrulaması](https://github.com/arifkosar-source/werkar-website/commit/9d8fc6ee6074a9d44486913fcf8320ca37b42963) ayrı kanıttır.
 
 Ürün tarayıcısındaki iki pilot detay kartında PEKSAN PKS 002 → WK-PEKSAN-1 → katalog sayfası 3 ve Kent Kapı URB DV 1001 → WK-KENT-53 → katalog sayfası 2 eşleşmeleri görüldü. Bunlar katalog kartı kodlarıdır. Kalıcı panel ürün ID/SKU kaydı ve proje varyant bağlantısı henüz teyit edilmedi. Sıradaki adım kalıcı ürün kayıtlarını salt okunur eşleştirmek. Veri yazılmadı.
+
+## 20 Aralık 2026 — Uygulama planı onayı
+
+Proje sahibi ürün eşleştirme, izole sentetik proje ve teklif pilotu, dört showroom ekranının inceleme dalında uygulanması ve testlerden sonra yayın kararına sunulması planını onayladı. Kalıcı ürün ID/SKU teyidi ilk teknik adımdır. Üretici görsel kullanım belgeleri ve test edilen sürümün canlı yayın kararı kendi aşamalarında bekler.
