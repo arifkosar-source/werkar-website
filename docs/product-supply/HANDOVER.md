@@ -57,3 +57,7 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 ## 20 Aralık 2026 — Katalog inceleme dalının entegrasyon kapsamı
 
 [Stage 4 karşılaştırması](https://github.com/arifkosar-source/werkar-website/compare/89169ea8eb3becfb81dd95976d1e6be39a141b58...22d8818aab76dcaee111d4b264fe2bac467d8ef8) yalnızca e-katalog tarayıcı iş akışını ve bu devir dosyasını gösterdi. Panel veya Worker kod farkı bulunmadı. Son inceleme SHA'sının [Chrome CI sonucu](https://github.com/arifkosar-source/werkar-website/actions/runs/50561779525) başarılı. Bu turda yeni test çalıştırılmadı. Staging için sonraki adım birleştirme veya yayın yerine yetkili oturumla mevcut katalog kartından okuyucu ve PDF'ye geçişi salt okunur doğrulamaktır.
+
+## 20 Aralık 2026 — PEKSAN okuyucusundan Türkçe katalog listesine dönüş
+
+`280051d34d29896f067fba802bf3f41d8e447cef`: [Chrome CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50572676167) 390 px'de klasik okuyucunun Kataloglar bağlantısına tıklayınca `catalogues.html?lang=tr` adresine dönüldüğünü ve PEKSAN 2026 kartının göründüğünü doğruladı. Yetkili staging panelinden kataloğa geçiş açık. Sıradaki bağımsız iş Kent Kapı ve TALI katalog kaynaklarını görsel izin envanteriyle karşılaştırmak.
