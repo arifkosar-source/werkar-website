@@ -50,3 +50,7 @@ Yönetici oturumunda Marka ve Kurumsal Ayarlar → E-Kataloglar → PEKSAN 2026 
 ## 20 Aralık 2026 — Uygulama planı onayı
 
 Proje sahibi ürün eşleştirme, izole sentetik proje ve teklif pilotu, dört showroom ekranının inceleme dalında uygulanması ve testlerden sonra yayın kararına sunulması planını onayladı. Kalıcı ürün ID/SKU teyidi ilk teknik adımdır. Üretici görsel kullanım belgeleri ve test edilen sürümün canlı yayın kararı kendi aşamalarında bekler.
+
+## 20 Aralık 2026 — Kalıcı ürün seçenekleri
+
+Yetkili staging oturumunda aktif proje veya veri değiştirilmeden Proje ürünleri, Tedarikçi ürünleri ve Uygunluk belgeleri ürün seçimleri ile görünen ürün tabloları incelendi. WK-PEKSAN-1 ve WK-KENT-53 için eşleşme görülmedi. Bu gözlem mevcut panel kapsamıyla sınırlıdır ve veritabanı genelinde kayıt yokluğu anlamına gelmez. Kalıcı ID/SKU eşleştirmesi açık. Sıradaki bağımsız adım izole sentetik teklif pilotu, paralel kabul koşulu yetkili kayıt kapsamında iki ürünün teyididir.
