@@ -58,3 +58,7 @@ Yetkili staging oturumunda aktif proje veya veri değiştirilmeden Proje ürünl
 ## 20 Aralık 2026 — Teknik ve mali inceleme yetkileri
 
 Pilot kod sürümü [4dc4275](https://github.com/arifkosar-source/werkar-website/commit/4dc4275ae99512a5375146231be3a58794890d15) ile yerelde `node --test tests/review-authorization.test.mjs` çalıştırıldı: 3/3 başarılı. İlgisiz ve pasif roller reddedildi. Teknik ve mali incelemede eşleşen roller kabul edildi. Nihai onaya hazırlık kontrolünün aktif yöneticiyle sınırlı ve salt okunur olduğu doğrulandı. Uygulama kodu veya staging verisi değişmedi. Sonraki adım sentetik teklif üzerinde inceleme kanıtının siparişe uygunluğa etkisini doğrulamak. Gerçek ürün ID/SKU eşleşmesi açık.
+
+## 20 Aralık 2026 — Görsel teyit ve ana sayfa bağlantısı
+
+Proje sahibi kendisine tekrar sunulan dört ekran taslağını “Uygundur” diyerek teyit etti. Türkçe ana sayfanın Teknik kaynaklar bölümüne izole inceleme dalında taslak bağlantısı eklendi (8198c5b2735cb57fcad5712bbdefa0fd070e6787). GitHub üzerinden iki dosya geri okunarak bağlantı hedefi ve taslak içi bağlantılar doğrulandı. Sonraki adım İngilizce, Almanca ve Fransızca önizleme metinleriyle masaüstü ve mobil tarayıcı testi. Yayın yapılmadı.
