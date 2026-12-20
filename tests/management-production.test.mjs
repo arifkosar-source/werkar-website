@@ -21,16 +21,31 @@ test('management production fails closed and does not handle public enquiries',a
  assert.equal((await get('/js/project-results.js')).status,200);
 });
 test('management production bindings are isolated and package has only panel files',()=>{
- for(const f of ['wrangler.staging.jsonc','wrangler.jsonc']){
+ for(const f of ['wrangler.staging.jsonc','wrangler.website.jsonc']){
    const other=JSON.parse(readFileSync(f));
    assert.notEqual(other.name,config.name);
    assert.notEqual(other.d1_databases[0].database_id,config.d1_databases[0].database_id);
  }
  assert.equal(config.assets.run_worker_first,true);
+ assert.deepEqual(config.previews,{});
+ assert.equal(config.name,"werkar-management-production");
+ assert.equal(config.main,"worker/production.js");
  const out=mkdtempSync(join(tmpdir(),'wk-check-'));
  try{
    packagePanel(process.cwd(),out);
    for(const [,file] of readFileSync(join(out,'management.html'),'utf8').matchAll(/(?:src|href)="((?:js\/|images\/|project-catalog\.css)[^"?]*)/g))assert.ok(existsSync(join(out,file)),file);
    for(const f of ['worker','database','index.html','inquiries.html','.git','wrangler.jsonc'])assert.ok(!existsSync(join(out,f)));
  }finally{rmSync(out,{recursive:true,force:true})}
+});
+
+test('default Wrangler asset directory exists and contains no management or customer files',async()=>{
+ const {readdirSync}=await import('node:fs');
+ const preview=JSON.parse(readFileSync('wrangler.jsonc'));
+ assert.equal(preview.name,config.name);
+ assert.equal(preview.main,config.main);
+ assert.deepEqual(preview.assets,config.assets);
+ for(const key of ['account_id','d1_databases','triggers','vars','routes'])assert.ok(!(key in preview));
+ assert.equal(config.assets.directory,'./.panel-assets');
+ assert.deepEqual(readdirSync(config.assets.directory),['robots.txt']);
+ assert.equal((await get('/management.html',{})).status,503);
 });

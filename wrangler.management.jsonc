@@ -18,6 +18,7 @@
   },
   "workers_dev": true,
   "preview_urls": false,
+  "previews": {},
   "assets": {
     "directory": "./.panel-assets",
     "binding": "ASSETS",

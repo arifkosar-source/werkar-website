@@ -34,13 +34,6 @@ const secrets={};
 for(const key of ['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','GOOGLE_BOOTSTRAP_ADMIN_EMAIL']){
   secrets[key]=env[key]?.trim();delete env[key];
 }
-// Report only names. A successful package check is not a release.
-if(mode==='--check'){
- const missing=Object.keys(secrets).filter(k=>!secrets[k]);
- console.log('Package check only. No live deployment.');
- console.log('Google build inputs absent:',missing.join(', ')||'none');
- console.log('Initial administrator email is optional after bootstrap.');
-}
 function run(args,capture=false){
  return execFileSync('npx',['--yes','wrangler@4.173.1','--config',file,...args],
    {cwd:root,env,encoding:'utf8',stdio:capture?['ignore','pipe','inherit']:['ignore','inherit','inherit']});
@@ -50,6 +43,11 @@ try{
  packagePanel(root,assets);
  const deploy=['deploy','--assets',assets];
  if(mode!=='--verify-db')run([...deploy,'--dry-run','--outdir',join(temp,'bundle')]);
+ if(mode==='--check'){
+   const missing=Object.keys(secrets).filter(key=>!secrets[key]);
+   console.log('Missing build settings (bootstrap only for first login):',missing.join(', ')||'none');
+   console.log('Dry run only. No Worker published.');
+ }
  if(mode!=='--check'){
    const info=JSON.parse(run(['d1','list','--json'],true)).find(row=>row.uuid===id);
    if(info?.name!==name)throw Error('D1 name or UUID mismatch');
@@ -57,10 +55,21 @@ try{
    if(mode==='--verify-db')checkDatabase(sqlDir,name,run);
  }
  if(mode==='--deploy'){
-   if(!secrets.GOOGLE_CLIENT_ID||!secrets.GOOGLE_CLIENT_SECRET||secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL&&!/^\S+@gmail\.com$/i.test(secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL))throw Error('Missing production sign-in settings');
+   if(!secrets.GOOGLE_CLIENT_ID||!secrets.GOOGLE_CLIENT_SECRET||secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL&&!/^[^@\s]+@gmail\.com$/i.test(secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL))throw Error('Missing production sign-in settings');
+   const {GOOGLE_CLIENT_ID:idValue,GOOGLE_CLIENT_SECRET:secretValue}=secrets;
+   if(!/^[0-9]+-[a-z0-9_-]+\.apps\.googleusercontent\.com$/i.test(idValue))
+     throw Error('Invalid GOOGLE_CLIENT_ID format');
+   if(secretValue===idValue||/\.apps\.googleusercontent\.com$/i.test(secretValue)||/\s/.test(secretValue))
+     throw Error('Invalid GOOGLE_CLIENT_SECRET format');
    if(!secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL)delete secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL;
    const branch=process.env.WORKERS_CI_BRANCH||execFileSync('git',['branch','--show-current'],{cwd:root,encoding:'utf8'}).trim();
    if(branch!=='management-production')throw Error('Wrong release branch');
+   const sql="SELECT COUNT(*) AS total, COUNT(CASE WHEN status='active' AND EXISTS (SELECT 1 FROM management_user_roles WHERE user_id=management_users.id AND role='administrator') THEN 1 END) AS admins FROM management_users";
+   const result=JSON.parse(run(['d1','execute',name,'--remote','--json','--command',sql],true));
+   const row=result?.[0]?.results?.[0];
+   if(result?.length!==1||!result[0].success||!Number.isSafeInteger(row?.total)||!Number.isSafeInteger(row?.admins)||row.total<0||row.admins<0||row.admins>row.total)throw Error('Invalid administrator audit');
+   if(!row.total&&!secrets.GOOGLE_BOOTSTRAP_ADMIN_EMAIL)throw Error('Set GOOGLE_BOOTSTRAP_ADMIN_EMAIL before first deployment');
+   if(row.total&&!row.admins)throw Error('No active administrator. Restore access before deployment.');
    const path=join(temp,'secrets.json');
    writeFileSync(path,JSON.stringify(secrets),{mode:0o600});
    ensureReady(sqlDir,name,run);
