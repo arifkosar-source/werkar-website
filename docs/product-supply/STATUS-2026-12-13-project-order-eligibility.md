@@ -9,3 +9,14 @@ One focused SQLite test passed, based on staging candidate #16 at bc83c75. Inact
 ## 2026-12-20 — Quote acceptance and order boundary
 
 [Targeted test](https://github.com/arifkosar-source/werkar-website/commit/368c9b0480f79fb1046f7d44e565bc341b78bd74) passed 2/2 in local in-memory SQLite. The purchase API rejects final acceptance of a reviewed quote (409), the preview reports release disabled, and order creation returns 409 without writing an event or order. The previous readiness evidence does not advance quote status. Next: review the specification for a separate, audited manual acceptance transition before any implementation. No remote operations.
+
+## 2026-12-20 — Manual acceptance review criteria (proposal)
+
+The current `worker/final-approval-api.js` reports readiness via GET, and `worker/purchase-api.js` rejects the final acceptance write. The existing decision event records actor, reason and statuses. It does not identify the exact quote revision and review evidence evaluated when accepting it.
+
+- Require an explicit manual action by an active administrator independent of the reviewers, with a reason. Reuse the current completeness and review policies. Evaluate the latest quote, lines, costs and both independent passed reviews for the same revision.
+- Apply the transition from reviewed to accepted and record the decision together. Bind the decision to the exact quote revision and review evidence. A concurrent edit, changed review or competing acceptance must leave no partial decision or duplicate event.
+- Leave order creation as a separate manual operation with the accepted-quote, active-project and unique-order-number checks. Acceptance itself must create no order, shipment, payment or external message.
+- Pilot acceptance criteria: eligible unchanged quote produces exactly one decision and zero orders. Missing or stale evidence, a non-independent administrator, and concurrent edits leave status and event count intact. Test explicitly whether later edits are blocked or require a new review before release once that policy is settled.
+
+Open design decision: confirm post-acceptance edit and reapproval behavior before implementing the write. Next: inspect existing quote mutation guards and event schema to determine what can be reused. Documentation-only source review. No new runtime test or deployment. The inspected review SHA had no recorded push workflow run.
