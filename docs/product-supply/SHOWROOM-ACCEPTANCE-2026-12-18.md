@@ -70,3 +70,7 @@ Türkçe ana sayfa bağlantısının hedefi, onaya sunulan iki ayrı ürün deta
 ## 20 Aralık 2026 — Pages paketleme doğrulaması
 
 fc38d9e inceleme dalı yerelde klonlandı. static.yml içindeki Prepare public website adımı aynen çalıştırıldı. Dört ana sayfa üretildi, docs dizini ve beş özel panel dosyası pakete girmedi. Türkçe ana sayfanın docs altındaki showroom hedefi mevcut yayın filtresinde bulunmadığı için doğrudan birleştirmeye hazır değil. Sadece yerel özel pakete onaylı statik HTML kopyalanıp Türkçe bağlantı yerel hedefe yönlendirildi. Dosya eşitliği ve hedefin varlığı doğrulandı. Paket yüklenmedi. Sırada diğer üç dil ve mobil/masaüstü gezinme testi var.
+
+## 20 Aralık 2026 — Dört dilde özel paket kontrolü
+
+İngilizce, Almanca ve Fransızca taslaklar review dalına eklendi (8821758). Yerel özel Pages paketinde dört dilin ana sayfa bağlantısı, hedef HTML dili, dört bölüm ve iki ayrı ürün detay bağlantısı statik kontrolü geçti (4/4). Dil geçişleri yerel paket kopyasında doğrulandı. docs dizini pakete alınmadı ve yükleme yapılmadı. Sırada bu özel paket için mobil ve masaüstü tarayıcı doğrulaması var.
