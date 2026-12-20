@@ -1,0 +1,16 @@
+#specs{padding-block:28px 48px;color:#142332}
+#specs h2{font-size:clamp(24px,3vw,36px);line-height:1.2;margin:0 0 22px}
+#specs table{width:100%;table-layout:fixed;border-collapse:collapse}
+#specs th,#specs td{text-align:left;padding:clamp(7px,1.5vw,18px);border-bottom:1px solid #dae1e7;overflow-wrap:anywhere;font-size:clamp(13px,1.6vw,16px)}
+#specs thead,.spec-actions{background:#142332;color:white}
+#specs tbody th{background:#eef2f5}
+#specs p,#specs dd{line-height:1.6;color:#455468;margin:10px 0}
+#specs .sources,.spec-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px}
+#specs a{display:inline-block;color:#ad1326;text-decoration:underline;text-underline-offset:4px;padding:12px 0;font-weight:650}
+#specs .spec-actions{padding:16px 24px;margin-top:22px;border-radius:8px}
+#specs .spec-actions a{color:white;text-decoration-color:#ff6574}
+#specs .spec-actions h3{margin:0 auto 0 0;color:white;font-size:18px}
+.spec-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.spec-cards article{padding:22px;background:#f5f7f8;border-top:3px solid #bd1325}
+.spec-cards h3{margin:0;font-size:21px}
+.spec-cards dt{font-weight:650}

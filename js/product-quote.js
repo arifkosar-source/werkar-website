@@ -20,11 +20,50 @@
   const product=params.get('product')||(document.getElementById('productTitle')?'doors':'');
   if(!Object.hasOwn(names,product)||params.has('project'))return;
   const languages=['tr','en','de','fr'];
+  const models={
+    doors:['PEKSAN PKS 002','Kent Kapı URB DV 1001'],
+    windows:['Highline Classic','Klasline Classic']
+  };
+  let source;
+  async function showSpecs(lang,i){
+    const panel=document.getElementById('specs');
+    if(!panel||!models[product])return;
+    source??=fetch('showroom.html').then(async response=>{
+      if(!response.ok)throw Error(response.status);
+      return new DOMParser().parseFromString(await response.text(),'text/html');
+    });
+    const doc=await source;
+    if(document.documentElement.lang!==lang||panel.dataset.lang===lang)return;
+    const root=lang==='tr'?doc:doc.getElementById('lang-'+lang).content;
+    const doors=product==='doors';
+    const content=root.querySelector(doors?'#urun':'#pencereler').cloneNode(true);
+    content.querySelectorAll('article p').forEach(el=>el.remove());
+    content.querySelector('.grid')?.classList.replace('grid','spec-cards');
+    content.querySelector('h2').textContent=doors?
+      ['İç kapı modelleri','Interior door models','Innentürmodelle','Portes intérieures'][i]:
+      content.querySelector('caption').textContent;
+    content.querySelector('caption')?.remove();
+    const actions=document.createElement('div');
+    actions.className='spec-actions';
+    const heading=document.createElement('h3');
+    heading.textContent=['Model için teklif iste','Request a model quote','Angebot für ein Modell anfragen','Demander un devis par modèle'][i];
+    actions.append(heading);
+    for(const model of models[product]){
+      const a=document.createElement('a');
+      a.href='contact.html?'+new URLSearchParams({product,lang,model})+'#quoteForm';
+      a.textContent=model+' →';
+      actions.append(a);
+    }
+    panel.replaceChildren(content,actions);
+    panel.dataset.lang=lang;
+    panel.hidden=false;
+  }
   function update(){
     const lang=document.documentElement.lang;
     const i=languages.indexOf(lang);
     if(i<0)return;
-    const name=names[product][i];
+    const model=params.get('model');
+    const name=names[product][i]+(models[product]?.includes(model)?' — '+model:'');
     const message=document.querySelector('#quoteForm #message');
     if(message){
       if(!message.value)message.value=['Teklif istediğim ürün','Product for quotation','Angebotsanfrage für','Demande de devis pour'][i]+': '+name+'\n';
@@ -32,6 +71,7 @@
     }
     const title=document.getElementById('productTitle');
     if(!title)return;
+    showSpecs(lang,i).catch(error=>console.warn('Showroom unavailable',error));
     document.title=name+' | WERKAR';
     document.querySelector('meta[name="description"]').content=name+' — '+document.getElementById('productDesc').textContent;
     document.querySelectorAll('#quoteBtn,#quoteBtn2,.wk-mobile-quote,header a.btn[href^="contact.html"]').forEach(a=>{
