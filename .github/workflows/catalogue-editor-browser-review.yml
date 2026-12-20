@@ -172,5 +172,8 @@ jobs:
               classic.click()
               expect(page).to_have_url(root + 'index.html?classic=1&lang=tr')
               expect(page.get_by_role('button', name='Sonraki sayfa')).to_be_visible()
+              page.get_by_role('link', name='Kataloglar', exact=True).click()
+              expect(page).to_have_url('https://arifkosar-source.github.io/werkar-website/catalogues.html?lang=tr')
+              expect(page.get_by_text('PEKSAN 2026', exact=True).first).to_be_visible()
               browser.close()
           PY
