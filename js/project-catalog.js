@@ -53,6 +53,20 @@
    dialog.append(node("h4",t("Tedarikçiler","Suppliers","Fournisseurs","Lieferanten")));
    for(const {firm,ref} of entries)dialog.append(node("p",[firm.name,ref].filter(Boolean).join(" · ")));
    if(!entries.length)dialog.append(node("p",t("Yüklenen kayıtlarda bağlantı yok.","No link in loaded records.","Aucun lien chargé.","Keine geladene Zuordnung.")));
+   const quote=document.getElementById("quotations-form");
+   if(project&&quote&&write.includes("quotations")&&data.project_products?.some(x=>x.project_id===project.id&&x.product_id===saved.id)){
+     for(const {firm} of entries){
+       if(!["active","approved"].includes(firm.status)||!Array.from(quote.elements.supplier_id.options).some(o=>o.value===firm.id))continue;
+       action(t("Teklif hazırla","Prepare quote","Préparer un devis","Angebot vorbereiten")+" · "+firm.name,()=>{
+         const f=quote.elements;
+         if(f.supplier_id.value&&f.supplier_id.value!==firm.id&&!confirm(t("Tedarikçi değiştirilsin mi?","Change supplier?","Changer de fournisseur ?","Lieferanten wechseln?")))return;
+         dialog.close();showEntry();
+         f.project_id.value=project.id;f.supplier_id.value=firm.id;
+         f.supplier_id.dispatchEvent(new Event("change",{bubbles:true}));
+         quote.scrollIntoView({block:"center"});f.reference.focus();
+       });
+     }
+   }
    if(!write.includes("supplier_products")||!relation)return;
    const fields=relation.elements;
    const options=field=>new Set(Array.from(field.options,o=>o.value));
@@ -86,6 +100,67 @@
  function action(title,fn){
    const b=node("button",title);b.type="button";b.onclick=fn;dialog.append(b);
  }
+ function productFields(p){
+   const category=p.brand==="Enderpen"?"PVC Fenestration Systems":p.brand==="KLEIDCO"?"Aluminium Façade & Fenestration":"08 - Openings - Doors & Windows";
+   return {sku:p.sku,name:p.brand+" "+p.series+" · "+p.code,category,model:p.code,
+     technical_specs:[p.model,p.info].filter(Boolean).join(" · "),catalogue_url:p.source,image_url:image(p).src};
+ }
+ const preview=node("button",t("Toplu kayıt önizlemesi","Preview import","Aperçu de l’import","Importvorschau"));
+ const report=node("p","");
+ report.role="status";
+ preview.type="button";preview.hidden=true;
+ grid.before(preview,report);
+ let visible=[],saveProducts,busy=false,epoch=0;
+ preview.onclick=()=>{
+   if(busy||!saveProducts)return;
+   dialog.replaceChildren();
+   action(t("Kapat","Close","Fermer","Schließen"),()=>dialog.close());
+   const list=node("div",""), rows=[], total=node("p","");
+   list.className="wk-import";
+   const save=node("button",t("Seçilen ürünleri kaydet","Save selected products","Enregistrer la sélection","Auswahl speichern"));
+   save.type="button";
+   const toggle=node("input",""), label=node("label",t("Uygun olanları seç","Select eligible items","Sélectionner les articles admissibles","Geeignete auswählen"));
+   toggle.type="checkbox";label.prepend(toggle);
+   function recount(){
+     const n=rows.filter(r=>r.box.checked).length;
+     total.textContent=n+" / "+visible.length;
+     toggle.checked=n>0&&n===rows.length;
+     toggle.indeterminate=n>0&&n<rows.length;
+     save.disabled=!n;
+   }
+   toggle.onchange=()=>{for(const r of rows)r.box.checked=toggle.checked;recount()};
+   for(const {p,saved} of visible){
+     const box=node("input",""), line=node("label",p.brand+" · "+p.series+" · "+p.code+" · "+p.sku);
+     box.type="checkbox";line.prepend(box);
+     const reason=saved?t("Kayıtlı","Saved","Enregistré","Gespeichert"):
+       p.code==="PKS 012"?t("Kod tekrarı","Duplicate code","Code en double","Doppelter Code"):
+       !p.sku||!p.code||!p.brand||!p.series||!p.source?t("Eksik bilgi","Incomplete","Incomplet","Unvollständig"):"";
+     if(reason){box.disabled=true;line.append(" — "+reason)}
+     else{rows.push({box,p});box.onchange=recount}
+     list.append(line);
+   }
+   dialog.append(label,list,total,save);
+   recount();dialog.showModal();dialog.scrollTop=0;
+   save.onclick=async()=>{
+     if(busy)return;
+     const batch=rows.filter(r=>r.box.checked).map(r=>productFields(r.p));
+     if(!batch.length)return;
+     const id=epoch;
+     busy=true;preview.disabled=true;dialog.close();
+     const progress=n=>{if(id===epoch)report.textContent=t("Kaydedilen","Saved","Enregistrés","Gespeichert")+" "+n+" / "+batch.length};
+     progress(0);
+     try{await saveProducts(batch,progress)}
+     catch(error){if(id===epoch)report.append(" · "+t("İşlem durdu. Listeyi yenileyin.","Stopped. Refresh the list.","Arrêt. Actualisez la liste.","Gestoppt. Liste aktualisieren.")+" "+error.message)}
+     finally{busy=false;preview.disabled=false}
+   };
+ };
+ const company=document.getElementById("suppliers-form")?.elements.namedItem("name");
+ if(company&&!company.hasAttribute("list")){
+   const brands=node("datalist","");
+   brands.id="wk-brand-suggestions";
+   for(const brand of new Set(window.werkarCatalog.map(p=>p.brand)))brands.append(new Option(brand,brand));
+   company.setAttribute("list",brands.id);company.after(brands);
+ }
  function detail(p,saved,linked){
    dialog.replaceChildren();
    action(t("Kapat","Close","Fermer","Schließen"),()=>dialog.close());
@@ -99,10 +174,9 @@
      dialog.append(node("p",t("İki seride aynı kod var. Üretici teyidi gerekli.","Duplicate code. Verify series with manufacturer.","Code en double. Vérifier la série.","Doppelter Code. Serie prüfen.")));
    }else if(!saved&&write.includes("products")){
      action(t("Ürün formunu doldur","Fill product form","Remplir la fiche","Produktformular ausfüllen"),()=>{
-       const fields={sku:p.sku,name:p.brand+" "+p.series+" · "+p.code,model:p.code,technical_specs:[p.model,p.info].filter(Boolean).join(" · "),catalogue_url:p.source,image_url:new URL(image(p).src).href};
+       const {category,...fields}=productFields(p);
        if(Object.keys(fields).some(k=>form.elements[k].value)&&!confirm(t("Ürün alanları değiştirilsin mi?","Replace product fields?","Remplacer les champs ?","Felder ersetzen?")))return;
        for(const [k,v] of Object.entries(fields))form.elements[k].value=v;
-       const category=p.brand==="Enderpen"?"PVC Fenestration Systems":p.brand==="KLEIDCO"?"Aluminium Façade & Fenestration":"08 - Openings - Doors & Windows";
        form.elements.category.dispatchEvent(new CustomEvent("werkar:category",{detail:category}));
        dialog.close();form.scrollIntoView({block:"center"});form.elements.sku.focus();
      });
@@ -137,6 +211,8 @@
  });
  function render(){
    previews.forEach(refresh=>refresh());
+   visible=[];
+   preview.hidden=!data?.products||!write?.includes("products")||!saveProducts;
    grid.replaceChildren();if(!data?.products)return;
    const existing=new Map(data.products.map(row=>[row.sku.toUpperCase(),row]));
    const assigned=new Set((data.project_products||[]).filter(r=>r.project_id===project?.id).map(r=>r.product_id));
@@ -154,14 +230,15 @@
      if(saved)b.append(node("b",linked?t("Projede","In project","Dans le projet","Im Projekt"):t("Kayıtlı","Saved","Enregistré","Gespeichert")));
      if(firms.length)b.append(node("small",firms.map(e=>e.firm.name).join(" · ")));
      b.title=[p.info,p.model,p.sku].filter(Boolean).join(" · ");
+     visible.push({p,saved});
      b.onclick=()=>detail(p,saved,linked);grid.append(b);
    }
    count.textContent=(project?.name||"")+" · "+grid.childElementCount+" / "+window.werkarCatalog.length;
  }
  search.oninput=maker.onchange=scope.onchange=supplier.onchange=render;
  window.werkarCatalogUI={
-   update(records,active,allowed,show){dialog.close();data=records;project=active;write=allowed;showEntry=show;refreshFilters();render()},
-   clear(){dialog.close();dialog.replaceChildren();data=project=write=null;scope.value="";refreshFilters();search.value=maker.value=count.textContent="";render()}
+   update(records,active,allowed,show,save){saveProducts=save;dialog.close();data=records;project=active;write=allowed;showEntry=show;refreshFilters();render()},
+   clear(){epoch++;report.textContent="";saveProducts=null;dialog.close();dialog.replaceChildren();data=project=write=null;scope.value="";refreshFilters();search.value=maker.value=count.textContent="";render()}
  };
 })();
 

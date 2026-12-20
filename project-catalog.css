@@ -53,3 +53,8 @@ button.wk-preview:not([hidden]){display:flex;align-items:center;gap:10px;backgro
 #portfolio article{min-width:0}
 #portfolio a{display:block;color:#19394a;font-size:14px;padding-bottom:6px;overflow-wrap:anywhere}
 #portfolio img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;margin-bottom:6px}
+
+#wk-detail .wk-import{max-height:44vh;overflow:auto;margin:12px 0}
+#wk-detail label{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ddd;overflow-wrap:anywhere}
+#wk-detail input[type=checkbox]{width:20px;height:20px;flex:none}
+#wk-detail label:has(:disabled){color:#666}

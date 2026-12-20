@@ -491,10 +491,24 @@ function catalogueEditor(){
  button(box,labels[1],()=>refresh());
  box.ontoggle=()=>{if(box.open&&!loaded)refresh()};
 }
+async function importCatalogProducts(batch,progress){
+ const current=session;
+ let saved=0;
+ try{
+   for(const product of batch){
+     if(current!==session||!token||!capabilities?.write.includes("products"))throw Error("Session expired");
+     const result=await api("POST",product,"products");
+     if(!result.id)throw Error("Missing product ID");
+     progress(++saved);
+   }
+ }finally{
+   if(current===session&&token)await loadMaster("products");
+ }
+}
 function updateCatalog(){
  catalogueEditor();
  if(!capabilities?.read.includes("products"))return;
- window.werkarCatalogUI?.update(records,activeProject(),capabilities.write,()=>showPanelPage("entry-center"));
+ window.werkarCatalogUI?.update(records,activeProject(),capabilities.write,()=>showPanelPage("entry-center"),importCatalogProducts);
 }
 function selectActiveProject(id,open=false){
  if(id&&!records.projects?.some(project=>project.id===id))return;

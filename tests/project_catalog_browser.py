@@ -20,8 +20,15 @@ with sync_playwright() as w:
     data['suppliers']['items'].append(dict(id='b',name='Supplier B',status='approved'))
     data['supplier_products']={'items':[dict(supplier_id='b',product_id='p',supplier_reference='ALT-01')]}
     data['quotations']['items'].append(dict(data['quotations']['items'][0],id='other',supplier_id='b',reference='Q-B',status='received',valid_until='2099-12-31'))
+   posted=[]
    def handle(r):
     path=urlparse(r.request.url).path
+    if path=='/api/admin/products' and r.request.method=='POST':
+     item=r.request.post_data_json
+     posted.append(item)
+     if len(posted)==2:return r.fulfill(status=409,json={'error':'Duplicate record'})
+     data['products']['items'].append(dict(item,id='created'))
+     return r.fulfill(status=201,json={'id':'created'})
     if path.startswith('/api/'):return r.fulfill(json=data.get(path.split('/')[-1],{'items':[]}))
     f=Path(path[1:])
     if f.is_file():return r.fulfill(path=str(f))
@@ -111,6 +118,27 @@ with sync_playwright() as w:
     page.evaluate("document.querySelector('#brand-print').close()")
     page.evaluate("window.werkarActiveProject.select('A')")
     assert page.inner_text('#wk-estimate')==''
-   else:assert page.locator('#wk-detail button').count()==1
+    page.evaluate("window.werkarActiveProject.select('B')")
+    page.evaluate("document.querySelector('[data-operational-link=products]').click()")
+    page.locator('#wk-grid button').first.click()
+    page.get_by_text('Teklif hazırla · Supplier B',exact=True).click()
+    assert page.is_visible('#quotations-form')
+    assert page.input_value('#quotations-form [name=supplier_id]')=='b'
+    assert page.input_value('#quotations-form [name=project_id]')=='B'
+    page.evaluate("document.querySelector('[data-operational-link=products]').click()")
+    assert page.locator('#wk-brand-suggestions option').count()==5
+    page.get_by_text('Toplu kayıt önizlemesi',exact=True).click()
+    assert page.locator('.wk-import input:disabled').count()==3
+    assert page.locator('.wk-import input:checked').count()==0
+    for i in range(3):page.locator('.wk-import input:enabled').nth(i).check()
+    assert not posted
+    page.get_by_text('Seçilen ürünleri kaydet',exact=True).click()
+    page.wait_for_selector('#wk-browser p:has-text("1 / 3")')
+    assert len(posted)==2 and posted[0]['sku']!='WK-PEKSAN-1'
+    page.get_by_text('Toplu kayıt önizlemesi',exact=True).click()
+    assert page.locator('.wk-import input:disabled').count()==4
+   else:
+    assert page.locator('#wk-detail button').count()==1
+    assert page.get_by_text('Toplu kayıt önizlemesi',exact=True).is_hidden()
    page.close()
   b.close()
