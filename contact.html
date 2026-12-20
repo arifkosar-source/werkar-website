@@ -164,4 +164,15 @@ const toggle=document.getElementById('toggle'), nav=document.getElementById('nav
 if(toggle&&nav)toggle.addEventListener('click',()=>nav.classList.toggle('open'));
 const year=document.getElementById('year');if(year)year.textContent=new Date().getFullYear();
 setLang(lang);</script><script src="js/language-de.js"></script><script src="js/language-session.js"></script>
-<script src="js/language-brand.js"></script><script src="js/language-fr-runtime.js"></script><script src="js/language-picker.js"></script><script src="js/global-network.js"></script><script src="js/unified-navigation.js"></script></body></html>
+<script src="js/language-brand.js"></script><script src="js/language-fr-runtime.js"></script><script src="js/language-picker.js"></script><script src="js/global-network.js"></script><script src="js/unified-navigation.js"></script><script>
+if(new URLSearchParams(location.search).has('project')){
+  const data=document.createElement('script');
+  data.src='js/projects-gallery-data.js';
+  data.onload=()=>{
+    const gallery=document.createElement('script');
+    gallery.src='js/projects-auto-gallery.js';
+    document.body.append(gallery);
+  };
+  document.body.append(data);
+}
+</script></body></html>
