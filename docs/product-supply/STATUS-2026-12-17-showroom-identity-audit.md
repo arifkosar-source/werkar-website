@@ -17,3 +17,7 @@ Pencere ekranındaki Enderpen Highline Classic mevcut katalogda PVC profil olara
 ## SQL kısıtları
 
 Stage 4 dalındaki 0003, 0018, 0022 ve 0023 dosyaları okundu. Yerel bellek içi SQLite deneyi tedarikçi-ürün ve proje-ürün yabancı anahtarlarını doğruladı. Katalog revizyonu tablosunda ürün FK'si yok. Teklif varyantı NULL veya 64 karakter küçük harfli hex kabul ediyor, seri adı reddediliyor. Proje ve teklif tabloları testte asgari şemayla temsil edildi. Canlı/staging D1 incelenmedi. Sonraki adım PKS 002 ve URB DV 1001 için yetkili okuma ortamında mevcut ürün ID/SKU eşleşmesini doğrulamak ve PR #13 ile örtüşmeyi kontrol etmek.
+
+## 21 Aralık 2026 — Staging ürün adayları
+
+Cloudflare üzerinden `werkar-management-staging` Worker'ının DB bağının aynı adlı staging D1'e ait olduğu doğrulandı. 16ad9fe sürümündeki tek salt okunur sorgu iki pilot için de `no_candidate` döndürdü. Tam SKU veya model etiketi eşleşmesi bulunmadı. D1 meta verisi sıfır değişiklik ve sıfır yazılan satır bildirdi. Farklı kayıt adlarıyla saklanmış olabilecek ürünler hakkında sonuç çıkarılmadı. Sırada yetkili ürün listesinde tedarikçi referansı ve katalog sayfası üzerinden adayları karşılaştırmak var. Yeni kayıt oluşturulmadı veya yayın yapılmadı.
