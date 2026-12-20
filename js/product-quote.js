@@ -28,7 +28,7 @@
   async function showSpecs(lang,i){
     const panel=document.getElementById('specs');
     if(!panel||!models[product])return;
-    source??=fetch('showroom.html').then(async response=>{
+    source??=fetch('showroom.html?v=8').then(async response=>{
       if(!response.ok)throw Error(response.status);
       return new DOMParser().parseFromString(await response.text(),'text/html');
     });
@@ -40,7 +40,7 @@
     content.querySelectorAll('article p').forEach(el=>el.remove());
     content.querySelector('.grid')?.classList.replace('grid','spec-cards');
     content.querySelector('h2').textContent=doors?
-      ['İç kapı modelleri','Interior door models','Innentürmodelle','Portes intérieures'][i]:
+      ['Kapı modelleri','Door models','Türmodelle','Modèles de portes'][i]:
       content.querySelector('caption').textContent;
     content.querySelector('caption')?.remove();
     const actions=document.createElement('div');

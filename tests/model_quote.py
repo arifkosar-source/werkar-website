@@ -17,6 +17,15 @@ with sync_playwright() as pw:
     assert p.locator('#specs .spec-actions a').count()==2
     assert p.locator('#specs a[target="_blank"]').count()==(1 if key=='windows' else 2)
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    photos=p.locator('#specs .model-photo')
+    assert photos.count()==2
+    for photo in photos.all():
+     photo.scroll_into_view_if_needed()
+     photo.locator('img').evaluate('img=>img.decode()')
+     photo.click()
+     p.locator('#model-view[open] img').evaluate('img=>img.decode()')
+     assert p.locator('#model-view img').get_attribute('src')==photo.evaluate('a=>a.href')
+     p.click('#model-view button')
     if lang=='tr':p.locator('#specs').screenshot(path=f'/tmp/s7-{width}-{key}.png')
     button=p.locator('#specs .spec-actions a').nth(int(width==390))
     model=button.text_content().split(' →')[0]
