@@ -6,12 +6,78 @@
  const root=node("div",""), dialog=node("dialog",""),grid=node("div",""), filters=node("div","");
  root.id="wk-browser";dialog.id="wk-detail";grid.id="wk-grid";filters.className="wk-filters";
  const search=node("input",""), maker=node("select",""), count=node("p","");
- search.type="search";search.placeholder=t("Kod, model veya seri","Code, model or series","Code, modèle ou série","Code, Modell oder Serie");
+ search.type="search";search.placeholder=t("Kod, model veya tedarikçi","Code, model or supplier","Code, modèle ou fournisseur","Code, Modell oder Lieferant");
  search.setAttribute("aria-label",search.placeholder);
  maker.add(new Option(t("Tüm firmalar","All brands","Toutes les marques","Alle Marken"),""));
  maker.setAttribute("aria-label",maker.options[0].text);
  for(const brand of new Set(window.werkarCatalog.map(p=>p.brand)))maker.add(new Option(brand,brand));
- filters.append(search,maker);root.append(filters,count,grid);form.before(root);document.body.append(dialog);
+ const scope=node("select"), supplier=node("select");
+ scope.setAttribute("aria-label",t("Ürün durumu","Product status","État du produit","Produktstatus"));
+ for(const [key,label] of [
+   ["",t("Tüm ürünler","All products","Tous les produits","Alle Produkte")],
+   ["saved",t("Kayıtlı ürünler","Saved products","Produits enregistrés","Gespeicherte Produkte")],
+   ["available",t("Projeye eklenebilir","Available for project","Ajout possible au projet","Zum Projekt hinzufügbar")],
+   ["linked",t("Bu projede","In this project","Dans ce projet","In diesem Projekt")]
+ ])scope.add(new Option(label,key));
+ const all=t("Tüm tedarikçiler","All suppliers","Tous les fournisseurs","Alle Lieferanten");
+ supplier.setAttribute("aria-label",all);
+ supplier.hidden=true;
+ const relation=document.getElementById("supplier_products-form");
+ const byProduct=new Map();
+ function refreshFilters(){
+   byProduct.clear();
+   const selected=supplier.value;
+   supplier.replaceChildren(new Option(all,""));
+   supplier.hidden=!(data?.supplier_products&&data?.suppliers);
+   if(!supplier.hidden){
+     const firms=new Map(data.suppliers.filter(f=>!f.archived_at).map(f=>[f.id,f]));
+     const used=new Set();
+     for(const row of data.supplier_products){
+       const firm=firms.get(row.supplier_id);
+       if(!firm)continue;
+       used.add(firm.id);
+       if(!byProduct.has(row.product_id))byProduct.set(row.product_id,[]);
+       byProduct.get(row.product_id).push({firm,ref:row.supplier_reference});
+     }
+     for(const [id,firm] of firms)if(used.has(id))supplier.add(new Option(firm.name,id));
+     if(used.has(selected))supplier.value=selected;
+   }
+   supplier.hidden ||= supplier.options.length===1;
+   scope.options[2].disabled=!project||!data?.project_products||!write?.includes("project_products");
+   scope.options[3].disabled=!project||!data?.project_products;
+   if(scope.selectedOptions[0]?.disabled)scope.value="";
+ }
+ function supplierActions(saved){
+   if(!saved||!data.suppliers||!data.supplier_products)return;
+   const entries=byProduct.get(saved.id)||[];
+   dialog.append(node("h4",t("Tedarikçiler","Suppliers","Fournisseurs","Lieferanten")));
+   for(const {firm,ref} of entries)dialog.append(node("p",[firm.name,ref].filter(Boolean).join(" · ")));
+   if(!entries.length)dialog.append(node("p",t("Yüklenen kayıtlarda bağlantı yok.","No link in loaded records.","Aucun lien chargé.","Keine geladene Zuordnung.")));
+   if(!write.includes("supplier_products")||!relation)return;
+   const fields=relation.elements;
+   const options=field=>new Set(Array.from(field.options,o=>o.value));
+   if(!options(fields.product_id).has(saved.id))return;
+   const ids=options(fields.supplier_id);
+   const choices=data.suppliers.filter(f=>ids.has(f.id)&&!f.archived_at&&["approved","active"].includes(f.status)&&!entries.some(e=>e.firm.id===f.id));
+   if(!choices.length)return;
+   const pick=node("select");
+   const title=t("Tedarikçi seç","Choose supplier","Choisir un fournisseur","Lieferanten wählen");
+   pick.setAttribute("aria-label",title);
+   pick.add(new Option(title,""));
+   for(const firm of choices)pick.add(new Option(firm.name,firm.id));
+   dialog.append(pick);
+   action(t("Eşleştirme formunu doldur","Fill supplier link form","Préremplir le lien","Zuordnung vorbereiten"),()=>{
+     if(!pick.value){pick.focus();return}
+     if([fields.product_id,fields.supplier_id,fields.supplier_reference].some(f=>f.value)&&
+       !confirm(t("Formdaki bilgiler değiştirilsin mi?","Replace form values?","Remplacer les valeurs ?","Formular ersetzen?")))return;
+     dialog.close();showEntry();
+     fields.supplier_id.value=pick.value;
+     fields.product_id.value=saved.id;
+     fields.supplier_reference.value="";
+     relation.scrollIntoView({block:"center"});fields.supplier_reference.focus();
+   });
+ }
+ filters.append(search,maker,scope,supplier);root.append(filters,count,grid);form.before(root);document.body.append(dialog);
  let data,project,write,showEntry;
  const fold=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\s.-]/g,"").replaceAll("ı","i");
  const image=p=>{
@@ -28,6 +94,7 @@
    for(const [url,title] of [[p.source,t("Katalog","Catalogue","Catalogue","Katalog")+" · "+p.page],[p.extra,t("Teknik belge","Technical sheet","Fiche technique","Datenblatt")]]){
      if(url){const a=node("a",title);a.href=url;a.target="_blank";a.rel="noopener";dialog.append(a)}
    }
+   if(p.code!=="PKS 012")supplierActions(saved);
    if(p.code==="PKS 012"){
      dialog.append(node("p",t("İki seride aynı kod var. Üretici teyidi gerekli.","Duplicate code. Verify series with manufacturer.","Code en double. Vérifier la série.","Doppelter Code. Serie prüfen.")));
    }else if(!saved&&write.includes("products")){
@@ -73,22 +140,28 @@
    grid.replaceChildren();if(!data?.products)return;
    const existing=new Map(data.products.map(row=>[row.sku.toUpperCase(),row]));
    const assigned=new Set((data.project_products||[]).filter(r=>r.project_id===project?.id).map(r=>r.product_id));
+   const selectable=new Set(Array.from(link.elements.product_id.options,o=>o.value));
    for(const p of window.werkarCatalog){
      if(maker.value&&maker.value!==p.brand)continue;
-     if(!fold([p.brand,p.model,p.code,p.series,p.sku].join(" ")).includes(fold(search.value)))continue;
      const saved=existing.get(p.sku),linked=saved&&assigned.has(saved.id);
+     const firms=byProduct.get(saved?.id)||[];
+     if(supplier.value&&!firms.some(e=>e.firm.id===supplier.value))continue;
+     if(scope.value==="saved"&&!saved||scope.value==="linked"&&!linked)continue;
+     if(scope.value==="available"&&(!saved||linked||p.code==="PKS 012"||!selectable.has(saved.id)))continue;
+     if(!fold([p.brand,p.model,p.code,p.series,p.sku,...firms.flatMap(e=>[e.firm.name,e.ref])].join(" ")).includes(fold(search.value)))continue;
      const b=node("button","");b.type="button";
      b.append(image(p),node("small",p.brand+" · "+p.series),node("strong",p.code),node("small",p.model));
      if(saved)b.append(node("b",linked?t("Projede","In project","Dans le projet","Im Projekt"):t("Kayıtlı","Saved","Enregistré","Gespeichert")));
+     if(firms.length)b.append(node("small",firms.map(e=>e.firm.name).join(" · ")));
      b.title=[p.info,p.model,p.sku].filter(Boolean).join(" · ");
      b.onclick=()=>detail(p,saved,linked);grid.append(b);
    }
    count.textContent=(project?.name||"")+" · "+grid.childElementCount+" / "+window.werkarCatalog.length;
  }
- search.oninput=maker.onchange=render;
+ search.oninput=maker.onchange=scope.onchange=supplier.onchange=render;
  window.werkarCatalogUI={
-   update(records,active,allowed,show){dialog.close();data=records;project=active;write=allowed;showEntry=show;render()},
-   clear(){dialog.close();dialog.replaceChildren();data=project=null;search.value=maker.value=count.textContent="";render()}
+   update(records,active,allowed,show){dialog.close();data=records;project=active;write=allowed;showEntry=show;refreshFilters();render()},
+   clear(){dialog.close();dialog.replaceChildren();data=project=write=null;scope.value="";refreshFilters();search.value=maker.value=count.textContent="";render()}
  };
 })();
 

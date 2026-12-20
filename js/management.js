@@ -427,6 +427,11 @@ function syncProjectOptions(){
    if(!records[resource])continue;
    const old=el.value, project=activeProject();
    let items=projectRows(resource,records[resource]);
+   // Supplier links are shared master data, independent of the active project.
+   if(el.form?.id==="supplier_products-form"){
+     if(resource==="products")items=records.products;
+     if(resource==="suppliers")items=records.suppliers.filter(row=>!row.archived_at);
+   }
    if(project && resource==="products" && el.form?.id==="project_products-form"){
      // Only the assignment form needs the complement of the project's products.
      const linked=new Set(items.map(product=>product.id));
@@ -539,7 +544,7 @@ function populate(resource,items){
  }
  renderProjectInformation();
  syncProjectOptions();
- if(["products","projects","project_products"].includes(resource))updateCatalog();
+ if(["products","projects","project_products","suppliers","supplier_products"].includes(resource))updateCatalog();
 }
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
 const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")];

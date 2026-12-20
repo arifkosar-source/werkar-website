@@ -12,7 +12,7 @@ with sync_playwright() as w:
    data={'session':dict(read=resources,write=resources if admin else [],roles=['administrator' if admin else 'auditor'],name='Test'),'projects':{'projects':[dict(id=i,name=i,code=i,country_code='CA',currency='CAD') for i in ['A','B']]},'products':{'items':[dict(id='p',sku='WK-PEKSAN-1',name='Lake · PKS 002 · İç kapı',category='Door')]},'project_products':{'items':[dict(product_id='p',project_id='B',unit='pcs',quantity=1,variant_ids=["a"*64],variants=[dict(qty=1,width=900,height=2100,finish='Meşe')])]}}
    if admin:
     resources.extend(['fx_lookup','suppliers','quotations','quotation_lines','quotation_costs','quotation_totals','purchase_order_preview'])
-    data.update(fx_lookup=dict(rate_date='2026-01-02',source_currency='USD',target_currency='CAD',rate_decimal='1.37',source_name='Bank of Canada'),suppliers={'items':[dict(id='s',name='Supplier A · Örnek firma')]},
+    data.update(fx_lookup=dict(rate_date='2026-01-02',source_currency='USD',target_currency='CAD',rate_decimal='1.37',source_name='Bank of Canada'),suppliers={'items':[dict(id='s',name='Supplier A · Örnek firma',status='approved')]},
      quotations={'items':[dict(id='q',project_id='B',supplier_id='s',reference='DEMO-001',incoterm='EXW',named_place='İstanbul',quote_date='2026-01-02',currency='USD',status='draft')]},
      quotation_lines={'items':[dict(quotation_id='q',product_id='p',quantity_decimal='1',unit_price_decimal='200',unit='pcs'),dict(quotation_id='other',variant_id='a'*64,product_id='p',quantity_decimal='1',unit_price_decimal='999',unit='pcs')]},
      quotation_costs={'items':[]},quotation_totals=dict(amounts={'USD':'200.00'},lineCount=1,costCount=0))
@@ -32,6 +32,28 @@ with sync_playwright() as w:
    page.wait_for_selector('#wk-grid button',state='attached')
    page.evaluate("document.querySelector('[data-operational-link=products]').click()")
    page.wait_for_function("document.querySelector('#project_products-form select[name=product_id]').options.length>1")
+   supplier_filter=page.locator('#wk-browser select').nth(2)
+   if admin:
+    supplier_filter.select_option('b')
+    assert page.locator('#wk-grid button').count()==1
+    page.fill('#wk-browser input','alt-01')
+    assert 'Supplier B' in page.inner_text('#wk-grid')
+    page.fill('#wk-browser input','')
+    supplier_filter.select_option('')
+    page.locator('#wk-browser select').nth(1).select_option('available')
+    assert page.locator('#wk-grid button').count()==1
+    page.locator('#wk-browser select').nth(1).select_option('')
+    page.locator('#wk-grid button').first.click()
+    assert 'ALT-01' in page.inner_text('#wk-detail')
+    assert page.locator('#wk-detail select option').count()==2
+    page.select_option('#wk-detail select','s')
+    page.click('#wk-detail button:has-text("Eşleştirme")')
+    assert page.is_visible('#supplier_products-form')
+    assert page.input_value('#supplier_products-form [name=supplier_id]')=='s'
+    assert page.input_value('#supplier_products-form [name=product_id]')=='p'
+    page.evaluate("document.querySelector('[data-operational-link=products]').click()")
+   else:
+    assert supplier_filter.is_hidden()
    print(engine.name,admin,page.locator('#wk-grid button').count())
    page.locator('#wk-grid button').first.click()
    print(page.inner_text('#wk-detail'))
@@ -66,8 +88,8 @@ with sync_playwright() as w:
     values('2')
     assert not comparison.count()
     page.locator('#wk-grid button').first.click()
-    assert page.locator('#wk-detail button').count()==1
-    page.click('#wk-detail button')
+    assert not page.locator('#wk-detail button:has-text("Proje formuna aktar")').count()
+    page.locator('#wk-detail button').first.click()
     page.locator('#wk-grid button').nth(1).click()
     page.locator('#wk-detail button').last.click()
     print(page.input_value('#products-form [name=category]'))
