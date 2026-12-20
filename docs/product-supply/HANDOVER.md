@@ -53,3 +53,7 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 ## 20 Aralık 2026 — Mobil okuyucudan klasik görünüme dönüş
 
 `5816e58e20604e871ef2353fe11633e8204a8dec`: [Chrome CI](https://github.com/arifkosar-source/werkar-website/actions/runs/50561673176) 390 px genişlikte PEKSAN mobil okuyucusundan Klasik görünüm bağlantısına tıklamayı doğruladı. Klasik okuyucu `classic=1&lang=tr` adresinde açıldı ve Türkçe Sonraki sayfa düğmesi görünür kaldı. Sıradaki adım yetkili staging panelinden katalog ve PDF geçişinin salt okunur doğrulaması.
+
+## 20 Aralık 2026 — Katalog inceleme dalının entegrasyon kapsamı
+
+[Stage 4 karşılaştırması](https://github.com/arifkosar-source/werkar-website/compare/89169ea8eb3becfb81dd95976d1e6be39a141b58...22d8818aab76dcaee111d4b264fe2bac467d8ef8) yalnızca e-katalog tarayıcı iş akışını ve bu devir dosyasını gösterdi. Panel veya Worker kod farkı bulunmadı. Son inceleme SHA'sının [Chrome CI sonucu](https://github.com/arifkosar-source/werkar-website/actions/runs/50561779525) başarılı. Bu turda yeni test çalıştırılmadı. Staging için sonraki adım birleştirme veya yayın yerine yetkili oturumla mevcut katalog kartından okuyucu ve PDF'ye geçişi salt okunur doğrulamaktır.
