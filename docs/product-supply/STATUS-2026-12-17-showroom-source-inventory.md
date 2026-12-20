@@ -18,3 +18,14 @@ Sonraki adım, kapı ve pencere taslaklarına uygun kapsamı belirlemek için ka
 [Chrome paketinin HTML kaynağı](https://github.com/arifkosar-source/werkar-website/blob/e1bded25fe2b9e76c527c92151e4a7910115ff12/docs/product-supply/showroom-layout-preview.html) ile aynı commit'teki logo ve CSS karşılaştırıldı. Tek `img` öğesinin gömülü logosu `werkar-logo-acik-yatay.svg` ile bayt düzeyinde eşleşti. `site-content.css` taslağın gömülü stillerinde bulundu. PEKSAN PKS 002, Kent Kapı URB DV 1001 ve Enderpen Highline Classic adları HTML'de yer alıyor. Bu sürüm üretici ürün fotoğrafı içermiyor ve TALI kilit örneği kaynak envanterinde kalıyor.
 
 Sonraki adım, fotoğraf eklenmeden önce ilgili dosya ve kullanım kanalı için izin kanıtını kaydetmek. Katalog kaynağının bulunması kullanım iznini doğrulamaz. Kontrol statik HTML kapsamındadır.
+
+## 20 Aralık 2026 — Kent Kapı ve TALI yayın kapsamı
+
+[Mevcut katalog yayın kaydı](https://github.com/arifkosar-source/werkar-website/blob/main/docs/catalogue-source-status.md), Kent Kapı Urban Seri ve TALI kataloglarının önceki yayını için proje sahibinin onayını kaydediyor. Kent Kapı için kaynak üreticinin dijital kataloğu, TALI için kullanıcıdan gelen PDF. Bu kapsamda tekil showroom kartı görseli için üretici izni kaydı bulunamadı.
+
+| Kart adayı | Kaynak türü | Açık doğrulama |
+| --- | --- | --- |
+| Kent Kapı URB DV 1001, `kent-53.jpg` | Üretici kataloğuna bağlı model | Bu görselin showroom kartında kullanımı için izin |
+| TALI Seamless lock, `catalog-60.jpg` | Katalogdaki kilit seçeneği | Tam kapı modeli ve görsel eşleşmesi, ardından showroom izni |
+
+[Model kaynak testi](https://github.com/arifkosar-source/werkar-website/blob/3385ee4b5fbf52455dad27eea13db1a5608e6100/docs/product-supply/SHOWROOM-PILOT-PROVENANCE-20261217.md) ve [TALI kaynak kaydı](https://github.com/arifkosar-source/werkar-website/blob/5312bead48fee18c410d6a9d8ba3f3cfc0a8ec6e/docs/product-supply/SHOWROOM-TALI-20261217.md) karşılaştırıldı. Bu turda yeni uygulama testi yok. Sonraki adım Kent görseli için dosya bazında izin kanıtını kaydetmek ve TALI'nın tam model kodunu doğrulamak.
