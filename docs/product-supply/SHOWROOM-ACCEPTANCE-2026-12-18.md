@@ -62,3 +62,7 @@ Pilot kod sürümü [4dc4275](https://github.com/arifkosar-source/werkar-website
 ## 20 Aralık 2026 — Görsel teyit ve ana sayfa bağlantısı
 
 Proje sahibi kendisine tekrar sunulan dört ekran taslağını “Uygundur” diyerek teyit etti. Türkçe ana sayfanın Teknik kaynaklar bölümüne izole inceleme dalında taslak bağlantısı eklendi (8198c5b2735cb57fcad5712bbdefa0fd070e6787). GitHub üzerinden iki dosya geri okunarak bağlantı hedefi ve taslak içi bağlantılar doğrulandı. Sonraki adım İngilizce, Almanca ve Fransızca önizleme metinleriyle masaüstü ve mobil tarayıcı testi. Yayın yapılmadı.
+
+## 20 Aralık 2026 — Onaylanan taslağın bağlantı hedefi
+
+Türkçe ana sayfa bağlantısının hedefi, onaya sunulan iki ayrı ürün detayını içeren GitHub sürümü 6aab770 ile eşitlendi (68942477ee17085ad3ebf5d025f2397d52c7b52b). Statik kontrolde tüm bölüm bağlantıları, iki ürün detay bağlantısı ve benzersiz HTML kimlikleri doğrulandı. Yerel Chromium başlatıcısının tarayıcı ikili dosyası eksik olduğu için bu sürümün tarayıcı testi yapılmadı. Sırada EN/DE/FR metinleri ve çalışan tarayıcı ortamında dört dil testi var. Yayın yapılmadı.
