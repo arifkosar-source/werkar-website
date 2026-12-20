@@ -20,3 +20,11 @@ The current `worker/final-approval-api.js` reports readiness via GET, and `worke
 - Pilot acceptance criteria: eligible unchanged quote produces exactly one decision and zero orders. Missing or stale evidence, a non-independent administrator, and concurrent edits leave status and event count intact. Test explicitly whether later edits are blocked or require a new review before release once that policy is settled.
 
 Open design decision: confirm post-acceptance edit and reapproval behavior before implementing the write. Next: inspect existing quote mutation guards and event schema to determine what can be reused. Documentation-only source review. No new runtime test or deployment. The inspected review SHA had no recorded push workflow run.
+
+## 2026-12-20 — Accepted quotation revision recommendation
+
+Source review at e987b5b: `quotations-api.js` exposes creation and reads, with no quotation header update route. `quotation-items-api.js` permits line and cost writes only in draft or received status, and checks the status again in the INSERT. `purchase-api.js` provides no transition out of accepted. Its decision event writes the quote ID, former and new status, actor and reason.
+
+Proposed pilot policy: preserve the accepted quote and its decision. If terms, quantity, product or costs change, create a linked draft revision and require fresh technical and financial reviews before accepting that draft. Existing orders retain their original quote link. Before enabling the revision workflow, define when a replacement supersedes the old offer for new orders, including how already-issued orders are handled. The existing status guards support preserving the original. Revision linkage and supersession still require design and tests. In-place editing with reapproval would require additional controls to preserve the historical terms visible from existing orders.
+
+Evidence: source inspection only. No runtime or schema verification in this step. Next: verify the schema relationship for quote revisions and specify a synthetic acceptance test covering supersession and historical order references.
