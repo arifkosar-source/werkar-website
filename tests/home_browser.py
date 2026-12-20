@@ -31,6 +31,12 @@ with sync_playwright() as w:
             for group,total in [('outdoor',5),('custom',1),('openings',3)]:
                 p.click(f'[data-group="{group}"]')
                 assert p.locator('.category:visible').count()==total
+            gallery=p.locator('.home-gallery')
+            gallery.scroll_into_view_if_needed()
+            gallery.locator('img').evaluate_all('imgs=>Promise.all(imgs.map(i=>i.decode()))')
+            if lang=='tr':gallery.screenshot(path=f'/tmp/gallery{width}.png')
+            links=gallery.locator('nav a').evaluate_all('links=>links.map(l=>l.href)')
+            assert len(links)==3
             p.fill('#system-query',term)
             assert p.locator('.category[href*="product=windows"]').is_visible()
             p.fill('#system-query','not-a-product')
@@ -46,6 +52,17 @@ with sync_playwright() as w:
             p.wait_for_url('**#pencereler')
             assert p.locator('html').get_attribute('lang')==lang
             assert p.locator('#pencereler').evaluate('(el)=>el.getBoundingClientRect().top<innerHeight')
+            for link in links:
+                p.goto(link,wait_until='load')
+                p.wait_for_selector('.project-tile')
+                assert p.locator('html').get_attribute('lang')==lang
+                assert p.evaluate('''()=>Array.from(document.querySelectorAll('.project-tile')).every(
+                    el=>el.dataset.category===new URL(location.href).searchParams.get('category'))''')
+                assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            p.click('#projectFilters button:first-child')
+            p.wait_for_function("new Set([...document.querySelectorAll('.project-tile')].map(e=>e.dataset.category)).size>1")
+            assert 'category=' not in p.url
+            p.wait_for_load_state('networkidle')
             assert not errors,errors
             print(engine.name,lang,'OK',flush=True)
             p.close()

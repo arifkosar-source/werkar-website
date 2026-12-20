@@ -48,7 +48,8 @@
   const language=()=>window.werkarRequestedLanguage==='fr'?'fr':document.documentElement.lang.toLowerCase().startsWith('tr')?'tr':document.documentElement.lang.toLowerCase().startsWith('de')?'de':'en';
   const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const categories=[...new Map(projects.map(item=>[item.category,{id:item.category,en:item.categoryEn,tr:item.categoryTr,de:item.categoryDe,fr:french[item.product]}])).values()];
-  let active='all';
+  const requested=new URLSearchParams(location.search).get('category');
+  let active=categories.some(c=>c.id===requested)?requested:'all';
   function renderFilters(){
     const lang=language();
     const items=[{id:'all',label:text[lang].all,count:projects.length},...categories.map(category=>({id:category.id,label:category[lang]||category.en,count:projects.filter(project=>project.category===category.id).length}))].filter(item=>item.count>0||item.id==='all');
@@ -67,11 +68,19 @@
       const category=(lang==='fr'?french[item.product]:item['category'+languageKey])||item.categoryEn;
       const quote='contact.html?project='+ref+'&lang='+lang+'#message';
       const alt='WERKAR — '+category+' — '+title;
-      const href=item.product?'product-detail.html?product='+encodeURIComponent(item.product)+(lang==='de'?'&lang=de':''):src;
+      const href=item.product?'product-detail.html?product='+encodeURIComponent(item.product)+'&lang='+lang:src;
       return '<article class="project-tile" data-category="'+escape(item.category)+'"><a href="'+escape(href)+'"'+(item.product?'':' target="_blank" rel="noopener noreferrer"')+' aria-label="'+escape(title+' — '+category)+'"><img src="'+escape(src)+'" alt="'+escape(alt)+'" loading="lazy" decoding="async"><div class="project-tile-info"><strong>'+escape(title)+'</strong><small>'+escape(category)+' · '+ref+'</small></div></a><a class="project-quote" href="'+escape(quote)+'" aria-label="'+labels[lang][1]+' — '+ref+'">'+labels[lang][1]+' →</a></article>';
     }).join(''):'<p class="project-gallery-empty">'+escape(text[lang].empty)+'</p>';
   }
-  function select(id){active=id;renderFilters();gallery.classList.add('is-changing');window.setTimeout(()=>{renderCards();gallery.classList.remove('is-changing')},100)}
+  function select(id){
+    active=id;
+    const url=new URL(location.href);
+    if(id==='all')url.searchParams.delete('category');
+    else url.searchParams.set('category',id);
+    history.replaceState(null,'',url);
+    renderFilters();
+    filters.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    gallery.classList.add('is-changing');window.setTimeout(()=>{renderCards();gallery.classList.remove('is-changing')},100)}
   filters.addEventListener('click',event=>{const button=event.target.closest('[data-filter]');if(button)select(button.dataset.filter)});
   ['en','tr','de','enBtn','trBtn','deBtn'].forEach(id=>{const button=document.getElementById(id);if(button)button.addEventListener('click',()=>window.setTimeout(()=>{renderFilters();renderCards()},0))});
   window.addEventListener('werkar:languagechange',()=>{renderFilters();renderCards()});

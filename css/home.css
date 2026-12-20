@@ -63,3 +63,17 @@
  .home-guide div{padding:28px 5% 36px}
  .system-filters button{padding:8px 12px;font-size:13px}
 }
+.home-gallery{padding:clamp(32px,5vw,76px) 4%;background:#fff;color:#142332}
+.home-gallery>div,.home-gallery span{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.home-gallery>div{flex-wrap:wrap;margin-bottom:22px}
+.home-gallery h2{margin:0;font-size:clamp(26px,2.4vw,38px);letter-spacing:-.04em}
+.home-gallery a{color:inherit;font-weight:650}
+.home-gallery nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.home-gallery img{display:block;width:100%;aspect-ratio:1.58;object-fit:cover;border-radius:6px}
+.home-gallery span{padding:16px 0;border-bottom:1px solid #ced5dc;font-size:clamp(17px,1.4vw,22px)}
+.home-gallery b,.home-gallery a:hover{color:#bd142b}
+.home-gallery a:hover span{border-color:currentColor}
+@media(max-width:720px){
+ .home-gallery{padding-inline:5%}
+ .home-gallery nav{grid-template-columns:1fr}
+}
