@@ -54,3 +54,7 @@ Proje sahibi ürün eşleştirme, izole sentetik proje ve teklif pilotu, dört s
 ## 20 Aralık 2026 — Kalıcı ürün seçenekleri
 
 Yetkili staging oturumunda aktif proje veya veri değiştirilmeden Proje ürünleri, Tedarikçi ürünleri ve Uygunluk belgeleri ürün seçimleri ile görünen ürün tabloları incelendi. WK-PEKSAN-1 ve WK-KENT-53 için eşleşme görülmedi. Bu gözlem mevcut panel kapsamıyla sınırlıdır ve veritabanı genelinde kayıt yokluğu anlamına gelmez. Kalıcı ID/SKU eşleştirmesi açık. Sıradaki bağımsız adım izole sentetik teklif pilotu, paralel kabul koşulu yetkili kayıt kapsamında iki ürünün teyididir.
+
+## 20 Aralık 2026 — Teknik ve mali inceleme yetkileri
+
+Pilot kod sürümü [4dc4275](https://github.com/arifkosar-source/werkar-website/commit/4dc4275ae99512a5375146231be3a58794890d15) ile yerelde `node --test tests/review-authorization.test.mjs` çalıştırıldı: 3/3 başarılı. İlgisiz ve pasif roller reddedildi. Teknik ve mali incelemede eşleşen roller kabul edildi. Nihai onaya hazırlık kontrolünün aktif yöneticiyle sınırlı ve salt okunur olduğu doğrulandı. Uygulama kodu veya staging verisi değişmedi. Sonraki adım sentetik teklif üzerinde inceleme kanıtının siparişe uygunluğa etkisini doğrulamak. Gerçek ürün ID/SKU eşleşmesi açık.
