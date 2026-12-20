@@ -28,12 +28,24 @@ with sync_playwright() as w:
             for link in p.locator('.actions .ghost,.systems-head a,#urunler .category').all():
                 assert (root/urlparse(link.get_attribute('href')).path.split('/')[-1]).exists()
             if lang=='tr':p.screenshot(path=f'/tmp/home{width}.png')
+            for group,total in [('outdoor',5),('custom',1),('openings',3)]:
+                p.click(f'[data-group="{group}"]')
+                assert p.locator('.category:visible').count()==total
             p.fill('#system-query',term)
             assert p.locator('.category[href*="product=windows"]').is_visible()
             p.fill('#system-query','not-a-product')
             assert p.locator('.category:visible').count()==0
             p.click('.systems-empty button')
             assert p.locator('.category:visible').count()==9
+            for anchor in ['kapilar','pencereler']:
+                link=p.locator(f'.home-guide a[href$="#{anchor}"]')
+                assert link.evaluate('a=>a.href')==f'https://werkar.test/showroom.html?lang={lang}#{anchor}'
+            if lang=='tr':
+                p.locator('.home-guide').screenshot(path=f'/tmp/guide{width}.png')
+            p.click('.home-guide a:last-child')
+            p.wait_for_url('**#pencereler')
+            assert p.locator('html').get_attribute('lang')==lang
+            assert p.locator('#pencereler').evaluate('(el)=>el.getBoundingClientRect().top<innerHeight')
             assert not errors,errors
             print(engine.name,lang,'OK',flush=True)
             p.close()

@@ -44,3 +44,22 @@
 @media(max-width:720px){
  .hero .hero-copy{background:linear-gradient(90deg,rgba(5,14,24,.52),rgba(5,14,24,.18))}
 }
+.systems-head nav{flex-wrap:wrap;row-gap:0}
+.system-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.system-filters button{font:inherit;font-size:14px;font-weight:600;padding:10px 16px;min-height:44px;border:1px solid #ccd2d8;border-radius:24px;background:white;color:#172533;cursor:pointer}
+.system-filters button:hover{border-color:#172533}
+.system-filters button[aria-pressed=true]{background:#172533;color:white}
+.home-guide{display:grid;grid-template-columns:1fr 1fr;background:#142332;color:white}
+.home-guide img{width:100%;height:100%;min-height:0;object-fit:cover}
+.home-guide div{padding:clamp(30px,5vw,84px)}
+.home-guide h2{color:white;font-size:clamp(27px,3vw,46px);line-height:1.1;letter-spacing:-.035em;margin:16px 0;text-wrap:balance}
+.home-guide p{color:#dae1e7;line-height:1.6;margin:0 0 18px}
+.home-guide p:first-child{font-size:12px;text-transform:uppercase;letter-spacing:.16em;font-weight:700;border-left:3px solid #f52a40;padding-left:12px}
+.home-guide a{display:inline-block;color:white;font-weight:650;padding:12px 0;margin-right:18px;border-bottom:2px solid #ed263b}
+.home-guide a:hover{border-color:white}
+@media(max-width:760px){
+ .home-guide{grid-template-columns:1fr}
+ .home-guide img{height:52vw}
+ .home-guide div{padding:28px 5% 36px}
+ .system-filters button{padding:8px 12px;font-size:13px}
+}
