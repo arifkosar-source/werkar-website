@@ -24,10 +24,55 @@
     doors:['PEKSAN PKS 002','Kent Kapı URB DV 1001'],
     windows:['Highline Classic','Klasline Classic']
   };
+  // Kleidco 2026 mobile spread numbers. Each overview precedes its specification sheet.
+  const ranges={
+    'sliding-folding':[['Kleidco PANORAMA',28,28,77],['Kleidco SMART SLIDE',33,80,155]],
+    facades:[['Kleidco USG 80',54,83,160],['Kleidco FS 60',56,60,'60–200']],
+    'bioclimatic-pergolas':[[null,'images/site/remote-38.jpg']],
+    'winter-gardens':[[null,'images/site/remote-19.jpg']]
+  };
+  const range=Object.hasOwn(ranges,product)?ranges[product]:null;
+  if(range)models[product]=range.map(row=>row[0]).filter(Boolean);
+  function rangeCards(panel,lang,i){
+    const l=(...labels)=>labels[i];
+    const root='catalogs/turkey/kleidco/WERKAR_Kleidco_2026';
+    const quote=l('Teklif iste','Request a quote','Angebot anfragen','Demander un devis');
+    const heading=l('Teknik bilgiler','Technical details','Technische Daten','Données techniques');
+    const example=l('Uygulama örneği','Application example','Anwendungsbeispiel','Exemple de réalisation');
+    const photo=(src,alt)=>`<a class="model-photo" href="${src}"><img loading="lazy" src="${src}" alt="${alt}"><span>＋ ${l('Büyüt','Enlarge','Vergrößern','Agrandir')}</span></a>`;
+    const guide=product==='winter-gardens'?
+      l('En, derinlik ve yüksekliği belirtin. Cam tipi, açılır bölümler ve çatı eğimini birlikte değerlendirelim.',
+        'Include width, depth and height. We will review glazing, opening panels and roof pitch with you.',
+        'Bitte Breite, Tiefe und Höhe angeben. Verglasung, Öffnungselemente und Dachneigung klären wir gemeinsam.',
+        'Indiquez la largeur, la profondeur et la hauteur. Nous étudierons ensemble le vitrage, les ouvrants et la pente du toit.'):
+      l('En, çıkma ve montaj yüksekliğini belirtin. Lamel yönü, taşıyıcı bağlantıları ve su tahliyesini birlikte değerlendirelim.',
+        'Include width, projection and mounting height. We will review louvre direction, supports and drainage with you.',
+        'Bitte Breite, Ausladung und Montagehöhe angeben. Lamellenrichtung, Befestigung und Entwässerung klären wir gemeinsam.',
+        'Indiquez la largeur, l’avancée et la hauteur de pose. Nous étudierons ensemble les lames, les fixations et le drainage.');
+    const cards=range.map(([model,page,width,depth])=>{
+      const href='contact.html?'+new URLSearchParams({lang,product,...(model?{model}:{})})+'#quoteForm';
+      const depthLabel=product==='facades'?l('Düşey profil derinliği','Mullion depth','Pfostentiefe','Profondeur du montant'):l('Kasa derinliği','Frame depth','Rahmentiefe','Profondeur du dormant');
+      const info=model?`${photo(root+'-mobile/'+page+'.webp',model)}
+        <h3>${model}</h3><dl><dt>${l('Görünür kasa genişliği','Visible frame width','Rahmenansichtsbreite','Largeur visible du cadre')}</dt><dd>${width} mm</dd>
+        <dt>${depthLabel}</dt><dd>${depth} mm</dd></dl>
+        <a target="_blank" rel="noopener" href="${root}-mobile/${page+1}.webp">${heading} ↗</a> ·
+        <a target="_blank" rel="noopener" href="${root}.html?lang=${lang}">Kleidco 2026 ↗</a>`:
+        `${photo(page,names[product][i])}<h3>${example}</h3><p>${guide}</p>
+        <a href="catalogues.html?lang=${lang}">${l('Katalog arşivi','Catalogue library','Katalogarchiv','Bibliothèque de catalogues')} →</a>`;
+      return `<article>${info}<div class="spec-actions"><a href="${href}">${quote} →</a></div></article>`;
+    });
+    panel.innerHTML=`<h2>${names[product][i]}</h2><div class="spec-cards range-cards">${cards.join('')}</div>`;
+    panel.dataset.lang=lang;
+    panel.hidden=false;
+  }
   let source;
   async function showSpecs(lang,i){
     const panel=document.getElementById('specs');
     if(!panel||!models[product])return;
+    if(range){
+      if(panel.dataset.lang!==lang)rangeCards(panel,lang,i);
+      return;
+    }
     source??=fetch('showroom.html?v=8').then(async response=>{
       if(!response.ok)throw Error(response.status);
       return new DOMParser().parseFromString(await response.text(),'text/html');

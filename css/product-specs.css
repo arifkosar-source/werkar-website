@@ -14,3 +14,11 @@
 .spec-cards article{padding:22px;background:#f5f7f8;border-top:3px solid #bd1325}
 .spec-cards h3{margin:0;font-size:21px}
 .spec-cards dt{font-weight:650}
+#specs{scroll-margin-top:110px}
+#specs .range-cards .model-photo{aspect-ratio:1.5}
+#specs .range-cards img{object-position:right center}
+#specs .range-cards article:only-child{display:flow-root}
+@media(min-width:780px){
+ #specs .range-cards article:only-child .model-photo{float:left;width:48%;margin:0 4% 0 0}
+}
+#specs .range-cards article:not(:only-child) .model-photo img{transform:scale(1.43);transform-origin:85% center}
