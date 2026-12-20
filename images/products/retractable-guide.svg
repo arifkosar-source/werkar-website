@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" width="900" height="600">
+<defs>
+<linearGradient id="bg" x2=".8" y2="1"><stop stop-color="#132534"/><stop offset="1" stop-color="#354e5d"/></linearGradient>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path stroke="#a9c6d5" opacity=".1" fill="none" d="M30 0H0V30"/></pattern>
+<marker id="arrow" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto-start-reverse"><path fill="#ff7164" d="M0 0 7 3.5 0 7Z"/></marker>
+</defs>
+<path fill="url(#bg)" d="M0 0H900V600H0Z"/><path fill="url(#grid)" d="M0 0H900V600H0Z"/>
+<g stroke="#def0f5" stroke-linejoin="round" fill="none">
+<path stroke-dasharray="6 5" d="M150 383 560 448 760 342 350 277Z"/>
+<path stroke-width="12" d="M150 383V203L560 268V448M560 268 760 140V342M150 203 350 75V277M350 75 760 140"/>
+<path fill="#93abb6" d="M350 75 760 140 735 156 325 91ZM320 95 730 160 705 176 295 111ZM290 115 700 180 675 196 265 131ZM260 135 670 200 645 216 235 151Z"/>
+<path stroke-width="6" d="M350 75 760 140M325 91 735 156M295 111 705 176M265 131 675 196M235 151 645 216"/>
+</g>
+<g fill="none" stroke="#ff7164" stroke-width="3" marker-start="url(#arrow)" marker-end="url(#arrow)">
+<path d="M150 429 560 494"/><path d="M606 474 806 368"/><path d="M104 202V383"/><path d="M371 229 438 186"/>
+</g>
+<g fill="#fff" font-family="sans-serif" font-size="26" font-weight="bold"><text x="339" y="504">A</text><text x="726" y="451">B</text><text x="61" y="302">C</text></g>
+</svg>

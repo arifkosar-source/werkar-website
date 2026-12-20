@@ -6,7 +6,9 @@ with sync_playwright() as pw:
   p=b.new_page(viewport={'width':width,'height':860})
   p.set_default_timeout(15000)
   for lang in ['tr','fr','de','en']:
-   for key in ['sliding-folding','facades','winter-gardens','bioclimatic-pergolas']:
+   for key in ['sliding-folding','facades','winter-gardens','bioclimatic-pergolas',
+               'glass-aluminum','retractable-pergolas','awnings','shower-interior-glass',
+               'stairs-railings','renovation-custom','office-partitions','installation','aluminium-fences-garden']:
     p.goto(f'{sys.argv[1]}/product-detail.html?product={key}&lang={lang}',wait_until='domcontentloaded')
     section=p.locator('#specs')
     section.wait_for()

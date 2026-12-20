@@ -31,6 +31,19 @@
     'bioclimatic-pergolas':[[null,'images/site/remote-38.jpg']],
     'winter-gardens':[[null,'images/site/remote-19.jpg']]
   };
+  // Existing application imagery, not manufacturer model references.
+  const examples={
+    'glass-aluminum':['12.jpg','Cam açıklığı, profil rengi ve sabitleme yüzeyini belirtin.','Specify the glazed opening, profile colour and fixing surface.','Glasöffnung, Profilfarbe und Befestigungsgrund angeben.','Précisez les dimensions de la baie, la couleur du profilé et le support.'],
+    'retractable-pergolas':['../products/retractable-guide.svg','A genişlik, B açılım, C yükseklik. Ölçüleri ve motor tercihinizi belirtin.','A width, B projection, C height. Include measurements and motor preference.','A Breite, B Ausladung, C Höhe. Maße und Motorwunsch angeben.','A largeur, B avancée, C hauteur. Indiquez les mesures et la motorisation souhaitée.'],
+    awnings:['36.jpg','Cephe genişliği, tente açılımı ve duvar tipini belirtin.','Include façade width, awning projection and wall type.','Fassadenbreite, Ausladung und Wandtyp angeben.','Précisez la largeur de façade, l’avancée et le type de mur.'],
+    'shower-interior-glass':['37.jpg','Duş açıklığını, cam yüksekliğini ve kapının açılacağı yönü belirtin.','Include shower opening width, glass height and door swing.','Öffnungsbreite, Glashöhe und Öffnungsrichtung angeben.','Indiquez la largeur de passage, la hauteur du vitrage et le sens d’ouverture.'],
+    'stairs-railings':['27.jpg','Korkuluk uzunluğu, kot farkı ve montaj yüzeyini belirtin.','Specify railing length, change in elevation and fixing surface.','Geländerlänge, Höhenunterschied und Montageuntergrund angeben.','Précisez la longueur du garde-corps, le dénivelé et le support de fixation.'],
+    'renovation-custom':['01.jpg','Mevcut alanı, yenilenecek bölümleri ve hedef tarihi belirtin.','Describe the existing space, scope of work and target date.','Bestand, Arbeitsumfang und Zieltermin beschreiben.','Décrivez l’espace existant, les travaux et la date souhaitée.'],
+    'office-partitions':['35.jpg','Bölme uzunluğu, tavan yüksekliği ve kapı sayısını belirtin.','Include partition length, ceiling height and door count.','Trennwandlänge, Raumhöhe und Türanzahl angeben.','Indiquez la longueur des cloisons, la hauteur sous plafond et le nombre de portes.'],
+    installation:['14.jpg','Şantiye konumu, montaj yapılacak ürünler ve erişim koşullarını belirtin.','Include the site location, products to install and access conditions.','Baustellenort, Produkte und Zugangsbedingungen angeben.','Précisez le lieu du chantier, les produits à poser et les conditions d’accès.'],
+    'aluminium-fences-garden':['../projects/11-aluminyum-cit-ve-bahce-sistemleri/saray-aluminyum-mimari-sistemler-1024x683.jpg','Çit uzunluğu, istenen yükseklik ve bahçe kapısı açıklığını belirtin.','Include fence length, required height and gate opening.','Zaunlänge, gewünschte Höhe und Toröffnung angeben.','Indiquez la longueur de clôture, la hauteur souhaitée et la largeur du portail.']
+  };
+  for(const [key,[file]] of Object.entries(examples))ranges[key]=[[null,file.startsWith('..')?'images/'+file.slice(3):'images/site/remote-'+file]];
   const range=Object.hasOwn(ranges,product)?ranges[product]:null;
   if(range)models[product]=range.map(row=>row[0]).filter(Boolean);
   function rangeCards(panel,lang,i){
@@ -38,9 +51,9 @@
     const root='catalogs/turkey/kleidco/WERKAR_Kleidco_2026';
     const quote=l('Teklif iste','Request a quote','Angebot anfragen','Demander un devis');
     const heading=l('Teknik bilgiler','Technical details','Technische Daten','Données techniques');
-    const example=l('Uygulama örneği','Application example','Anwendungsbeispiel','Exemple de réalisation');
+    const example=product==='retractable-pergolas'?l('Ölçü şeması','Measurement diagram','Maßskizze','Schéma de mesure'):l('Uygulama örneği','Application example','Anwendungsbeispiel','Exemple de réalisation');
     const photo=(src,alt)=>`<a class="model-photo" href="${src}"><img loading="lazy" src="${src}" alt="${alt}"><span>＋ ${l('Büyüt','Enlarge','Vergrößern','Agrandir')}</span></a>`;
-    const guide=product==='winter-gardens'?
+    const guide=examples[product]?.[i+1] ?? (product==='winter-gardens'?
       l('En, derinlik ve yüksekliği belirtin. Cam tipi, açılır bölümler ve çatı eğimini birlikte değerlendirelim.',
         'Include width, depth and height. We will review glazing, opening panels and roof pitch with you.',
         'Bitte Breite, Tiefe und Höhe angeben. Verglasung, Öffnungselemente und Dachneigung klären wir gemeinsam.',
@@ -48,7 +61,7 @@
       l('En, çıkma ve montaj yüksekliğini belirtin. Lamel yönü, taşıyıcı bağlantıları ve su tahliyesini birlikte değerlendirelim.',
         'Include width, projection and mounting height. We will review louvre direction, supports and drainage with you.',
         'Bitte Breite, Ausladung und Montagehöhe angeben. Lamellenrichtung, Befestigung und Entwässerung klären wir gemeinsam.',
-        'Indiquez la largeur, l’avancée et la hauteur de pose. Nous étudierons ensemble les lames, les fixations et le drainage.');
+        'Indiquez la largeur, l’avancée et la hauteur de pose. Nous étudierons ensemble les lames, les fixations et le drainage.'));
     const cards=range.map(([model,page,width,depth])=>{
       const href='contact.html?'+new URLSearchParams({lang,product,...(model?{model}:{})})+'#quoteForm';
       const depthLabel=product==='facades'?l('Düşey profil derinliği','Mullion depth','Pfostentiefe','Profondeur du montant'):l('Kasa derinliği','Frame depth','Rahmentiefe','Profondeur du dormant');
