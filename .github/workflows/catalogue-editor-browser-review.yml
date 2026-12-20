@@ -168,5 +168,9 @@ jobs:
               page.goto(root + 'index.html' + suffix, wait_until='domcontentloaded')
               expect(page).to_have_url(root + 'index-mobile.html' + suffix)
               expect(page.get_by_label('Dilinizi seçin')).to_have_value('tr')
+              classic = page.get_by_role('link', name='Klasik görünüm')
+              classic.click()
+              expect(page).to_have_url(root + 'index.html?classic=1&lang=tr')
+              expect(page.get_by_role('button', name='Sonraki sayfa')).to_be_visible()
               browser.close()
           PY
