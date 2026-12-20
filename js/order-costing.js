@@ -25,7 +25,8 @@
    const cell=v=>'"'+String(v??'').replace(/^[\s\u0000-\u001f]*[=+@-]/,v=>"'"+v).replaceAll('"','""')+'"';
    return '\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n');
  }
- function supplierRows(q,supplier,lines,products,links){
+ function supplierRows(q,supplier,lines,products,links,labels={}){
+   const describe=([k,value])=>(labels[k]||k)+' '+value;
    const rows=[['WERKAR','DRAFT / TASLAK','NOT AN ORDER'],['Supplier',supplier.name],['Quote',q.reference,q.quote_date,q.status],['Incoterm',q.incoterm,q.named_place],['SKU','Product','Quantity','Unit','Unit price','Currency','Project specifications (mm)']];
    for(const line of lines){
      const p=products.find(p=>p.id===line.product_id);
@@ -35,10 +36,10 @@
      if(line.variant_id){
        const v=link.variants?.[link.variant_ids?.indexOf(line.variant_id)];
        if(!v||link.unit!==line.unit)throw Error('unverified variant');
-       detail=Object.entries(v).filter(([k])=>k!=='qty').map(([k,value])=>k+' '+value).join(', ');
+       detail=Object.entries(v).filter(([k])=>k!=='qty').map(describe).join(', ');
      }else if(link.variants?.length){
        detail=lines.filter(l=>l.product_id===p.id).length===1&&decimal(line.quantity_decimal)===decimal(String(link.quantity))&&line.unit===link.unit
-       ?link.variants.map(v=>Object.entries(v).map(([k,value])=>k+' '+value).join(', ')).join(' / ')
+       ?link.variants.map(v=>Object.entries(v).map(describe).join(', ')).join(' / ')
        :'VERIFY VARIANT QUANTITIES';
      }
      rows.push([p.sku,p.name,line.quantity_decimal,line.unit,line.unit_price_decimal,q.currency,detail]);
@@ -165,10 +166,85 @@
    const shipping=field(t('Ek nakliye · CAD','Extra freight · CAD','Fret supplémentaire · CAD','Zusatzfracht · CAD'),'0');
    const margin=field(t('Gider sonrası hedef marj %','Target margin after costs %','Marge cible après frais %','Zielmarge nach Kosten %'),'10');
    const result=add('p','');result.setAttribute('aria-live','polite');
+   const sales=add('div','');sales.className='wk-sales';
+   const title=t('Müşteri teklifi','Customer quotation','Devis client','Kundenangebot');
+   add('h3',title,sales);
+   const draftLabel=t('Taslak · Onay gerektirir','Draft · Subject to approval','Projet · Sous réserve de validation','Entwurf · Freigabe erforderlich');
+   const customerLabel=t('Müşteri','Customer','Client','Kunde');
+   const refLabel=t('Teklif no','Quote number','N° de devis','Angebotsnummer');
+   const untilLabel=t('Geçerlilik tarihi','Valid through','Valable jusqu’au','Gültig bis');
+   const termsLabel=t('Vergi, teslimat ve ödeme koşulları','Tax, delivery and payment terms','Taxes, livraison et paiement','Steuern, Lieferung und Zahlung');
+   function entry(label,type='text'){
+     const input=add(type==='textarea'?'textarea':'input','',add('label',label,sales));
+     if(type!=='textarea')input.type=type;
+     input.maxLength=type==='textarea'?1200:120;
+     return input;
+   }
+   const customer=entry(customerLabel),ref=entry(refLabel),until=entry(untilLabel,'date'),terms=entry(termsLabel,'textarea');
+   const today=()=>{
+     const now=new Date();
+     return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+   };
+   until.min=today();
+   add('p',t('Yalnızca önizleme. Bilgiler kaydedilmez. Vergi otomatik eklenmez.','Preview only. Details are temporary. Tax is not added automatically.','Aperçu temporaire. Taxes non ajoutées automatiquement.','Temporäre Vorschau. Keine automatische Steuerberechnung.'),sales);
+   const customerPDF=add('button',title+' · PDF',sales);
+   customerPDF.type='button';customerPDF.id='wk-customer-pdf';
+   const hint=add('p','',sales);hint.role='status';
+   const labels={
+     qty:t('Adet','Quantity','Quantité','Anzahl'),
+     width:t('En','Width','Largeur','Breite')+' (mm)',
+     height:t('Boy','Height','Hauteur','Höhe')+' (mm)',
+     finish:t('Yüzey','Finish','Finition','Oberfläche'),
+     direction:t('Açılış yönü','Opening direction','Ouverture','Öffnung'),
+     location:t('Mahal','Location','Emplacement','Einbauort'),
+     accessory:t('Aksesuar','Accessory','Accessoire','Zubehör')
+   };
+   const unverified=rows.slice(5).some(row=>row[6]==='VERIFY VARIANT QUANTITIES');
+   let saleAmount;
+   customerPDF.onclick=()=>{
+     recalc();
+     if(!saleAmount)return;
+     for(const input of [customer,ref,until,terms]){
+       if(!input.value.trim()||input===until&&input.value<today()){
+         hint.textContent=t('Alanları doldurun ve geçerli bir tarih seçin.','Complete all fields and choose a valid date.','Complétez les champs et vérifiez la date.','Felder ausfüllen und Datum prüfen.');
+         input.focus();return;
+       }
+     }
+     hint.textContent='';
+     const dialog=document.getElementById('brand-print'),paper=document.getElementById('brand-paper');
+     paper.replaceChildren();
+     const box=add('div','',paper);box.className='wk-paper wk-offer';
+     const brand=window.werkarBrand||{};
+     const logo=add('img','',box);logo.alt=brand.name||'WERKAR';
+     logo.src=document.querySelector('[data-brand-logo="light"]')?.getAttribute('src')||'images/brand/werkar-logo-acik-yatay.svg';
+     add('h2',title,box);add('b',draftLabel,box);
+     add('p',refLabel+' · '+ref.value.trim()+'   /   '+today(),box);
+     add('p',customerLabel+' · '+customer.value.trim(),box);
+     add('p',untilLabel+' · '+until.value,box);
+     // Only customer-facing descriptions and quantities belong in this document.
+     const customerRows=supplierRows(q,supplier,lines,products,links,labels);
+     for(const [,name,qty,unit,,,spec] of customerRows.slice(5)){
+       const row=add('div','',box);
+       add('strong',name+' · '+qty+' '+(unit==='pcs'?t('adet','pcs','pièces','Stk.'):unit),row);
+       if(spec)add('p',spec,row);
+     }
+     add('h3',t('Teklif tutarı','Quoted amount','Montant proposé','Angebotsbetrag')+' · '+saleAmount+' CAD',box);
+     add('strong',termsLabel,box);add('p',terms.value.trim(),box);
+     add('div',[brand.name||'WERKAR',brand.website,brand.contact].filter(Boolean).join(' · '),box);
+     document.getElementById('brand-print-status').textContent='';
+     document.getElementById('brand-print-submit').disabled=false;
+     dialog.showModal();dialog.scrollTop=0;
+     dialog.addEventListener('close',()=>box.remove(),{once:true});
+   };
    function recalc(){
+     saleAmount=null;customerPDF.disabled=true;
+     if(unverified)hint.textContent=t('Ölçü adetlerini doğrulayın.','Verify variant quantities.','Vérifiez les quantités.','Variantenmengen prüfen.');
      const value=el=>el.value.trim().replace(',','.');
      try{
        const [cost,sale,profit]=estimate(totals.amounts,Object.fromEntries(Object.entries(rates).map(([c,i])=>[c,value(i)])),value(shipping),value(margin));
+       if(!unverified&&sale!=='0.00'&&document.getElementById('brand-print')){
+         saleAmount=sale;customerPDF.disabled=false;
+       }
        result.textContent=[t('Maliyet','Cost','Coût','Kosten')+' '+cost,t('Hedef satış','Target sale','Vente cible','Zielpreis')+' '+sale,t('Gider sonrası kâr','Profit after costs','Résultat après frais','Gewinn nach Kosten')+' '+profit].join(' CAD · ')+' CAD';
      }catch{result.textContent=t('Geçerli kur, nakliye ve %0 ile %100 arası marj girin. %100 kabul edilmez.','Enter valid rates, freight and margin (0–<100%).','Vérifiez taux, fret et marge (0–<100 %).','Kurs, Fracht und Marge prüfen (0–<100 %).')}
    }

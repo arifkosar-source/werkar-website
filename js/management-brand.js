@@ -30,7 +30,7 @@
   }
   function apply(brand) {
     if (window.werkarBrand?.revision === brand.revision) return;
-    window.werkarBrand = {name:brand.brand_name, revision:brand.revision};
+    window.werkarBrand = {name:brand.brand_name, website:brand.website, contact:brand.contact, revision:brand.revision};
     for (const label of document.querySelectorAll("[data-brand-name]")) label.textContent = brand.brand_name;
     for (const logo of document.querySelectorAll("[data-brand-logo]")) {
       logo.src = brand.images[logo.dataset.brandLogo];
@@ -116,7 +116,7 @@
     if (!dialog.open) dialog.showModal();
     try {
       const {type,record,branding} = await request("/api/admin/branded_document?" + new URLSearchParams(event.detail));
-      if (sequence !== printSequence || !dialog.open) return;
+      if (sequence !== printSequence || !dialog.open || paper.childElementCount) return;
       const letterhead = add(paper,"div","");
       letterhead.className = "brand-letterhead";
       const logo = add(letterhead,"img","");
@@ -135,7 +135,7 @@
       }
       printStatus.textContent = "";
       printButton.disabled = false;
-    } catch (error) {if (sequence === printSequence) printStatus.textContent = error.message;}
+    } catch (error) {if (sequence === printSequence && !paper.childElementCount) printStatus.textContent = error.message;}
   });
   printButton.addEventListener("click", () => window.print());
   document.addEventListener("visibilitychange", () => {if (!document.hidden) refresh();});

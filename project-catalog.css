@@ -58,3 +58,15 @@ button.wk-preview:not([hidden]){display:flex;align-items:center;gap:10px;backgro
 #wk-detail label{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ddd;overflow-wrap:anywhere}
 #wk-detail input[type=checkbox]{width:20px;height:20px;flex:none}
 #wk-detail label:has(:disabled){color:#666}
+
+.wk-sales{padding:16px;border:1px solid #cad4dc;border-radius:10px;margin-top:16px}
+.wk-sales label{display:grid;gap:6px;margin:10px 0}
+.wk-sales :is(input,textarea){width:100%;min-width:0;box-sizing:border-box}
+.wk-sales textarea{min-height:90px}
+.wk-offer p{white-space:pre-wrap}
+.wk-offer h3{break-inside:avoid;font-size:20px}
+@media print{
+ @page{size:A4;margin:16mm}
+ #brand-print[open]{overflow:visible;max-width:none;max-height:none;height:auto}
+ #brand-print::backdrop{background:transparent}
+}

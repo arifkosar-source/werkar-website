@@ -111,10 +111,25 @@ with sync_playwright() as w:
     with page.expect_download() as dl:page.click('#wk-estimate button')
     content=dl.value.path().read_text()
     assert 'Supplier A' in content and '999' not in content and '400.00' not in content
-    page.locator('#wk-estimate button').last.click()
+    page.locator('#wk-estimate button').nth(1).click()
     paper=page.inner_text('#brand-paper')
     assert 'NOT AN ORDER' in paper and '400.00' not in paper and '999' not in paper
     if engine==w.chromium:page.pdf(path='/tmp/werkar-sample.pdf',format='A4',margin=dict(top='18mm',right='18mm',bottom='18mm',left='18mm'))
+    page.evaluate("document.querySelector('#brand-print').close()")
+    sale=page.locator('#wk-customer-pdf')
+    page.locator('.wk-rates input').last.fill('100')
+    assert sale.is_disabled()
+    page.locator('.wk-rates input').last.fill('25')
+    sale.click()
+    assert not page.is_visible('#brand-print')
+    for field,value in zip(page.locator('.wk-sales input,.wk-sales textarea').all(),['Örnek Müşteri','WK-100','2099-12-31','Vergi hariç']):
+     field.fill(value)
+    sale.click()
+    text=page.inner_text('#brand-paper')
+    assert 'En (mm) 900' in text and 'Boy (mm) 2100' in text
+    assert '400.00 CAD' in text and 'Örnek Müşteri' in text and 'Vergi hariç' in text
+    assert all(word not in text for word in ['Supplier A','300.00','DEMO-001','USD','999','200.00'])
+    if engine==w.chromium:page.pdf(path='/tmp/werkar-customer.pdf',format='A4')
     page.evaluate("document.querySelector('#brand-print').close()")
     page.evaluate("window.werkarActiveProject.select('A')")
     assert page.inner_text('#wk-estimate')==''
