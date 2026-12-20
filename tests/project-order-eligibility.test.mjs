@@ -18,9 +18,11 @@ test("project lifecycle state takes precedence when checking new order eligibili
     db.exec(readFileSync(new URL("../database/0021_project_lifecycle.sql", import.meta.url), "utf8"));
     const change = db.prepare("INSERT INTO project_lifecycle_state(project_id,status,previous_status) VALUES('pilot',?,'active') ON CONFLICT(project_id) DO UPDATE SET status=excluded.status");
     const insert = db.prepare("INSERT INTO purchase_orders VALUES(?,?)");
+    const countPilotOrders = db.prepare("SELECT COUNT(*) AS total FROM purchase_orders WHERE quotation_id=?");
     for (const state of ["inactive", "cancelled", "archived"]) {
       change.run(state);
       assert.throws(() => insert.run("blocked", "offer"), /Project is inactive, cancelled, or archived/);
+      assert.equal(countPilotOrders.get("offer").total, 1, `${state} must leave pilot orders unchanged`);
     }
     assert.equal(insert.run("unrelated", "control-offer").changes, 1);
     assert.equal(db.prepare("SELECT quotation_id FROM purchase_orders WHERE id='historical'").get().quotation_id, "offer");
