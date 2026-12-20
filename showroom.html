@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dijital Showroom | WERKAR</title>
+<style>
+/* Shared content blocks; keeps the existing site theme and responsive rhythm. */
+.content-section{padding:clamp(42px,6vw,78px) 0;background:#fff}.content-intro{max-width:850px;color:#5f666c;line-height:1.8;font-size:16px}.content-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}.content-card{background:#f8f8f7;border:1px solid #e1e3e4;border-top:3px solid #bd202b;border-radius:6px;padding:24px}.content-card h3{margin:0 0 10px;font-size:19px}.content-card p{margin:0;color:#626970;line-height:1.7;font-size:14px}.content-label{color:#bd202b;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}.site-footer-meta{width:min(1200px,calc(100% - 40px));margin:24px auto 0;border-top:1px solid #ffffff24;padding-top:18px;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}.site-footer-meta a{display:inline-flex;min-height:40px;align-items:center;margin:0 12px 0 0;color:inherit}.site-footer-social{display:flex;gap:8px;flex-wrap:wrap}.site-footer-social a{border:1px solid #ffffff3b;border-radius:50%;width:38px;height:38px;justify-content:center;font-weight:800}.performance-note{padding:14px 16px;background:#fff8e8;border-left:3px solid #bd202b;color:#594a29;line-height:1.6;font-size:13px}.performance-grid .content-card{border-top-color:#263746}.case-study-meta{padding:12px 16px 18px}.case-study-meta dl{margin:0;display:grid;gap:10px}.case-study-meta dl div{display:grid;grid-template-columns:minmax(90px,.7fr) 1.3fr;gap:8px}.case-study-meta dt{font-size:11px;font-weight:800;color:#bd202b;text-transform:uppercase;letter-spacing:.02em}.case-study-meta dd{margin:0;font-size:12px;color:#586068;line-height:1.5}.project-tile-info{padding:12px 14px 0}.project-tile-info strong,.project-tile-info small{display:block}.project-tile-info small{margin-top:4px;color:#6a7075}@media(max-width:850px){.content-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.content-grid{grid-template-columns:1fr}.content-card{padding:20px}.site-footer-meta{display:block}.case-study-meta dl div{grid-template-columns:1fr;gap:2px}}
+.saray-spec-list{margin:18px 0;display:grid;gap:10px}.saray-spec-list div{display:grid;grid-template-columns:minmax(140px,.8fr) 1.2fr;gap:12px;border-top:1px solid #e5e7e8;padding-top:9px}.saray-spec-list dt{font-size:12px;font-weight:800;color:#bd202b}.saray-spec-list dd{margin:0;font-size:13px;color:#4e565d;line-height:1.5}.content-card .more{display:inline-block;margin-top:8px}.reference-case{max-width:900px}.reference-case .saray-spec-list{margin:12px 0 20px}@media(max-width:600px){.saray-spec-list div{grid-template-columns:1fr;gap:3px}}
+
+/* Accessible expandable copy for the About page. */
+.content-more{margin-top:12px}.content-more summary{display:inline-flex;align-items:center;gap:8px;min-height:38px;color:#bd202b;font-size:13px;font-weight:800;cursor:pointer;list-style:none}.content-more summary::-webkit-details-marker{display:none}.content-more summary::after{content:'+';display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid currentColor;border-radius:50%;font-size:16px;line-height:1}.content-more[open] summary::after{content:'−'}.content-more p{margin:10px 0 0;color:#626970;line-height:1.7;font-size:14px}.content-card .content-more p{font-size:14px}@media(prefers-reduced-motion:no-preference){.content-more p{animation:contentMoreIn .18s ease-out}@keyframes contentMoreIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}}
+
+</style>
+<style>
+  body { margin:0; font:1rem/1.55 system-ui,sans-serif; color:#202326; background:#f6f6f4 }
+  header { background:#171c21; color:white }
+  header, main { padding:clamp(1rem,4vw,3rem) }
+  header img { display:block; width:min(15rem,100%); margin-bottom:1rem }
+  nav, .grid { display:flex; flex-wrap:wrap; gap:1rem }
+  nav a { color:inherit }
+  main { max-width:72rem; margin:auto }
+  section { padding:2rem 0; border-bottom:1px solid #e1e3e4 }
+  article { flex:1 1 16rem; padding:1rem; background:white; border:1px solid #e1e3e4 }
+  .showroom-actions { display:flex; flex-wrap:wrap; gap:.5rem }
+  .cta { display:inline-flex; align-items:center; box-sizing:border-box; min-height:44px; background:#bd202b; color:white; padding:.6rem .85rem }
+  @media (max-width:36rem) {
+    .showroom-actions, .grid { flex-direction:column }
+    .grid > article { flex:auto; overflow-wrap:anywhere }
+  }
+  .skip-link { position:absolute; top:1rem; left:1rem; z-index:1; padding:.65rem 1rem; background:white; color:#171c21 }
+  .skip-link:not(:focus) { clip-path:inset(50%) }
+  a:focus-visible { outline:3px solid currentColor; outline-offset:3px }
+
+  *{box-sizing:border-box}
+  body{color:#142430;background:#f5f5f2}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:18px max(5%,(100% - 1100px)/2);background:#fff;border-bottom:1px solid #d5dade;color:#172531}
+  header img{width:180px;margin:0}
+  nav a,main a{font-weight:650;text-underline-offset:5px;font-size:14px}
+  main{width:90%;max-width:1100px;padding:24px 0}
+  #showroom{padding:clamp(22px,4vw,54px);border-radius:12px;background:#132633;color:white;position:relative;overflow:hidden;isolation:isolate}
+  #showroom:after{content:"";position:absolute;inset:0 0 0 64%;background:repeating-linear-gradient(90deg,#ffffff1a 0 1px,transparent 1px 44px),repeating-linear-gradient(0deg,#ffffff17 0 1px,transparent 1px 44px);transform:skewY(-23deg) scale(1.6);z-index:-1;mask-image:linear-gradient(90deg,transparent,black)}
+  h1,h2,h3{letter-spacing:-.035em;margin:0 0 12px;line-height:1.14}
+  h1{font-size:clamp(32px,5vw,60px)}h2{font-size:28px}h3{font-size:21px}
+  #showroom p{max-width:37rem;color:#dce5ea}
+  .cta{border-radius:6px;text-decoration:none;background:#c71931;justify-content:center}
+  .cta+.cta{background:#fff;color:#162735}
+  main a:not(.cta){color:#a41428}
+  article{padding:24px;border-radius:10px;min-width:0}
+  article p,dd{color:#455765}
+  .tag{font-size:11px;letter-spacing:.17em;font-weight:750;margin-bottom:14px;color:#ff9d9d}
+  .diagram{float:right;width:68px;height:104px;margin:0 0 14px 16px;color:#315368}
+  .spec{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .spec div{background:#eff3f5;flex:1 1 130px;padding:14px;border-left:3px solid #b91b30}
+  dt{font-size:13px;font-weight:650}dd{margin:0 0 10px}.spec dd{font-size:18px;font-weight:700;margin:0}
+  p{margin:8px 0 16px}article:target{outline:2px solid #bd202b}
+  @media(max-width:500px){article{padding:16px}.diagram{width:48px;height:80px}nav{gap:12px}nav a{font-size:13px}}
+  @media print{@page{size:A4;margin:14mm}body{background:white;font-size:12px}header,main{padding:0;width:100%}nav,.showroom-actions,.skip-link{display:none}#showroom{background:white;color:#142430;padding:16px 0}#showroom p,.tag{color:#455765}h1{font-size:28px}h2{font-size:20px}h3{font-size:16px}section{padding:12px 0;break-inside:avoid}article{padding:12px}p{margin:4px 0}article a,main a:not(.cta){font-size:12px}.spec div{padding:6px}.spec dd{font-size:14px}dd{margin-bottom:4px}}
+</style>
+<style>
+header select{font:inherit;font-size:16px;background:white;border:1px solid #bac5c9;border-radius:6px;color:#142430;padding:9px;min-height:44px}
+table{border-collapse:collapse;background:white;width:100%;table-layout:fixed;overflow-wrap:anywhere}
+caption{text-align:left;font-weight:700;padding:0 0 14px}
+th,td{padding:14px 18px;text-align:left;border-bottom:1px solid #d6dee1}
+thead{background:#132633;color:white}
+tbody th{background:#e9eef1}
+.sources{display:flex;gap:10px 26px;flex-wrap:wrap}
+@media(max-width:760px){header img{width:130px}header nav{order:3;width:100%;gap:10px}header nav a{padding:6px 0}th,td{font-size:13px;padding:10px 6px;hyphens:auto}header{gap:8px}}
+@media print{select{display:none}th,td{padding:5px 8px}caption{padding-bottom:5px}section{padding:7px 0}#showroom{padding:6px 0}.sources a,main a:not(.cta){font-size:11px}body{font-size:11px}h2{margin-bottom:6px}article{padding:8px}article p{margin:3px 0}}
+</style><body><div id="view"><a class="skip-link" href="#showroom">Ana içeriğe geç</a>
+<header><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MDAiIGhlaWdodD0iMTA0IiB2aWV3Qm94PSIwIDAgNTAwIDEwNCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InQgZCI+PHRpdGxlIGlkPSJ0Ij5XZXJrYXIgYcOnxLFrIHRlbWEgeWF0YXkgbG9nbzwvdGl0bGU+PGRlc2MgaWQ9ImQiPldlcmthciBmbGF0IHZlY3RvciBsb2dvIGFydHdvcms8L2Rlc2M+PGcgdHJhbnNmb3JtPSJzY2FsZSguOTQpIj48cmVjdCB4PSIxLjUiIHk9IjEuNSIgd2lkdGg9IjEwNSIgaGVpZ2h0PSIxMDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2NiZDBkNSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZmlsbD0iI2VkMWMyZSIgZD0iTTIyIDI4aDIwbC0xLjUgNTFIMjJ6IE00NiAyOGgyNEw0OCA3OUgyOS41eiBNNzUgMjhoMjJMNzMgNzlINTF6Ii8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTQwLjUgMjhoNUwyNiA3OWgtNC41eiBNNjkgMjhoNUw1Mi41IDc5aC01eiIvPjwvZz48dGV4dCB4PSIxMjYiIHk9IjQ5IiBmb250LWZhbWlseT0iTW9udHNlcnJhdCwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzYiIGZvbnQtd2VpZ2h0PSI4MDAiIGxldHRlci1zcGFjaW5nPSIuNCIgZmlsbD0iIzIwMjQyYiI+V0VSS0FSPC90ZXh0Pjx0ZXh0IHg9IjEyNyIgeT0iNzYiIGZvbnQtZmFtaWx5PSJNb250c2VycmF0LCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNS41IiBmb250LXdlaWdodD0iNTAwIiBmaWxsPSIjNTU1YjY0Ij5LYXDEsSwgUGVuY2VyZSB2ZSBNaW1hcmkgw4fDtnrDvG1sZXI8L3RleHQ+PC9zdmc+" alt="WERKAR">
+<nav><a href="1-index.html#urunler">← Ana sayfa</a><a href="#kapilar">Kapılar</a><a href="#pencereler">Pencereler</a><a href="#urun">Ürün detayları</a><a href="contact.html?lang=tr">Teklif al</a></nav>
+<select aria-label="Dil"><option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option></select></header>
+<main><section id="showroom" tabindex="-1"><div class="tag">WERKAR · ÜRÜN REHBERI</div>
+<h1>Dijital Showroom</h1><p>Kapı modellerini inceleyin ve PVC pencere profillerini karşılaştırın.</p><div class="showroom-actions"><a class="cta" href="#kapilar">Kapıları incele →</a><a class="cta" href="#pencereler">Profilleri karşılaştır →</a></div></section>
+<section id="kapilar" tabindex="-1"><h2>Kapılar</h2><div class="grid"><article><svg class="diagram" aria-hidden="true" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 106V4h58v102M8 106V9h48v97M0 106h64"/><path d="M50 57h-8" stroke="#bf1932" stroke-width="3"/></svg><h3>PEKSAN PKS 002</h3><p>Lake iç kapı</p><a href="#urun-peksan" aria-label="PEKSAN PKS 002 · Detayları incele">Detayları incele →</a></article><article><svg class="diagram" aria-hidden="true" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 106V4h58v102M8 106V9h48v97M0 106h64"/><path d="M50 57h-8" stroke="#bf1932" stroke-width="3"/></svg><h3>Kent Kapı URB DV 1001</h3><p>Urban · Diva</p><a href="#urun-kent" aria-label="Kent Kapı URB DV 1001 · Detayları incele">Detayları incele →</a></article></div></section>
+<section id="pencereler" tabindex="-1"><h2>Pencereler</h2>
+<table><caption>Enderpen PVC profil karşılaştırması</caption>
+<thead><tr><th scope="col">Özellik</th><th scope="col">Highline Classic</th><th scope="col">Klasline Classic</th></tr></thead>
+<tbody><tr><th scope="row">Kasa genişliği</th><td>80 mm</td><td>70 mm</td></tr>
+<tr><th scope="row">Odacık sayısı</th><td>6</td><td>5</td></tr>
+<tr><th scope="row">Cam kalınlıkları</th><td>20, 24, 32, 44 mm</td><td>4, 20, 24, 32, 36 mm</td></tr>
+<tr><th scope="row">Conta tipi</th><td>MD · Orta conta</td><td>SD · Standart conta</td></tr>
+<tr><th scope="row">Katalog sayfaları · 2027</th><td>6</td><td>12</td></tr></tbody></table>
+<p>Değerler profil serisine aittir. Tam pencerenin ölçüleri, açılımı, camı ve uygunluk belgeleri proje bazında doğrulanmalıdır.</p><div class="sources"><a href="https://www.enderpen.com.tr/products/technical-comparison/">Üreticinin teknik tablosu · 2026 (54–55)</a>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html?lang=tr">Enderpen · Kataloğu aç (2027)</a></div></section>
+<section id="urun" tabindex="-1"><h2>Ürün detayları</h2><div class="grid"><article id="urun-peksan" tabindex="-1"><h3>PEKSAN PKS 002</h3>
+<dl><dt>Üretici</dt><dd>PEKSAN</dd><dt>Ürün grubu</dt><dd>Lake iç kapı</dd>
+<dt>Ölçüler, uygunluk belgeleri ve numune</dt><dd>Proje bazında doğrulama bekliyor</dd></dl>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/index.html?lang=tr" aria-label="PEKSAN · Kataloğu aç">Kataloğu aç</a> · Sayfa 3
+<p><a href="#kapilar">← Kapı listesine dön</a></p></article><article id="urun-kent" tabindex="-1"><h3>Kent Kapı URB DV 1001</h3>
+<dl><dt>Üretici</dt><dd>Kent Kapı</dd><dt>Seri</dt><dd>Urban · Diva</dd>
+<dt>Ölçüler, uygunluk belgeleri ve numune</dt><dd>Proje bazında doğrulama bekliyor</dd></dl>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/index.html?lang=tr" aria-label="Kent Kapı · Kataloğu aç">Kataloğu aç</a> · Sayfa 2
+<p><a href="#kapilar">← Kapı listesine dön</a></p></article></div></section></main></div><template id="lang-en"><a class="skip-link" href="#showroom">Skip to content</a>
+<header><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MDAiIGhlaWdodD0iMTA0IiB2aWV3Qm94PSIwIDAgNTAwIDEwNCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InQgZCI+PHRpdGxlIGlkPSJ0Ij5XZXJrYXIgYcOnxLFrIHRlbWEgeWF0YXkgbG9nbzwvdGl0bGU+PGRlc2MgaWQ9ImQiPldlcmthciBmbGF0IHZlY3RvciBsb2dvIGFydHdvcms8L2Rlc2M+PGcgdHJhbnNmb3JtPSJzY2FsZSguOTQpIj48cmVjdCB4PSIxLjUiIHk9IjEuNSIgd2lkdGg9IjEwNSIgaGVpZ2h0PSIxMDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2NiZDBkNSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZmlsbD0iI2VkMWMyZSIgZD0iTTIyIDI4aDIwbC0xLjUgNTFIMjJ6IE00NiAyOGgyNEw0OCA3OUgyOS41eiBNNzUgMjhoMjJMNzMgNzlINTF6Ii8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTQwLjUgMjhoNUwyNiA3OWgtNC41eiBNNjkgMjhoNUw1Mi41IDc5aC01eiIvPjwvZz48dGV4dCB4PSIxMjYiIHk9IjQ5IiBmb250LWZhbWlseT0iTW9udHNlcnJhdCwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzYiIGZvbnQtd2VpZ2h0PSI4MDAiIGxldHRlci1zcGFjaW5nPSIuNCIgZmlsbD0iIzIwMjQyYiI+V0VSS0FSPC90ZXh0Pjx0ZXh0IHg9IjEyNyIgeT0iNzYiIGZvbnQtZmFtaWx5PSJNb250c2VycmF0LCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNS41IiBmb250LXdlaWdodD0iNTAwIiBmaWxsPSIjNTU1YjY0Ij5Eb29ycywgV2luZG93cyAmYW1wOyBBcmNoaXRlY3R1cmFsIFNvbHV0aW9uczwvdGV4dD48L3N2Zz4=" alt="WERKAR">
+<nav><a href="index.html#urunler">← Home</a><a href="#kapilar">Doors</a><a href="#pencereler">Windows</a><a href="#urun">Product details</a><a href="contact.html?lang=en">Request a quote</a></nav>
+<select aria-label="Language"><option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option></select></header>
+<main><section id="showroom" tabindex="-1"><div class="tag">WERKAR · PRODUCT GUIDE</div>
+<h1>Digital showroom</h1><p>Explore door models and compare PVC window profiles.</p><div class="showroom-actions"><a class="cta" href="#kapilar">Explore doors →</a><a class="cta" href="#pencereler">Compare profiles →</a></div></section>
+<section id="kapilar" tabindex="-1"><h2>Doors</h2><div class="grid"><article><svg class="diagram" aria-hidden="true" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 106V4h58v102M8 106V9h48v97M0 106h64"/><path d="M50 57h-8" stroke="#bf1932" stroke-width="3"/></svg><h3>PEKSAN PKS 002</h3><p>Lacquered interior door</p><a href="#urun-peksan" aria-label="PEKSAN PKS 002 · View details">View details →</a></article><article><svg class="diagram" aria-hidden="true" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 106V4h58v102M8 106V9h48v97M0 106h64"/><path d="M50 57h-8" stroke="#bf1932" stroke-width="3"/></svg><h3>Kent Kapı URB DV 1001</h3><p>Urban · Diva</p><a href="#urun-kent" aria-label="Kent Kapı URB DV 1001 · View details">View details →</a></article></div></section>
+<section id="pencereler" tabindex="-1"><h2>Windows</h2>
+<table><caption>Enderpen PVC profile comparison</caption>
+<thead><tr><th scope="col">Feature</th><th scope="col">Highline Classic</th><th scope="col">Klasline Classic</th></tr></thead>
+<tbody><tr><th scope="row">Frame width</th><td>80 mm</td><td>70 mm</td></tr>
+<tr><th scope="row">Chambers</th><td>6</td><td>5</td></tr>
+<tr><th scope="row">Glazing thicknesses</th><td>20, 24, 32, 44 mm</td><td>4, 20, 24, 32, 36 mm</td></tr>
+<tr><th scope="row">Gasket type</th><td>MD · Middle gasket</td><td>SD · Standard gasket</td></tr>
+<tr><th scope="row">Catalogue pages · 2027</th><td>6</td><td>12</td></tr></tbody></table>
+<p>These values describe the profile series. Verify dimensions, opening, glazing and compliance documents for each complete window.</p><div class="sources"><a href="https://www.enderpen.com.tr/products/technical-comparison/">Manufacturer’s technical table · 2026 (54–55)</a>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html?lang=en">Enderpen · Open catalogue (2027)</a></div></section>
+<section id="urun" tabindex="-1"><h2>Product details</h2><div class="grid"><article id="urun-peksan" tabindex="-1"><h3>PEKSAN PKS 002</h3>
+<dl><dt>Manufacturer</dt><dd>PEKSAN</dd><dt>Product family</dt><dd>Lacquered interior door</dd>
+<dt>Dimensions, compliance documents and sample</dt><dd>Pending project-specific verification</dd></dl>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/index.html?lang=en" aria-label="PEKSAN · Open catalogue">Open catalogue</a> · Page 3
+<p><a href="#kapilar">← Back to doors</a></p></article><article id="urun-kent" tabindex="-1"><h3>Kent Kapı URB DV 1001</h3>
+<dl><dt>Manufacturer</dt><dd>Kent Kapı</dd><dt>Series</dt><dd>Urban · Diva</dd>
+<dt>Dimensions, compliance documents and sample</dt><dd>Pending project-specific verification</dd></dl>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/index.html?lang=en" aria-label="Kent Kapı · Open catalogue">Open catalogue</a> · Page 2
+<p><a href="#kapilar">← Back to doors</a></p></article></div></section></main></template><template id="lang-de"><a class="skip-link" href="#showroom">Zum Inhalt</a>
+<header><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MDAiIGhlaWdodD0iMTA0IiB2aWV3Qm94PSIwIDAgNTAwIDEwNCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InQgZCI+PHRpdGxlIGlkPSJ0Ij5XZXJrYXIgYcOnxLFrIHRlbWEgeWF0YXkgbG9nbzwvdGl0bGU+PGRlc2MgaWQ9ImQiPldlcmthciBmbGF0IHZlY3RvciBsb2dvIGFydHdvcms8L2Rlc2M+PGcgdHJhbnNmb3JtPSJzY2FsZSguOTQpIj48cmVjdCB4PSIxLjUiIHk9IjEuNSIgd2lkdGg9IjEwNSIgaGVpZ2h0PSIxMDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2NiZDBkNSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZmlsbD0iI2VkMWMyZSIgZD0iTTIyIDI4aDIwbC0xLjUgNTFIMjJ6IE00NiAyOGgyNEw0OCA3OUgyOS41eiBNNzUgMjhoMjJMNzMgNzlINTF6Ii8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTQwLjUgMjhoNUwyNiA3OWgtNC41eiBNNjkgMjhoNUw1Mi41IDc5aC01eiIvPjwvZz48dGV4dCB4PSIxMjYiIHk9IjQ5IiBmb250LWZhbWlseT0iTW9udHNlcnJhdCwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzYiIGZvbnQtd2VpZ2h0PSI4MDAiIGxldHRlci1zcGFjaW5nPSIuNCIgZmlsbD0iIzIwMjQyYiI+V0VSS0FSPC90ZXh0Pjx0ZXh0IHg9IjEyNyIgeT0iNzYiIGZvbnQtZmFtaWx5PSJNb250c2VycmF0LCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNS41IiBmb250LXdlaWdodD0iNTAwIiBmaWxsPSIjNTU1YjY0Ij5Uw7xyZW4sIEZlbnN0ZXIgdW5kIEFyY2hpdGVrdHVybMO2c3VuZ2VuPC90ZXh0Pjwvc3ZnPg==" alt="WERKAR">
+<nav><a href="de-index.html#urunler">← Startseite</a><a href="#kapilar">Türen</a><a href="#pencereler">Fenster</a><a href="#urun">Produktdetails</a><a href="contact.html?lang=de">Angebot anfragen</a></nav>
+<select aria-label="Sprache"><option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option></select></header>
+<main><section id="showroom" tabindex="-1"><div class="tag">WERKAR · PRODUKTÜBERSICHT</div>
+<h1>Digitaler Showroom</h1><p>Entdecken Sie Türmodelle und vergleichen Sie PVC-Fensterprofile.</p><div class="showroom-actions"><a class="cta" href="#kapilar">Türen ansehen →</a><a class="cta" href="#pencereler">Profile vergleichen →</a></div></section>
+<section id="kapilar" tabindex="-1"><h2>Türen</h2><div class="grid"><article><svg class="diagram" aria-hidden="true" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 106V4h58v102M8 106V9h48v97M0 106h64"/><path d="M50 57h-8" stroke="#bf1932" stroke-width="3"/></svg><h3>PEKSAN PKS 002</h3><p>Lackierte Innentür</p><a href="#urun-peksan" aria-label="PEKSAN PKS 002 · Details ansehen">Details ansehen →</a></article><article><svg class="diagram" aria-hidden="true" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 106V4h58v102M8 106V9h48v97M0 106h64"/><path d="M50 57h-8" stroke="#bf1932" stroke-width="3"/></svg><h3>Kent Kapı URB DV 1001</h3><p>Urban · Diva</p><a href="#urun-kent" aria-label="Kent Kapı URB DV 1001 · Details ansehen">Details ansehen →</a></article></div></section>
+<section id="pencereler" tabindex="-1"><h2>Fenster</h2>
+<table><caption>Vergleich der Enderpen PVC-Profile</caption>
+<thead><tr><th scope="col">Merkmal</th><th scope="col">Highline Classic</th><th scope="col">Klasline Classic</th></tr></thead>
+<tbody><tr><th scope="row">Rahmenbreite</th><td>80 mm</td><td>70 mm</td></tr>
+<tr><th scope="row">Kammern</th><td>6</td><td>5</td></tr>
+<tr><th scope="row">Glasstärken</th><td>20, 24, 32, 44 mm</td><td>4, 20, 24, 32, 36 mm</td></tr>
+<tr><th scope="row">Dichtungstyp</th><td>MD · Mitteldichtung</td><td>SD · Standarddichtung</td></tr>
+<tr><th scope="row">Katalogseiten · 2027</th><td>6</td><td>12</td></tr></tbody></table>
+<p>Die Werte gelten für die Profilserie. Maße, Öffnungsart, Verglasung und Nachweise für das komplette Fenster sind projektspezifisch zu prüfen.</p><div class="sources"><a href="https://www.enderpen.com.tr/products/technical-comparison/">Technische Tabelle des Herstellers · 2026 (54–55)</a>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html?lang=de">Enderpen · Katalog öffnen (2027)</a></div></section>
+<section id="urun" tabindex="-1"><h2>Produktdetails</h2><div class="grid"><article id="urun-peksan" tabindex="-1"><h3>PEKSAN PKS 002</h3>
+<dl><dt>Hersteller</dt><dd>PEKSAN</dd><dt>Produktgruppe</dt><dd>Lackierte Innentür</dd>
+<dt>Maße, Nachweise und Muster</dt><dd>Projektbezogene Prüfung ausstehend</dd></dl>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/index.html?lang=de" aria-label="PEKSAN · Katalog öffnen">Katalog öffnen</a> · Seite 3
+<p><a href="#kapilar">← Zurück zu den Türen</a></p></article><article id="urun-kent" tabindex="-1"><h3>Kent Kapı URB DV 1001</h3>
+<dl><dt>Hersteller</dt><dd>Kent Kapı</dd><dt>Serie</dt><dd>Urban · Diva</dd>
+<dt>Maße, Nachweise und Muster</dt><dd>Projektbezogene Prüfung ausstehend</dd></dl>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/index.html?lang=de" aria-label="Kent Kapı · Katalog öffnen">Katalog öffnen</a> · Seite 2
+<p><a href="#kapilar">← Zurück zu den Türen</a></p></article></div></section></main></template><template id="lang-fr"><a class="skip-link" href="#showroom">Aller au contenu</a>
+<header><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MDAiIGhlaWdodD0iMTA0IiB2aWV3Qm94PSIwIDAgNTAwIDEwNCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InQgZCI+PHRpdGxlIGlkPSJ0Ij5XZXJrYXIgYcOnxLFrIHRlbWEgeWF0YXkgbG9nbzwvdGl0bGU+PGRlc2MgaWQ9ImQiPldlcmthciBmbGF0IHZlY3RvciBsb2dvIGFydHdvcms8L2Rlc2M+PGcgdHJhbnNmb3JtPSJzY2FsZSguOTQpIj48cmVjdCB4PSIxLjUiIHk9IjEuNSIgd2lkdGg9IjEwNSIgaGVpZ2h0PSIxMDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2NiZDBkNSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZmlsbD0iI2VkMWMyZSIgZD0iTTIyIDI4aDIwbC0xLjUgNTFIMjJ6IE00NiAyOGgyNEw0OCA3OUgyOS41eiBNNzUgMjhoMjJMNzMgNzlINTF6Ii8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTQwLjUgMjhoNUwyNiA3OWgtNC41eiBNNjkgMjhoNUw1Mi41IDc5aC01eiIvPjwvZz48dGV4dCB4PSIxMjYiIHk9IjQ5IiBmb250LWZhbWlseT0iTW9udHNlcnJhdCwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzYiIGZvbnQtd2VpZ2h0PSI4MDAiIGxldHRlci1zcGFjaW5nPSIuNCIgZmlsbD0iIzIwMjQyYiI+V0VSS0FSPC90ZXh0Pjx0ZXh0IHg9IjEyNyIgeT0iNzYiIGZvbnQtZmFtaWx5PSJNb250c2VycmF0LCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMy41IiBmb250LXdlaWdodD0iNTAwIiBmaWxsPSIjNTU1YjY0Ij5Qb3J0ZXMsIGZlbsOqdHJlcyBldCBzb2x1dGlvbnMgYXJjaGl0ZWN0dXJhbGVzPC90ZXh0Pjwvc3ZnPg==" alt="WERKAR">
+<nav><a href="fr-index.html#urunler">← Accueil</a><a href="#kapilar">Portes</a><a href="#pencereler">Fenêtres</a><a href="#urun">Détails des produits</a><a href="contact.html?lang=fr">Demander un devis</a></nav>
+<select aria-label="Langue"><option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option></select></header>
+<main><section id="showroom" tabindex="-1"><div class="tag">WERKAR · GUIDE PRODUITS</div>
+<h1>Showroom numérique</h1><p>Découvrez les modèles de portes et comparez les profilés de fenêtres en PVC.</p><div class="showroom-actions"><a class="cta" href="#kapilar">Voir les portes →</a><a class="cta" href="#pencereler">Comparer les profilés →</a></div></section>
+<section id="kapilar" tabindex="-1"><h2>Portes</h2><div class="grid"><article><svg class="diagram" aria-hidden="true" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 106V4h58v102M8 106V9h48v97M0 106h64"/><path d="M50 57h-8" stroke="#bf1932" stroke-width="3"/></svg><h3>PEKSAN PKS 002</h3><p>Porte intérieure laquée</p><a href="#urun-peksan" aria-label="PEKSAN PKS 002 · Voir les détails">Voir les détails →</a></article><article><svg class="diagram" aria-hidden="true" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 106V4h58v102M8 106V9h48v97M0 106h64"/><path d="M50 57h-8" stroke="#bf1932" stroke-width="3"/></svg><h3>Kent Kapı URB DV 1001</h3><p>Urban · Diva</p><a href="#urun-kent" aria-label="Kent Kapı URB DV 1001 · Voir les détails">Voir les détails →</a></article></div></section>
+<section id="pencereler" tabindex="-1"><h2>Fenêtres</h2>
+<table><caption>Comparatif des profilés PVC Enderpen</caption>
+<thead><tr><th scope="col">Caractéristique</th><th scope="col">Highline Classic</th><th scope="col">Klasline Classic</th></tr></thead>
+<tbody><tr><th scope="row">Largeur du dormant</th><td>80 mm</td><td>70 mm</td></tr>
+<tr><th scope="row">Chambres</th><td>6</td><td>5</td></tr>
+<tr><th scope="row">Épaisseurs de vitrage</th><td>20, 24, 32, 44 mm</td><td>4, 20, 24, 32, 36 mm</td></tr>
+<tr><th scope="row">Type de joint</th><td>MD · Joint central</td><td>SD · Joint standard</td></tr>
+<tr><th scope="row">Pages du catalogue · 2027</th><td>6</td><td>12</td></tr></tbody></table>
+<p>Ces données concernent les profilés. Vérifiez les dimensions, l’ouverture, le vitrage et les justificatifs de la fenêtre complète pour chaque projet.</p><div class="sources"><a href="https://www.enderpen.com.tr/products/technical-comparison/">Tableau technique du fabricant · 2026 (54–55)</a>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html?lang=fr">Enderpen · Ouvrir le catalogue (2027)</a></div></section>
+<section id="urun" tabindex="-1"><h2>Détails des produits</h2><div class="grid"><article id="urun-peksan" tabindex="-1"><h3>PEKSAN PKS 002</h3>
+<dl><dt>Fabricant</dt><dd>PEKSAN</dd><dt>Gamme de produits</dt><dd>Porte intérieure laquée</dd>
+<dt>Dimensions, justificatifs et échantillon</dt><dd>À confirmer pour chaque projet</dd></dl>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/index.html?lang=fr" aria-label="PEKSAN · Ouvrir le catalogue">Ouvrir le catalogue</a> · Page 3
+<p><a href="#kapilar">← Retour aux portes</a></p></article><article id="urun-kent" tabindex="-1"><h3>Kent Kapı URB DV 1001</h3>
+<dl><dt>Fabricant</dt><dd>Kent Kapı</dd><dt>Série</dt><dd>Urban · Diva</dd>
+<dt>Dimensions, justificatifs et échantillon</dt><dd>À confirmer pour chaque projet</dd></dl>
+<a target="_blank" rel="noopener" href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/index.html?lang=fr" aria-label="Kent Kapı · Ouvrir le catalogue">Ouvrir le catalogue</a> · Page 2
+<p><a href="#kapilar">← Retour aux portes</a></p></article></div></section></main></template><script>
+const view=document.getElementById('view');
+function change(lang){
+ const template=document.getElementById('lang-'+lang);
+ if(!template)return;
+ const top=document.activeElement?.tagName==='SELECT';
+ view.replaceChildren(template.content.cloneNode(true));
+ document.documentElement.lang=lang;
+ document.title='WERKAR · '+view.querySelector('h1').textContent;
+ const select=view.querySelector('select');
+ select.value=lang;
+ if(top)select.focus({preventScroll:true});
+}
+const original=document.createElement('template');
+original.id='lang-tr';
+original.content.append(...Array.from(view.children,n=>n.cloneNode(true)));
+document.body.append(original);
+view.addEventListener('change',e=>{
+ if(e.target.tagName!=='SELECT')return;
+ const lang=e.target.value;
+ change(lang);
+ const url=new URL(location.href);
+ url.searchParams.set('lang',lang);
+ history.replaceState(null,'',url);
+ try{localStorage.setItem('werkarShowroomLang',lang)}catch{}
+});
+const requested=new URLSearchParams(location.search).get('lang');
+let saved;
+try{saved=localStorage.getItem('werkarShowroomLang')}catch{}
+change(requested||saved||'tr');
+</script></body></html>
