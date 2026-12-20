@@ -91,3 +91,77 @@
    clear(){dialog.close();dialog.replaceChildren();data=project=null;search.value=maker.value=count.textContent="";render()}
  };
 })();
+
+// Public portfolio references stay separate from customer and cost records.
+(()=>{
+ const anchor=document.getElementById('project-summary-empty');
+ if(!anchor)return;
+ const requested=new URLSearchParams(location.search).get('lang')||document.documentElement.lang;
+ const lang=['tr','fr','de','en'].includes(requested)?requested:'en';
+ const t=(tr,en,fr,de)=>({tr,en,fr,de}[lang]);
+ const element=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+ const details=element('details');
+ details.id='portfolio';
+ const heading=t('Referans galerisi','Portfolio','Galerie de références','Referenzgalerie');
+ details.append(element('summary',heading));
+ anchor.after(details);
+ const site='https://werkar-website.arifkosar.workers.dev/';
+ const link=(href,label)=>Object.assign(element('a',label),{href,target:'_blank',rel:'noopener noreferrer'});
+ function render(items){
+   const fr={windows:'Fenêtres et vitrages','sliding-folding':'Systèmes coulissants et pliants',
+     'stairs-railings':'Garde-corps en verre','winter-gardens':'Jardins d’hiver',
+     'office-partitions':'Cloisons de bureau','aluminium-fences-garden':'Clôtures et jardins en aluminium'};
+   const category=p=>({tr:p.categoryTr,en:p.categoryEn,de:p.categoryDe,fr:fr[p.product]}[lang]||p.categoryEn);
+   const select=element('select'), search=element('input'), count=element('p'), grid=element('div');
+   grid.className='reference-grid';
+   count.role='status';
+   search.type='search';
+   search.placeholder=t('WK kodu ara','Search WK code','Chercher un code WK','WK-Code suchen');
+   search.setAttribute('aria-label',search.placeholder);
+   const all=t('Tüm kategoriler','All categories','Toutes les catégories','Alle Kategorien');
+   select.setAttribute('aria-label',all);
+   select.add(new Option(all,''));
+   for(const [id,name] of new Map(items.map(p=>[p.category,category(p)])))select.add(new Option(name,id));
+   details.append(element('p',t('Bu görseller örnektir. Müşteri projeleri ayrı kaydedilir.','These photos are examples. Customer projects are recorded separately.','Ces photos sont des exemples. Les projets clients sont enregistrés séparément.','Diese Fotos sind Beispiele. Kundenprojekte werden separat erfasst.')),select,search,count,grid);
+   function filter(){
+     const query=search.value.trim().toUpperCase();
+     const cards=[];
+     for(const item of items){
+       if(select.value&&select.value!==item.category)continue;
+       const ref=reference(item);
+       if(!ref.includes(query))continue;
+       const path=['images','projects',item.category,...item.file.split('/')].map(encodeURIComponent).join('/');
+       const photo=link(site+path,ref);
+       const image=element('img');
+       Object.assign(image,{alt:category(item),loading:'lazy',decoding:'async',referrerPolicy:'no-referrer',src:photo.href});
+       photo.prepend(image);
+       const card=element('article');
+       card.append(photo,link(site+'product-detail.html?product='+encodeURIComponent(item.product)+'&lang='+lang,category(item)+' ↗'));
+       cards.push(card);
+     }
+     grid.replaceChildren(...cards);
+     count.textContent=cards.length+' / '+items.length;
+   }
+   search.oninput=select.onchange=filter;
+   filter();
+ }
+ // Same code as the public enquiry form in projects-auto-gallery.js.
+  function reference(item){
+    let hash=2166136261;
+    for(const char of item.category+'/'+item.file){
+      hash=Math.imul(hash^char.codePointAt(0),16777619);
+    }
+    return 'WK-'+(hash>>>0).toString(16).toUpperCase().padStart(8,'0');
+  }
+ let loaded=false;
+ details.ontoggle=()=>{
+   if(!details.open||loaded)return;
+   loaded=true;
+   const script=element('script');
+   script.src='js/projects-gallery-data.js';
+   const fallback=()=>details.append(link(site+'projects.html?lang='+lang,heading+' ↗'));
+   script.onerror=fallback;
+   script.onload=()=>window.WERKAR_PROJECTS?.length?render(window.WERKAR_PROJECTS):fallback();
+   document.head.append(script);
+ };
+})();
