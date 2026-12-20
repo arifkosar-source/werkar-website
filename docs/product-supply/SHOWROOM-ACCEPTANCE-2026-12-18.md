@@ -66,3 +66,7 @@ Proje sahibi kendisine tekrar sunulan dört ekran taslağını “Uygundur” di
 ## 20 Aralık 2026 — Onaylanan taslağın bağlantı hedefi
 
 Türkçe ana sayfa bağlantısının hedefi, onaya sunulan iki ayrı ürün detayını içeren GitHub sürümü 6aab770 ile eşitlendi (68942477ee17085ad3ebf5d025f2397d52c7b52b). Statik kontrolde tüm bölüm bağlantıları, iki ürün detay bağlantısı ve benzersiz HTML kimlikleri doğrulandı. Yerel Chromium başlatıcısının tarayıcı ikili dosyası eksik olduğu için bu sürümün tarayıcı testi yapılmadı. Sırada EN/DE/FR metinleri ve çalışan tarayıcı ortamında dört dil testi var. Yayın yapılmadı.
+
+## 20 Aralık 2026 — Pages paketleme doğrulaması
+
+fc38d9e inceleme dalı yerelde klonlandı. static.yml içindeki Prepare public website adımı aynen çalıştırıldı. Dört ana sayfa üretildi, docs dizini ve beş özel panel dosyası pakete girmedi. Türkçe ana sayfanın docs altındaki showroom hedefi mevcut yayın filtresinde bulunmadığı için doğrudan birleştirmeye hazır değil. Sadece yerel özel pakete onaylı statik HTML kopyalanıp Türkçe bağlantı yerel hedefe yönlendirildi. Dosya eşitliği ve hedefin varlığı doğrulandı. Paket yüklenmedi. Sırada diğer üç dil ve mobil/masaüstü gezinme testi var.
