@@ -74,3 +74,7 @@ fc38d9e inceleme dalı yerelde klonlandı. static.yml içindeki Prepare public w
 ## 20 Aralık 2026 — Dört dilde özel paket kontrolü
 
 İngilizce, Almanca ve Fransızca taslaklar review dalına eklendi (8821758). Yerel özel Pages paketinde dört dilin ana sayfa bağlantısı, hedef HTML dili, dört bölüm ve iki ayrı ürün detay bağlantısı statik kontrolü geçti (4/4). Dil geçişleri yerel paket kopyasında doğrulandı. docs dizini pakete alınmadı ve yükleme yapılmadı. Sırada bu özel paket için mobil ve masaüstü tarayıcı doğrulaması var.
+
+## 20 Aralık 2026 — Özel Pages tarayıcı doğrulaması
+
+f27f217 ile kaydedilen dört dilin yerel Pages inceleme paketi Chromium 158 ile 390 ve 1280 pikselde doğrulandı (8/8). Her senaryoda ana sayfadan aynı dilde showroom açıldı, kapı ve pencere bölümleri ile PEKSAN ve Kent Kapı detaylarına tıklandı, bölüm hedefleri ve yatay taşma kontrol edildi. Test yerel sunucuda çalıştı ve harici ağ istekleri engellendi. Katalogların harici açılışı bu testin kapsamına girmedi. Paket yüklenmedi. Sırada üretici görsel izin kanıtı ve ürün kimliği eşleştirmesi var.
