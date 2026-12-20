@@ -29,3 +29,9 @@ Sonraki adım, fotoğraf eklenmeden önce ilgili dosya ve kullanım kanalı içi
 | TALI Seamless lock, `catalog-60.jpg` | Katalogdaki kilit seçeneği | Tam kapı modeli ve görsel eşleşmesi, ardından showroom izni |
 
 [Model kaynak testi](https://github.com/arifkosar-source/werkar-website/blob/3385ee4b5fbf52455dad27eea13db1a5608e6100/docs/product-supply/SHOWROOM-PILOT-PROVENANCE-20261217.md) ve [TALI kaynak kaydı](https://github.com/arifkosar-source/werkar-website/blob/5312bead48fee18c410d6a9d8ba3f3cfc0a8ec6e/docs/product-supply/SHOWROOM-TALI-20261217.md) karşılaştırıldı. Bu turda yeni uygulama testi yok. Sonraki adım Kent görseli için dosya bazında izin kanıtını kaydetmek ve TALI'nın tam model kodunu doğrulamak.
+
+## 20 Aralık 2026 — TALI seri ve model ayrımı
+
+[İki PDF sayfasına ait OCR kaydı](https://github.com/arifkosar-source/werkar-website/blob/4b3e9c131088fd15c75225c426b5a6f161ac80d5/docs/product-supply/SHOWROOM-TALI-SERIES-20261217.md) ana envanterle karşılaştırıldı. Birinci sayfadaki 45 Series, 55 Series ve T-shaped series seri adlarıdır. İkinci sayfadaki yangın ve ses yalıtımı ifadesi katalogdaki üretici başlığıdır. Mevcut kayıtlarda benzersiz model kodu, ilgili modelin görseli ve bağımsız uygunluk belgesi doğrulanmış durumda değildir. Seamless lock kartı aksesuar olarak izlenir.
+
+Sonraki adım üreticinin model tablosunda tam kodu ve görseli eşleştirmek, ardından görsel kullanım izni ve varsa uygunluk belgesini doğrulamak. Bu tur önceki OCR kanıtının belge karşılaştırmasıyla sınırlıydı. Yeni OCR veya uygulama testi çalıştırılmadı.
