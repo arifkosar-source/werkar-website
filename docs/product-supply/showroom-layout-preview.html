@@ -22,17 +22,9 @@
   main { max-width:72rem; margin:auto }
   section { padding:2rem 0; border-bottom:1px solid #e1e3e4 }
   article { flex:1 1 16rem; padding:1rem; background:white; border:1px solid #e1e3e4 }
-  .showroom-actions { display:flex; flex-wrap:wrap; gap:.5rem }
-  .cta { display:inline-flex; align-items:center; box-sizing:border-box; min-height:44px; background:#bd202b; color:white; padding:.6rem .85rem }
-  @media (max-width:36rem) {
-    .showroom-actions, .grid { flex-direction:column }
-    .grid > article { flex:auto; overflow-wrap:anywhere }
-  }
-  .skip-link { position:absolute; top:1rem; left:1rem; z-index:1; padding:.65rem 1rem; background:white; color:#171c21 }
-  .skip-link:not(:focus) { clip-path:inset(50%) }
+  .cta { display:inline-block; background:#bd202b; color:white; padding:.6rem .85rem; margin-right:.5rem }
   a:focus-visible { outline:3px solid currentColor; outline-offset:3px }
 </style>
-<a class="skip-link" href="#showroom">Ana içeriğe geç</a>
 <header>
   <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MDAiIGhlaWdodD0iMTA0IiB2aWV3Qm94PSIwIDAgNTAwIDEwNCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InQgZCI+PHRpdGxlIGlkPSJ0Ij5XZXJrYXIgYcOnxLFrIHRlbWEgeWF0YXkgbG9nbzwvdGl0bGU+PGRlc2MgaWQ9ImQiPldlcmthciBmbGF0IHZlY3RvciBsb2dvIGFydHdvcms8L2Rlc2M+PGcgdHJhbnNmb3JtPSJzY2FsZSguOTQpIj48cmVjdCB4PSIxLjUiIHk9IjEuNSIgd2lkdGg9IjEwNSIgaGVpZ2h0PSIxMDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2NiZDBkNSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZmlsbD0iI2VkMWMyZSIgZD0iTTIyIDI4aDIwbC0xLjUgNTFIMjJ6IE00NiAyOGgyNEw0OCA3OUgyOS41eiBNNzUgMjhoMjJMNzMgNzlINTF6Ii8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTQwLjUgMjhoNUwyNiA3OWgtNC41eiBNNjkgMjhoNUw1Mi41IDc5aC01eiIvPjwvZz48dGV4dCB4PSIxMjYiIHk9IjQ5IiBmb250LWZhbWlseT0iTW9udHNlcnJhdCwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzYiIGZvbnQtd2VpZ2h0PSI4MDAiIGxldHRlci1zcGFjaW5nPSIuNCIgZmlsbD0iIzIwMjQyYiI+V0VSS0FSPC90ZXh0Pjx0ZXh0IHg9IjEyNyIgeT0iNzYiIGZvbnQtZmFtaWx5PSJNb250c2VycmF0LCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNS41IiBmb250LXdlaWdodD0iNTAwIiBmaWxsPSIjNTU1YjY0Ij5LYXDEsSwgUGVuY2VyZSB2ZSBNaW1hcmkgw4fDtnrDvG1sZXI8L3RleHQ+PC9zdmc+" alt="WERKAR">
   <nav aria-label="Showroom ekranları">
@@ -41,45 +33,30 @@
   </nav>
 </header>
 <main>
-  <section id="showroom" tabindex="-1">
+  <section id="showroom">
     <h1>Dijital Showroom</h1>
     <p>İnceleme taslağı · Ürün ailelerini ve katalog kaynaklarını proje bazında inceleyin.</p>
-    <div class="showroom-actions">
-      <a class="cta" href="#kapilar">Kapıları incele</a>
-      <a class="cta" href="#pencereler">Pencereleri incele</a>
-    </div>
+    <a class="cta" href="#kapilar">Kapıları incele</a>
+    <a class="cta" href="#pencereler">Pencereleri incele</a>
   </section>
-  <section id="kapilar" tabindex="-1">
+  <section id="kapilar">
     <h2>Kapılar</h2>
     <div class="grid">
-      <article><h3>PEKSAN PKS 002</h3><p>Lake iç kapı</p><a href="#urun-peksan">PEKSAN PKS 002 detayları</a></article>
-      <article><h3>Kent Kapı URB DV 1001</h3><p>Urban Diva</p><a href="#urun-kent">Kent Kapı URB DV 1001 detayları</a></article>
+      <article><h3>PEKSAN PKS 002</h3><p>Lake iç kapı</p><a href="#urun">Ürün detayını incele</a></article>
+      <article><h3>Kent Kapı URB DV 1001</h3><p>Urban Diva</p><a href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/index.html?lang=tr">Üretici kataloğu</a></article>
     </div>
   </section>
   <section id="pencereler">
     <h2>Pencereler</h2>
     <div class="grid">
-      <article><h3>Enderpen Highline Classic</h3><p>PVC pencere ve kapı profil sistemi. Üretici Highline Classic için 80 mm kasa, 6 odacık ve 20, 24, 32 veya 44 mm cam seçenekleri listeliyor.</p><p>Ölçü, açılım, cam seçimi ve uygunluk belgeleri proje bazında doğrulanır.</p><p><a href="https://www.enderpen.com.tr/products/technical-comparison/">Üretici teknik karşılaştırması</a></p><a href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html?lang=tr">Enderpen kataloğu</a></article>
+      <article><h3>Enderpen Highline Classic</h3><p>PVC profil. Tam pencere konfigürasyonu doğrulama bekliyor.</p><a href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html?lang=tr">Üretici kataloğu</a></article>
     </div>
   </section>
   <section id="urun">
-    <h2>Ürün detayları</h2>
-    <div class="grid">
-    <article id="urun-peksan">
-    <h3>PEKSAN PKS 002</h3>
+    <h2>PEKSAN PKS 002</h2>
     <dl><dt>Üretici</dt><dd>PEKSAN</dd><dt>Ürün grubu</dt><dd>Lake iç kapı</dd>
     <dt>Ölçüler, uygunluk belgeleri ve numune</dt><dd>Proje bazında doğrulama bekliyor</dd></dl>
-    <a href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/index.html?lang=tr">PEKSAN kataloğu</a> <span>(Model kaynağı: sayfa 3)</span>
-    <p><a href="#kapilar">Kapı listesine dön</a></p>
-    </article>
-    <article id="urun-kent">
-      <h3>Kent Kapı URB DV 1001</h3>
-      <dl><dt>Üretici</dt><dd>Kent Kapı</dd><dt>Seri</dt><dd>Urban · Diva</dd>
-      <dt>Ölçüler, uygunluk belgeleri ve numune</dt><dd>Proje bazında doğrulama bekliyor</dd></dl>
-      <a href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/index.html?lang=tr">Kent Kapı kataloğu</a> <span>(Model kaynağı: sayfa 2)</span>
-      <p><a href="#kapilar">Kapı listesine dön</a></p>
-    </article>
-    </div>
+    <a href="https://arifkosar-source.github.io/werkar-website/catalogs/turkey/peksan/index.html?lang=tr">Üretici kataloğu</a>
   </section>
 </main>
 </html>
