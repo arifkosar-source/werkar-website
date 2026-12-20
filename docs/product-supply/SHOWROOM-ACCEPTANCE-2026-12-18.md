@@ -15,7 +15,7 @@
 
 ## Açık kabul maddeleri
 
-- Dört ekranın görsel onayı.
+- Dört ekranın görsel onayı 20 Aralık 2026 tarihinde verildi.
 - Üretici görsellerinin yayın izinlerinin ayrı ayrı kayda alınması.
 - Model/SKU kayıtlarının paneldeki üretici, ürün ve varyant kimlikleriyle doğrulanması.
 
@@ -36,3 +36,7 @@ Sonraki adım, yetkili ortamda iki kapı modelinin ürün kimliği ve SKU'sunu s
 ## 19 Aralık 2026 — Görsel paket bütünlüğü
 
 [İnceleme paketi](https://github.com/arifkosar-source/werkar-website/actions/runs/50343659118/artifacts/17246693578) indirildi. SHA-256 GitHub kaydıyla eşleşti, ZIP bütünlük kontrolü geçti ve sekiz PNG dosyası başarıyla açıldı. Dört ekranın her biri 390 ve 1280 px tarayıcı genişlikleri için pakette yer alıyor. Bu kontrol dosya bütünlüğü kapsamındadır. Sıradaki adım ekranların görsel kabulü ve üretici görsellerinin izin kaydıdır.
+
+## 20 Aralık 2026 — Kullanıcı onayı
+
+Proje sahibi dört ekranın görsel kabulünü ve yetkili staging oturumuyla salt okunur doğrulamaya devam edilmesini onayladı. Üretici görselleri için dosya bazında kullanım izni ve panelde model/SKU doğrulaması açık. Sonraki adım, yetkili staging oturumunda katalog ve pilot model kontrolleri.
