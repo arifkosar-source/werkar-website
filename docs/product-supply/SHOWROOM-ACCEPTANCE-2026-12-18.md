@@ -78,3 +78,7 @@ fc38d9e inceleme dalı yerelde klonlandı. static.yml içindeki Prepare public w
 ## 20 Aralık 2026 — Özel Pages tarayıcı doğrulaması
 
 f27f217 ile kaydedilen dört dilin yerel Pages inceleme paketi Chromium 158 ile 390 ve 1280 pikselde doğrulandı (8/8). Her senaryoda ana sayfadan aynı dilde showroom açıldı, kapı ve pencere bölümleri ile PEKSAN ve Kent Kapı detaylarına tıklandı, bölüm hedefleri ve yatay taşma kontrol edildi. Test yerel sunucuda çalıştı ve harici ağ istekleri engellendi. Katalogların harici açılışı bu testin kapsamına girmedi. Paket yüklenmedi. Sırada üretici görsel izin kanıtı ve ürün kimliği eşleştirmesi var.
+
+## 20 Aralık 2026 — Güncel ana sayfayla uyumluluk
+
+Güncel ana sayfa sürümü e85e069 ayrı bir yerel çalışma ağacına alındı. Bu sürümün Pages paketleme adımı çalıştırıldı. Dört showroom hedefi ve ana sayfa bağlantıları yalnızca yerel pakete eklendi. Chromium 158 ile TR/EN/DE/FR ana sayfadan showroom’a, kapı/pencere ve iki ürün detayına geçişler 390 ve 1280 pikselde tekrar doğrulandı (8/8). docs dizini pakete girmedi. Güncel ana sayfanın GitHub Actions çalışması 50656851606 başarılı. Bu çalışma yayın veya ana dal değişikliği içermiyor. Sırada dosya bazlı üretici izni ve kalıcı ürün kimlikleri var.
