@@ -10,3 +10,9 @@ Kaynaklar: [Alüminyum-ahşap](https://www.talidoors.com/alu-wood-doors/), [WPC]
 Kontrol: iki üretici sayfasının kalınlık ve yüzey bölümleri incelendi. Ürün koduna göre kalınlık, renk, yüzey ve cam uyumluluğu ve WERKAR’da görsel/PDF yayın izni bu kaynaklardan doğrulanamadı. Kod veya yayın değişikliği yapılmadı.
 
 Sonraki adım: tarihli WPC teknik tablosunu model kodu ve yapı tipiyle eşleştir. Üreticinin WERKAR’a verdiği yazılı yayın izninin kapsamını ayrı kaydet.
+
+## 21 Aralık — Teknik tabloyla doğrulama
+
+[Üreticinin WPC sayfasındaki teknik tablo](https://www.talidoors.com/wpc-doors/) ile Türkçe WERKAR ekran kaydı üç yapı tipinde eşleşiyor: WPC yüzeyli 35/38/40/45 mm, boşluklu 40/45 mm ve montajlı 42/44 mm. Önceki bulgu genel tanıtım bölümü ile sınırlıydı. Aynı sayfanın genel bölümünde 40/45/55/72 mm yazıyor; bu satır alt tiplere veya ürün kodlarına bağlanmıyor.
+
+Kontrol sonucu: 3/3 yapı tipi eşleşti. Model kodu, renk, yüzey ve cam kombinasyonları ile WERKAR yayın izni açık. Sonraki adım: üreticiden alınmış model matrisi ve yazılı yayın izni kapsamını doğrula. Uygulama değişikliği olmadığı için tarayıcı testi tekrar edilmedi.
