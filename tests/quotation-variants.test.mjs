@@ -38,6 +38,13 @@ test('configured lines require a server-confirmed product variant and preserve h
  assert.deepEqual([...db.prepare("SELECT product_id, variant_id FROM quotation_lines WHERE quotation_id='q' ORDER BY product_id").all()].map(row=>[row.product_id,row.variant_id]),[['p',id],['second-door',otherDoorVariant]]);
  for(const value of [false,0,[],{}])assert.equal((await submit(value,'legacy')).status,400);
  assert.equal((await submit(undefined,'legacy')).status,201);
+ const revisedSpec={...spec,width:950};
+ const [revisedVariant]=await variantIds('p',[revisedSpec]);
+ db.prepare("UPDATE project_product_specs SET variants_json=? WHERE project_id='a' AND product_id='p'").run(JSON.stringify([revisedSpec]));
+ assert.equal((await submit(id)).status,400);
+ assert.deepEqual(db.prepare("SELECT variant_id FROM quotation_lines WHERE quotation_id='q' AND product_id='p'").all().map(row=>row.variant_id),[id]);
+ assert.equal((await submit(revisedVariant)).status,201);
+ assert.equal(db.prepare("SELECT count(*) AS total FROM quotation_lines WHERE quotation_id='q' AND product_id='p'").get().total,2);
  const digest=line=>quotationSnapshot({},[line],[]);
  assert.equal(await digest({id:'L'}),await digest({id:'L',variant_id:null}));
  assert.notEqual(await digest({id:'L'}),await digest({id:'L',variant_id:id}));
