@@ -94,3 +94,7 @@ Ana sayfa aramasını 15 ürün grubuna genişleten d7c3a4b ayrı yerel çalış
 ## 21 Aralık 2026 — Canlı showroom ve özel inceleme ayrımı
 
 Ana dal d7c3a4b üzerinden gerçek Pages hazırlama adımı yerelde çalıştırıldı. Kök `showroom.html` ve dört ana sayfa bağlantısı pakette var. `docs` ve `showroom-review*.html` kamu paketinde yok. [Pages yayını 50690936970](https://github.com/arifkosar-source/werkar-website/actions/runs/50690936970) başarılı. Canlı `showroom.html?lang=tr` salt okunur GET gövdesi d7c3a4b dosyasıyla bayt düzeyinde eşleşti. Canlı dosya PEKSAN, Kent Kapı ve Enderpen katalog kaynak görsellerine başvuruyor. Önceki dosya bazlı izin envanterinde izin teyidi açık (738e69f). Bu turda yayın veya ana dal değişikliği yapılmadı. Sırada mevcut canlı görsel dosyalarının izin kapsamını teyit etmek ve kalıcı ürün eşlemesini sürdürmek var.
+
+## 21 Aralık 2026 — Profil karşılaştırması ve görsel yükleme
+
+Ana dal 31c187b ile bayt düzeyinde aynı `showroom.html` yerel Pages paketinde gerçek dosyalarla Chromium 390 ve 1280 px üzerinden çalıştırıldı. TR/EN/DE/FR senaryoları 8/8 geçti. Üç teknik satırın dört dildeki değerleri, altı görsel öğesinin yüklenmesi, Kent Kapı detayına geçişte klavye odağı ve yatay taşma kontrol edildi. Bu test üretici teknik beyanlarının veya yayın izninin doğrulaması değildir. Yayın yapılmadı. Sıradaki adım üretici izin belgeleri ile pilot ürün eşlemelerinin tamamlanması.
