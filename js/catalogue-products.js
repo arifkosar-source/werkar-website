@@ -3,6 +3,22 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(!cards?.length)return;
  const lang=window.werkarRequestedLanguage||'en';
  const t=(en,tr,de,fr)=>({en,tr,de,fr}[lang]||en);
+ const varioModels=window.werkarVarioModels||[];
+ const total=cards.length+varioModels.length;
+ const seriesLabels={mono:'Mono Lake 2026',premium:'Alize Premium',alize:'Alize',classic:t('Classic','Klasik','Klassik','Classique')};
+ const colour={
+  pearl:t('Pearly White','İnci Beyaz','Perlweiß','Blanc nacré'),beige:t('Natural Beige','Doğal Bej','Naturbeige','Beige naturel'),
+  silk:t('Silk Gray','İpek Gri','Seidengrau','Gris soie'),natural:t('Natural Gray','Naturel Gri','Naturgrau','Gris naturel'),
+  white:t('Lacquer White','Lake Beyaz','Lackweiß','Blanc laqué'),belize:t('Belize Blue','Belize Mavi','Belizeblau','Bleu Belize'),
+  soft:t('Soft Beige','Soft Bej','Soft-Beige','Beige doux'),khaki:t('Khaki Gray','Haki Gri','Khakigrau','Gris kaki'),
+  cosmic:t('Cosmic Gray','Kozmik Gri','Kosmischgrau','Gris cosmique'),anthracite:t('Modern Anthracite','Modern Antrasit','Modernes Anthrazit','Anthracite moderne'),
+  cream:t('Avola Cream','Avola Krem','Avola-Creme','Avola crème'),opera:t('Opera Walnut','Opera Ceviz','Opera-Nussbaum','Noyer Opera'),
+  redWalnut:t('Red Walnut','Kızıl Ceviz','Roter Nussbaum','Noyer rouge'),rattan:t('Red Walnut / Cane','Kızıl Ceviz / Hasır','Roter Nussbaum / Geflecht','Noyer rouge / Cannage'),
+  edition:t('Catalogue model','Katalog modeli','Katalogmodell','Modèle du catalogue')
+ };
+ const solid=t('Solid','Camsız','Ohne Verglasung','Sans vitrage');
+ const glazed=t('Glazed','Camlı','Mit Verglasung','Vitrée');
+ const sectionName=t('Series','Seri','Serie','Série');
  const labels={
  'İç kapı':t('Interior door','İç kapı','Innentür','Porte intérieure'),
  'Kapı':t('Door','Kapı','Tür','Porte'),
@@ -25,11 +41,14 @@ document.addEventListener('DOMContentLoaded',()=>{
  const grid=document.querySelector('.wk-global-grid'),filters=document.querySelector('.wk-global-filters');
  const bar=document.createElement('div');bar.className='wk-switch';filters.before(bar);
  const books=node('button',t('Catalogues','Kataloglar','Kataloge','Catalogues'),bar);
- const products=node('button',t('Products','Ürünler','Produkte','Produits')+' · '+cards.length,bar);
+ const products=node('button',t('Products','Ürünler','Produkte','Produits')+' · '+total,bar);
  const panel=document.createElement('div');panel.id='product-library';grid.after(panel);
  const search=node('input','',panel);search.type='search';
  search.placeholder=t('Search by model, series or code','Model, seri veya kod ara','Modell, Serie oder Code suchen','Rechercher un modèle, une série ou un code');
  search.setAttribute('aria-label',search.placeholder);
+ const seriesFilter=node('select','',panel);seriesFilter.setAttribute('aria-label',sectionName);
+ seriesFilter.add(new Option(t('All VarioDor series','Tüm VarioDor serileri','Alle VarioDor-Serien','Toutes les séries VarioDor'),''));
+ for(const [key,name] of Object.entries(seriesLabels))seriesFilter.add(new Option(name,key));
  const count=node('p','',panel);count.setAttribute('role','status');
  const list=node('div','',panel);
  const dialog=node('dialog','',document.body);dialog.id='product-view';
@@ -47,11 +66,35 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(brand==='Enderpen')node('p',t('Series image','Seri görseli','Serienbild','Illustration de série'),dialog);
    dialog.showModal();dialog.scrollTop=0;
  }
+ function showVario(model){
+   dialog.replaceChildren();
+   const close=node('button','×',dialog);
+   close.setAttribute('aria-label',t('Close','Kapat','Schließen','Fermer'));close.onclick=()=>dialog.close();
+   node('small','Yıldız Entegre · VarioDor · '+seriesLabels[model.series],dialog);
+   node('h2',model.name,dialog);
+   node('p',t('Interior door','İç kapı','Innentür','Porte intérieure')+(model.glazed?' · '+solid+' / '+glazed:''),dialog);
+   const links=node('ul','',dialog);links.className='wk-vario-model-links';
+   const appendLink=(label,url,external=false)=>{
+     const link=node('a',label,node('li','',links));link.href=url;
+     if(external){link.target='_blank';link.rel='noopener noreferrer'}
+   };
+   const pageLabel=t('Catalogue page','Katalog sayfası','Katalogseite','Page du catalogue');
+   for(const variant of model.variants)appendLink((colour[variant.key]||variant.key)+' · '+pageLabel+' '+variant.page,'catalogs/turkey/variodor/'+model.reader+'?'+new URLSearchParams({lang,page:String(variant.page)}));
+   if(model.links){
+     const detail=t('Manufacturer product page','Üreticinin ürün sayfası','Produktseite des Herstellers','Page produit du fabricant');
+     appendLink(detail+(model.links.glass?' · '+solid:''),model.links.solid,true);
+     if(model.links.glass)appendLink(detail+' · '+glazed,model.links.glass,true);
+   }
+   node('p',t('Specifications, options and availability are confirmed per project.','Teknik özellikler, seçenekler ve temin durumu proje bazında doğrulanır.','Technische Angaben, Optionen und Verfügbarkeit werden projektbezogen bestätigt.','Les caractéristiques, options et disponibilités sont confirmées pour chaque projet.'),dialog);
+   dialog.showModal();dialog.scrollTop=0;
+ }
  function render(){
    if(panel.hidden)return;
    list.replaceChildren();
    const makers=new Set(catalogues.filter(c=>!c.hidden).map(c=>c.dataset.maker));
    const q=fold(search.value);
+   seriesFilter.hidden=maker.value!=='variodor';
+   if(seriesFilter.hidden)seriesFilter.value='';
    for(const [id,brand,code,series,model,file,url] of cards){
      const name=[labels[series]||series,labels[model]||model].join(' · ');
      if(!makers.has(id)||!fold([brand,code,name].join(' ')).includes(q))continue;
@@ -60,7 +103,18 @@ document.addEventListener('DOMContentLoaded',()=>{
      node('small',brand,btn);node('strong',code,btn);node('span',name,btn);
      btn.onclick=()=>show(brand,code,name,file,url);
    }
-   count.textContent=list.childElementCount?list.childElementCount+' / '+cards.length:t('No matching products.','Eşleşen ürün bulunamadı.','Keine Treffer.','Aucun résultat.');
+   if(makers.has('variodor'))for(const model of varioModels){
+     const summary=seriesLabels[model.series]+(model.glazed?' · '+solid+' / '+glazed:'');
+     if(seriesFilter.value&&seriesFilter.value!==model.series)continue;
+     if(!fold(['Yıldız Entegre','VarioDor',model.name,summary,...model.variants.map(v=>colour[v.key])].join(' ')).includes(q))continue;
+     const btn=node('button','',list);btn.className='wk-vario-model-card';
+     node('small','Yıldız Entegre · VarioDor',btn);
+     node('strong',model.name,btn);
+     node('span',summary,btn);
+     node('span',t('View model','Modeli incele','Modell ansehen','Voir le modèle')+' →',btn).className='wk-vario-model-cta';
+     btn.onclick=()=>showVario(model);
+   }
+   count.textContent=list.childElementCount?list.childElementCount+' / '+total:t('No matching products.','Eşleşen ürün bulunamadı.','Keine Treffer.','Aucun résultat.');
  }
  function mode(active){
    books.setAttribute('aria-pressed',String(!active));products.setAttribute('aria-pressed',String(active));
@@ -74,5 +128,11 @@ document.addEventListener('DOMContentLoaded',()=>{
  books.onclick=()=>choose(false);products.onclick=()=>choose(true);
  window.addEventListener('hashchange',route);
  for(const field of [maker,origin])field.addEventListener('change',render);
- search.oninput=render;route();
+ search.oninput=seriesFilter.onchange=render;
+ const initialMaker=new URLSearchParams(location.search).get('maker');
+ if(location.hash==='#products'&&Array.from(maker.options).some(option=>option.value===initialMaker)){
+   maker.value=initialMaker;
+   maker.dispatchEvent(new Event('change'));
+ }
+ route();
 });

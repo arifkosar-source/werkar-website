@@ -107,3 +107,21 @@ test('VarioDor manufacturer filter groups the three publisher links without clai
   assert.doesNotMatch(cards[i],/<img|data-product/);
  }
 });
+
+test('VarioDor groups verified editions into 37 distinct model cards with valid page references',()=>{
+ const raw=readFileSync(new URL('js/catalogue-variodor-models.js',root),'utf8');
+ const models=JSON.parse(raw.match(/window\.werkarVarioModels=([\s\S]+);\s*$/)[1]);
+ assert.equal(models.length,37);
+ assert.equal(new Set(models.map(m=>m.name)).size,37);
+ for(const [series,count] of [['mono',8],['premium',5],['alize',9],['classic',15]]){
+  assert.equal(models.filter(m=>m.series===series).length,count,series);
+ }
+ assert.equal(models.reduce((count,model)=>count+model.variants.length,0),97);
+ for(const model of models){
+  assert.equal(model.reader,model.series==='mono'?'mono-lake-2026.html':'concept-2024.html');
+  assert.equal(model.variants.length,new Set(model.variants.map(v=>v.key)).size);
+  for(const v of model.variants)assert.ok(Number.isInteger(v.page)&&v.page>0&&v.page<=(model.series==='mono'?60:180));
+  for(const src of Object.values(model.links||{})) assert.equal(new URL(src).origin,'https://www.yildizentegre.com');
+  assert.ok(!('price' in model)&&!('certification' in model));
+ }
+});

@@ -32,6 +32,10 @@ export function applyReturnNavigation(site){
    html=html.replace('</main>','</main><footer>'+nav+'</footer>');
   }else if(/\/variodor\/(mono-lake-2026|concept-2024)\.html$/.test(path)){
    html=html.replace('</nav>','</nav><footer>'+nav+'</footer>');
+   if(/\/(mono-lake-2026|concept-2024)\.html$/.test(path)){
+    if(!html.includes('show(1);'))throw Error('VarioDor page entry point missing');
+    html=html.replace('show(1);',"show(new URLSearchParams(location.search).get('page')||1);");
+   }
   }else{
    if(!html.includes('</footer>'))throw Error('Missing catalogue footer: '+path);
    html=html.replace('</footer>',nav+'</footer>');

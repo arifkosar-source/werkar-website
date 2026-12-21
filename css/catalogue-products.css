@@ -13,3 +13,9 @@
 #product-view img{height:46vh;display:block;margin:14px 0}
 #product-view a{color:#ab1526;font-weight:bold}
 #product-view::backdrop{background:#101b27ad}
+
+#product-library .wk-vario-model-card{border-top:3px solid #ba1627;padding:14px;align-content:start;min-height:124px}
+#product-library .wk-vario-model-cta{font-weight:700;color:#95162a}
+#product-view .wk-vario-model-links{display:grid;gap:8px;padding-left:1.2rem}
+#product-library>select{box-sizing:border-box;width:100%;padding:10px;margin-top:8px;border:1px solid #bcc6ce;border-radius:8px;background:#fff;color:#192431;font:inherit}
+#product-library>select[hidden]{display:none}
