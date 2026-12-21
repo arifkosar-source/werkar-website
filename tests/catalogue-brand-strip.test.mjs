@@ -3,14 +3,14 @@ import { strict as assert } from 'node:assert';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { applyBrandStrip, readers, stripMarkup } from '../scripts/add-catalogue-werkar-strip.mjs';
+import { applyBrandStrip, readers } from '../scripts/add-catalogue-werkar-strip.mjs';
 
-test('catalogue output gets the reference strip without changing sources or PDFs',()=>{
+test('build adds one band per page without altering source art or external readers',()=>{
  const temp=mkdtempSync(resolve(tmpdir(),'werkar-strip-'));
  try{
-  const source='catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html';
-  const originals = new Map();
-  for(const path of [...readers,source]){
+  const outside='catalogs/turkey/variodor/index.html';
+  const originals=new Map();
+  for(const path of [...readers,outside]){
    const file=resolve(temp,path);
    mkdirSync(dirname(file),{recursive:true});
    const original=readFileSync(path);
@@ -20,27 +20,23 @@ test('catalogue output gets the reference strip without changing sources or PDFs
   const pdf=resolve(temp,'catalogs/turkey/peksan/unchanged.pdf');
   const sample=Buffer.from('%PDF-1.7 sample');
   writeFileSync(pdf,sample);
-  assert.equal(applyBrandStrip(temp),13);
+  assert.equal(applyBrandStrip(temp),16);
   assert.equal(applyBrandStrip(temp),0);
   assert.deepEqual(readFileSync(pdf),sample);
-  assert.deepEqual(readFileSync(resolve(temp,source)),originals.get(source));
+  assert.deepEqual(readFileSync(resolve(temp,outside)),originals.get(outside));
   for(const path of readers){
    const actual=readFileSync(resolve(temp,path),'utf8');
-   assert.equal(actual.split('class="wk-catalogue-brand-strip"').length-1,1,path);
-   assert.match(actual,/catalogue-werkar-strip\.css/);
-   assert.match(actual,/GLOBAL SOLUTIONS/);
-   const bar=actual.split('class="wk-catalogue-brand-strip"')[1].split('</div>')[0];
-   assert.doesNotMatch(bar,/wk-catalogue-brand-contact|Vancouver, BC, Canada|mailto:/);
-   assert.doesNotMatch(actual,/<iframe/);
    const original=originals.get(path).toString();
-   const imagePayloads=s=>s.match(/data:image\/[\w+.-]+;base64,[A-Za-z0-9+/=]+/g)||[];
+   assert.equal(actual.split('data-werkar-page-branding').length-1,1,path);
+   if(path.endsWith('-mobile.html')){
+    const pages=actual.match(/<article>[\s\S]*?<\/article>/g);
+    assert.ok(pages.length>1,path);
+    assert.ok(pages.every(page=>page.includes('wk-catalogue-page-band')&&page.indexOf('<img')<page.indexOf('wk-catalogue-page-band')),path);
+   }else if(path==='ARCHILINE_Flipbook_V3_0.html') assert.match(actual,/resolve\(wkBrandCanvas\(im,logo\)\)/);
+   else assert.match(actual,/wk-catalogue-page-band/);
+   assert.doesNotMatch(actual,/class="wk-catalogue-brand-strip"|mailto:info@werkar\.ca/);
+   const imagePayloads=s=>s.match(/data:image\/(?:jpe?g|png|webp);base64,[A-Za-z0-9+/=]+/g)||[];
    assert.deepEqual(imagePayloads(actual),imagePayloads(original),path);
   }
  }finally{rmSync(temp,{recursive:true,force:true});}
-});
-
-test('contact row can be enabled later without changing the catalogue template',()=>{
- const logo='<svg></svg>';
- assert.doesNotMatch(stripMarkup(logo,'..'),/<a class="wk-catalogue-brand-contact"/);
- assert.match(stripMarkup(logo,'..',true),/<a class="wk-catalogue-brand-contact" href="\.\.\/contact\.html"/);
 });
