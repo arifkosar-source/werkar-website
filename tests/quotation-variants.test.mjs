@@ -25,7 +25,16 @@ test('configured lines require a server-confirmed product variant and preserve h
  db.prepare("INSERT INTO project_product_specs VALUES('b','p',?)").run(JSON.stringify([{...spec,finish:'Ash'}]));
  db.prepare("INSERT INTO project_product_specs VALUES('a','second-door',?)").run(JSON.stringify([spec]));
  const [otherDoorVariant]=await variantIds('second-door',[spec]);
- const DB={prepare:sql=>({bind:(...args)=>({first:()=>db.prepare(sql).get(...args),run:()=>({meta:db.prepare(sql).run(...args)})})})};
+ let beforeWrite;
+ const DB={prepare:sql=>({bind:(...args)=>({
+   first:()=>db.prepare(sql).get(...args),
+   run:()=>{
+     const change=beforeWrite;
+     beforeWrite=undefined;
+     change?.();
+     return {meta:db.prepare(sql).run(...args)};
+   }
+ })})};
  const submit=(variant_id,quotation_id='q',product_id='p')=>quotationItemsApi(new Request('https://example.org/api/admin/quotation_lines',{method:'POST',body:JSON.stringify({quotation_id,product_id,quantity_decimal:'1',unit:'pcs',unit_price_decimal:'10',variant_id})}),{DB},'user');
  for(const value of [undefined,'bad','0'.repeat(64)])assert.equal((await submit(value)).status,400);
  assert.equal((await submit(id,'other')).status,400);
@@ -40,7 +49,8 @@ test('configured lines require a server-confirmed product variant and preserve h
  assert.equal((await submit(undefined,'legacy')).status,201);
  const revisedSpec={...spec,width:950};
  const [revisedVariant]=await variantIds('p',[revisedSpec]);
- db.prepare("UPDATE project_product_specs SET variants_json=? WHERE project_id='a' AND product_id='p'").run(JSON.stringify([revisedSpec]));
+ beforeWrite=()=>db.prepare("UPDATE project_product_specs SET variants_json=? WHERE project_id='a' AND product_id='p'").run(JSON.stringify([revisedSpec]));
+ assert.equal((await submit(id)).status,409);
  assert.equal((await submit(id)).status,400);
  assert.deepEqual(db.prepare("SELECT variant_id FROM quotation_lines WHERE quotation_id='q' AND product_id='p'").all().map(row=>row.variant_id),[id]);
  assert.equal((await submit(revisedVariant)).status,201);
