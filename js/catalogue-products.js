@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const lang=window.werkarRequestedLanguage||'en';
  const t=(en,tr,de,fr)=>({en,tr,de,fr}[lang]||en);
  const varioModels=window.werkarVarioModels||[];
- const total=cards.length+varioModels.length;
+
  const seriesLabels={mono:'Mono Lake 2026',premium:'Alize Premium',alize:'Alize',classic:t('Classic','Klasik','Klassik','Classique')};
  const colour={
   pearl:t('Pearly White','İnci Beyaz','Perlweiß','Blanc nacré'),beige:t('Natural Beige','Doğal Bej','Naturbeige','Beige naturel'),
@@ -37,6 +37,27 @@ document.addEventListener('DOMContentLoaded',()=>{
  'Laminant':t('Laminate','Laminant','Laminat','Stratifié'),
  'PVC membran':t('PVC membrane','PVC membran','PVC-Membran','Membrane PVC')
  };
+ // TALI official collection pages. WPC thickness uses its construction-specific specification table.
+ const taliId='tali-doors';
+ const taliHardware=t('Hardware','Donanım','Beschläge','Quincaillerie');
+ const taliFamilies=[
+   {key:'alu-wood',title:t('Aluminum–wood interior doors','Alüminyum-ahşap iç kapılar','Aluminium-Holz-Innentüren','Portes intérieures aluminium-bois'),
+    source:'https://www.talidoors.com/alu-wood-doors/',
+    sizes:[['',[40,45,55,72]]]},
+   {key:'wpc',title:t('WPC interior doors','WPC iç kapılar','WPC-Innentüren','Portes intérieures WPC'),
+    source:'https://www.talidoors.com/wpc-doors/',
+    sizes:[[t('WPC skin','WPC yüzeyli','WPC-Deckschicht','Parement WPC'),[35,38,40,45]],
+           [t('Hollow WPC','Boşluklu WPC','WPC-Hohlprofil','WPC creux'),[40,45]],
+           [t('Assembly WPC','Montajlı WPC','WPC-Montagetür','WPC assemblé'),[42,44]]]}
+ ];
+ const taliFinishes=[
+   {name:t('Wood grain and 4H Excimer','Ahşap desen ve 4H Excimer','Holzdekor und 4H-Excimer','Décor bois et 4H Excimer'),
+    samples:['Twilight Grey Oak','Straight grain','Straight grain pear','Silver Pear No. 2','Silver Pear No. 1','Roman Yellow Oak','Qiuyeyuan Oak','Porcelain White','Polar Gray','Morandi light gray','Mist Grey','Light Clouds','Lai Mi7','Lai Mi6','Lai Mi3','Lai Mi2','Lai Mi1','Fritillaria White','Elegant Brown Oak','Creamy Sakuragi','Chipapa Grey','Alaska Oak','Lai Mi5']},
+   {name:t('Liquid metal','Sıvı metal','Flüssigmetall','Métal liquide'),
+    samples:['European Oak','Fuyao','Golden sandalwood','Italian Grey Elm','Nico Oak','Platinum Dark Gray','Platinum Light Gray','Platinum Mid-Grey','Platinum White','Sotres Brown','Walnut Brown']}
+ ];
+ const taliFamilyLabel=t('Door family','Kapı ailesi','Türfamilie','Famille de portes');
+ const total=cards.length+varioModels.length+taliFamilies.length;
  const node=(tag,text,parent)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el};
  const byId=id=>document.getElementById(id),maker=byId('maker'),origin=byId('origin');
  const grid=document.querySelector('.wk-global-grid'),filters=document.querySelector('.wk-global-filters');
@@ -50,15 +71,16 @@ document.addEventListener('DOMContentLoaded',()=>{
  const seriesFilter=node('select','',panel);seriesFilter.setAttribute('aria-label',sectionName);
  const seriesByMaker=new Map([
    ['variodor',Object.entries(seriesLabels)],
+   [taliId,[...taliFamilies.map(f=>[f.key,f.title]),['hardware',taliHardware]]],
    ['peksan',Array.from(new Set(cards.filter(card=>card[0]==='peksan').map(card=>card[3])),key=>[key,labels[key]||key])],
    ['kent-kapi-urban',Array.from(new Set(cards.filter(card=>card[0]==='kent-kapi-urban').map(card=>card[4])),key=>[key,key])]
  ]);
  function syncSeries(){
    if(seriesFilter.dataset.maker===maker.value)return;
    seriesFilter.dataset.maker=maker.value;
-   const kent=maker.value==='kent-kapi-urban';
-   seriesFilter.setAttribute('aria-label',kent?t('Collection','Koleksiyon','Kollektion','Collection'):sectionName);
-   seriesFilter.replaceChildren(new Option(kent?t('All collections','Tüm koleksiyonlar','Alle Kollektionen','Toutes les collections'):t('All series','Tüm seriler','Alle Serien','Toutes les séries'),''));
+   const kent=maker.value==='kent-kapi-urban',tali=maker.value===taliId;
+   seriesFilter.setAttribute('aria-label',(kent||tali)?t('Collection','Koleksiyon','Kollektion','Collection'):sectionName);
+   seriesFilter.replaceChildren(new Option((kent||tali)?t('All collections','Tüm koleksiyonlar','Alle Kollektionen','Toutes les collections'):t('All series','Tüm seriler','Alle Serien','Toutes les séries'),''));
    for(const [key,name] of seriesByMaker.get(maker.value)||[])seriesFilter.add(new Option(name,key));
    seriesFilter.hidden=!seriesByMaker.get(maker.value)?.length;
  }
@@ -109,20 +131,55 @@ document.addEventListener('DOMContentLoaded',()=>{
    node('p',t('Specifications, options and availability are confirmed per project.','Teknik özellikler, seçenekler ve temin durumu proje bazında doğrulanır.','Technische Angaben, Optionen und Verfügbarkeit werden projektbezogen bestätigt.','Les caractéristiques, options et disponibilités sont confirmées pour chaque projet.'),dialog);
    dialog.showModal();dialog.scrollTop=0;
  }
+ function showTali(family){
+   dialog.replaceChildren();
+   const close=node('button','×',dialog);
+   close.setAttribute('aria-label',t('Close','Kapat','Schließen','Fermer'));close.onclick=()=>dialog.close();
+   node('small','TALI DOORS · '+taliFamilyLabel,dialog);
+   node('h2',family.title,dialog);
+   node('h3',t('Door-leaf thickness','Kapı kanadı kalınlığı','Türblattstärke','Épaisseur du vantail'),dialog);
+   const thickness=node('ul','',dialog);
+   for(const [type,values] of family.sizes)node('li',(type?type+': ':'')+values.join(' / ')+' mm',thickness);
+   node('h3',t('Manufacturer finish samples','Üreticinin yüzey ve renk numuneleri','Oberflächenmuster des Herstellers','Échantillons de finition du fabricant'),dialog);
+   for(const finish of taliFinishes){
+     const group=node('details','',dialog);
+     node('summary',finish.name+' ('+finish.samples.length+')',group);
+     const samples=node('ul','',group);
+     for(const sample of finish.samples)node('li',sample,samples);
+   }
+   if(family.key==='wpc')node('p',t('The WPC specifications also list PVC film and painted surfaces for selected models.','WPC teknik tablosunda seçili modeller için PVC folyo ve boyalı yüzey de belirtiliyor.','Für ausgewählte WPC-Modelle nennt die Spezifikation zusätzlich PVC-Folie und lackierte Oberflächen.','La fiche WPC indique aussi un film PVC et une finition peinte pour certains modèles.'),dialog);
+   node('p',t('Finish compatibility and glazing are confirmed per model. Samples are not orderable variants.','Yüzey uyumu ve cam seçeneği model bazında doğrulanır. Numuneler siparişe hazır varyant değildir.','Oberflächenkompatibilität und Verglasung werden je Modell bestätigt. Muster sind keine bestellbaren Varianten.','La compatibilité des finitions et le vitrage sont à confirmer pour chaque modèle. Les échantillons ne sont pas des variantes commandables.'),dialog);
+   const link=node('a',t('Manufacturer source','Üreticinin ürün sayfası','Herstellerquelle','Source du fabricant')+' ↗',dialog);
+   link.href=family.source;link.target='_blank';link.rel='noopener noreferrer';
+   dialog.showModal();dialog.scrollTop=0;
+ }
  function render(){
    if(panel.hidden)return;
    list.replaceChildren();
    const makers=new Set(catalogues.filter(c=>!c.hidden).map(c=>c.dataset.maker));
    const q=fold(search.value);
    syncSeries();
+   let shownTaliFamilies=0,shownTaliHardware=0;
+   if(makers.has(taliId))for(const family of taliFamilies){
+     if(maker.value===taliId&&seriesFilter.value&&seriesFilter.value!==family.key)continue;
+     if(!fold(['TALI DOORS',family.key,family.title,...family.sizes.flatMap(([label,values])=>[label,...values.map(mm=>mm+' mm')]),...taliFinishes.flatMap(f=>[f.name,...f.samples])].join(' ')).includes(q))continue;
+     const tile=node('button','',list);
+     node('small','TALI DOORS · '+taliFamilyLabel,tile);
+     node('strong',family.title,tile);
+     node('span',t('Thickness, finishes and colours','Kalınlık, yüzey ve renk seçenekleri','Stärke, Oberflächen und Farben','Épaisseur, finitions et couleurs'),tile);
+     node('span',t('View options','Seçenekleri incele','Optionen ansehen','Voir les options')+' →',tile).className='wk-vario-model-cta';
+     tile.onclick=()=>showTali(family);
+     shownTaliFamilies++;
+   }
    for(const [id,brand,code,series,model,file,url] of cards){
      const name=[labels[series]||series,labels[model]||model].join(' · ');
      const activeSeries=maker.value===id?seriesFilter.value:'';
-     if(!makers.has(id)||(activeSeries&&activeSeries!==(id==='kent-kapi-urban'?model:series))||!fold([brand,code,name,series,model].join(' ')).includes(q))continue;
+     if(!makers.has(id)||(activeSeries&&activeSeries!==(id===taliId?'hardware':id==='kent-kapi-urban'?model:series))||!fold([brand,code,name,series,model].join(' ')).includes(q))continue;
      const btn=node('button','',list),img=node('img','',btn);
      img.loading='lazy';img.src='images/catalogue-products/'+file;img.alt='';
-     node('small',brand,btn);node('strong',code,btn);node('span',name,btn);
+     node('small',id===taliId?'TALI DOORS · '+taliHardware:brand,btn);node('strong',code,btn);node('span',name,btn);
      btn.onclick=()=>show(brand,code,name,file,url);
+     if(id===taliId)shownTaliHardware++;
    }
    if(makers.has('variodor'))for(const model of varioModels){
      const summary=seriesLabels[model.series]+(model.glazed?' · '+solid+' / '+glazed:'');
@@ -138,6 +195,14 @@ document.addEventListener('DOMContentLoaded',()=>{
      node('span',t('Interior door','İç kapı','Innentür','Porte intérieure')+' · '+summary,btn);
      node('span',t('View model','Modeli incele','Modell ansehen','Voir le modèle')+' →',btn).className='wk-vario-model-cta';
      btn.onclick=()=>showVario(model);
+   }
+   if(maker.value===taliId&&list.childElementCount){
+     count.textContent=t(
+       shownTaliFamilies+' door families · '+shownTaliHardware+' hardware items',
+       shownTaliFamilies+' kapı ailesi · '+shownTaliHardware+' donanım',
+       shownTaliFamilies+' Türfamilien · '+shownTaliHardware+' Beschläge',
+       shownTaliFamilies+' familles de portes · '+shownTaliHardware+' éléments de quincaillerie');
+     return;
    }
    count.textContent=list.childElementCount?list.childElementCount+' / '+total:t('No matching products.','Eşleşen ürün bulunamadı.','Keine Treffer.','Aucun résultat.');
  }
