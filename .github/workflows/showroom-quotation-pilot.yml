@@ -1,0 +1,26 @@
+name: Showroom quotation pilot
+on:
+  push:
+    branches: [review/showroom-quote-pilot-20261220]
+    paths:
+      - .github/workflows/showroom-quotation-pilot.yml
+      - tests/quotation-variants.test.mjs
+      - worker/quotation-items-api.js
+      - worker/project-variants.js
+      - worker/quotation-snapshot.js
+      - database/0018_project_product_specs.sql
+      - database/0022_quotation_variant.sql
+permissions:
+  contents: read
+jobs:
+  quotation-variants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/quotation-variants.test.mjs
