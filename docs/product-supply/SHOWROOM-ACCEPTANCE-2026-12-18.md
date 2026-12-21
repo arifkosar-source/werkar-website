@@ -86,3 +86,7 @@ Güncel ana sayfa sürümü e85e069 ayrı bir yerel çalışma ağacına alınd�
 ## 21 Aralık 2026 — Yerel katalog gezinmesi
 
 5ec5793 ile üretilen özel pakette Chromium 390 px ile PEKSAN, Kent Kapı ve Enderpen katalog bağlantıları TR/EN/DE/FR için tıklandı (12/12). Test, mevcut Pages hedeflerinin yolunu ve dil parametresini koruyarak yalnız yerel eşdeğerleri açtı. Her hedef HTTP 200 döndü ve dil parametresi korundu. Harici yayın, PDF içeriği, kalıcı ürün kimlikleri veya kullanım izni bu testle doğrulanmadı. Sırada yetkili salt okunur ürün eşleştirmesi var.
+
+## 21 Aralık 2026 — Yeni ana sayfa arama sürümüyle uyumluluk
+
+Ana sayfa aramasını 15 ürün grubuna genişleten d7c3a4b ayrı yerel çalışma ağacına alındı. Özel Pages paketi 5ec5793 paketleyicisiyle bu sürümden yeniden üretildi. Chromium 390 ve 1280 pikselde TR/EN/DE/FR ana sayfa → showroom → bölüm ve iki ürün detayı geçişleri 8/8 başarılı. Bu test arama sonuçlarının içeriğini kapsamıyor. Paket yerelde kaldı. Sonraki adım kalıcı ürün kimliklerini üretici kanıtıyla eşlemek.
