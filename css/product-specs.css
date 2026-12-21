@@ -22,3 +22,15 @@
  #specs .range-cards article:only-child .model-photo{float:left;width:48%;margin:0 4% 0 0}
 }
 #specs .range-cards article:not(:only-child) .model-photo img{transform:scale(1.43);transform-origin:85% center}
+#quote-list{margin-block:20px 42px;padding:clamp(16px,3vw,34px);background:#edf2f5;border-top:3px solid #bf142b;color:#142332}
+#quote-list h2{margin:0 0 18px;font-size:24px}
+#quote-list .list-picker,#quote-list .list-links,#quote-list li{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#quote-list select,#quote-list button,#quote-list a{font:600 16px/1.4 system-ui;padding:12px;border:0;border-radius:6px;cursor:pointer;max-width:100%}
+#quote-list select{min-width:0;flex:1 1 260px;background:white;color:#142332}
+#quote-list button{background:#142332;color:white}
+#quote-list button:disabled{background:#526572;cursor:default}
+#quote-list ul{padding:0;margin:16px 0}
+#quote-list li{padding:8px 0;border-bottom:1px solid #c7d2da}
+#quote-list li button,#quote-list a:first-child{background:none;color:#9b1525;text-decoration:underline}
+#quote-list a:last-child{background:#b8122a;color:white}
+#quote-list [hidden]{display:none!important}

@@ -18,7 +18,7 @@
   };
   const params=new URLSearchParams(location.search);
   const product=params.get('product')||(document.getElementById('productTitle')?'doors':'');
-  if(!Object.hasOwn(names,product)||params.has('project'))return;
+  if(params.has('project'))return;
   const languages=['tr','en','de','fr'];
   const models={
     doors:['PEKSAN PKS 002','Kent Kapı URB DV 1001'],
@@ -45,7 +45,77 @@
   };
   for(const [key,[file]] of Object.entries(examples))ranges[key]=[[null,file.startsWith('..')?'images/'+file.slice(3):'images/site/remote-'+file]];
   const range=Object.hasOwn(ranges,product)?ranges[product]:null;
-  if(range)models[product]=range.map(row=>row[0]).filter(Boolean);
+  for(const [key,rows] of Object.entries(ranges))models[key]=rows.map(row=>row[0]).filter(Boolean);
+  // Only catalogue identifiers are retained. Never persist customer form fields.
+  const storageKey='werkar-quote-v1';
+  const choices=new Map();
+  for(const key of Object.keys(names)){
+    choices.set(key,{key});
+    for(const model of models[key]||[])choices.set(key+':'+model,{key,model});
+  }
+  const parse=value=>new Set((value||'').split('|').filter(id=>choices.has(id)));
+  const label=(id,i)=>{
+    const {key,model}=choices.get(id);
+    return names[key][i]+(model?' — '+model:'');
+  };
+  const listLabels=[
+    ['Teklif listem','Ekle','Kaldır','Ürünlere dön','Liste için teklif iste','Listede'],
+    ['My quote list','Add','Remove','Browse products','Request a quote for this list','Added'],
+    ['Meine Angebotsliste','Hinzufügen','Entfernen','Zu den Produkten','Angebot für die Liste anfragen','Hinzugefügt'],
+    ['Ma sélection','Ajouter','Retirer','Voir les produits','Demander un devis groupé','Ajouté']
+  ];
+  const basket=parse(params.get('basket'));
+  function initList(lang,i){
+    const box=document.getElementById('quote-list');
+    if(!box||box.dataset.lang===lang)return;
+    box.dataset.lang=lang;
+    const [title,add,remove,browse,request,added]=listLabels[i];
+    const local=Array.from(choices.keys()).filter(id=>choices.get(id).key===product);
+    let selected=new Set();
+    function restore(){
+      try{selected=parse(sessionStorage.getItem(storageKey))}catch{}
+    }
+    restore();
+    box.innerHTML='<h2></h2><div class="list-picker"><select></select><button type="button"></button></div><ul></ul><div class="list-links"><a></a><a></a></div>';
+    const select=box.querySelector('select'),button=box.querySelector('button');
+    select.setAttribute('aria-label',title);
+    for(const id of local)select.add(new Option(label(id,i),id));
+    const [back,send]=box.querySelectorAll('a');
+    back.href='products.html?lang='+lang;
+    back.textContent=browse+' →';
+    send.textContent=request+' →';
+    const heading=box.querySelector('h2');
+    heading.setAttribute('aria-live','polite');
+    function draw(){
+      heading.textContent=title+' ('+selected.size+')';
+      button.disabled=selected.has(select.value);
+      button.textContent=button.disabled?added:add;
+      const ul=box.querySelector('ul');
+      ul.replaceChildren();
+      for(const id of selected){
+        const li=document.createElement('li'),del=document.createElement('button');
+        li.textContent=label(id,i);
+        del.type='button';
+        del.textContent=remove;
+        del.setAttribute('aria-label',remove+' '+label(id,i));
+        del.onclick=()=>{selected.delete(id);save();select.focus()};
+        li.append(del);
+        ul.append(li);
+      }
+      send.hidden=!selected.size;
+      send.href='contact.html?'+new URLSearchParams({lang,basket:[...selected].join('|')})+'#quoteForm';
+    }
+    function save(){
+      try{sessionStorage.setItem(storageKey,[...selected].join('|'))}catch{}
+      draw();
+    }
+    button.onclick=()=>{selected.add(select.value);save()};
+    select.onchange=draw;
+    window.addEventListener('pageshow',()=>{restore();draw()});
+    draw();
+    box.hidden=false;
+  }
+
   function rangeCards(panel,lang,i){
     const l=(...labels)=>labels[i];
     const root='catalogs/turkey/kleidco/WERKAR_Kleidco_2026';
@@ -128,6 +198,18 @@
     const lang=document.documentElement.lang;
     const i=languages.indexOf(lang);
     if(i<0)return;
+    const field=document.querySelector('#quoteForm #message');
+    if(field && basket.size){
+      if(!field.value)field.value=listLabels[i][0]+'\n'+[...basket].map(id=>'• '+label(id,i)).join('\n')+'\n';
+      const online=document.getElementById('onlineForm');
+      if(online?.getAttribute('href')){
+        const url=new URL(online.href);
+        url.searchParams.set('basket',[...basket].join('|'));
+        online.href=url.href;
+      }
+      return;
+    }
+    if(!Object.hasOwn(names,product))return;
     const model=params.get('model');
     const name=names[product][i]+(models[product]?.includes(model)?' — '+model:'');
     const message=document.querySelector('#quoteForm #message');
@@ -137,6 +219,7 @@
     }
     const title=document.getElementById('productTitle');
     if(!title)return;
+    initList(lang,i);
     showSpecs(lang,i).catch(error=>console.warn('Showroom unavailable',error));
     document.title=name+' | WERKAR';
     document.querySelector('meta[name="description"]').content=name+' — '+document.getElementById('productDesc').textContent;

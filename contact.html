@@ -83,10 +83,32 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(emailOnly){
    panel.hidden=false;
    const online=document.getElementById('onlineForm');
-   online.href='https://werkar-website.arifkosar.workers.dev/contact?lang='+encodeURIComponent(locale);
+   // Only public catalogue identifiers may cross origins. Do not copy the URL or form data.
+   const source=new URLSearchParams(location.search);
+   const target=new URL('https://werkar-website.arifkosar.workers.dev/contact');
+   target.searchParams.set('lang',locale);
+   const models={
+     doors:['PEKSAN PKS 002','Kent Kapı URB DV 1001'],
+     windows:['Highline Classic','Klasline Classic'],
+     'sliding-folding':['Kleidco PANORAMA','Kleidco SMART SLIDE'],
+     facades:['Kleidco USG 80','Kleidco FS 60'],
+     'glass-aluminum':[], 'bioclimatic-pergolas':[], 'retractable-pergolas':[],
+     awnings:[], 'winter-gardens':[], 'shower-interior-glass':[], 'stairs-railings':[],
+     'renovation-custom':[], 'office-partitions':[], installation:[], 'aluminium-fences-garden':[]
+   };
+   const product=source.get('product'), model=source.get('model'), project=source.get('project');
+   if(/^WK-[0-9A-F]{8}$/.test(project)){
+     target.searchParams.set('project',project);
+   }else if(Object.hasOwn(models,product)){
+     target.searchParams.set('product',product);
+     if(models[product].includes(model))target.searchParams.set('model',model);
+   }
+   target.hash='quoteForm';
+   online.href=target.href;
    online.textContent=options[0];
    document.getElementById('mailGuide').textContent=options[1];
    document.getElementById('enquiryOptions').hidden=false;
+   form.style.scrollMarginTop=(document.getElementById('enquiryOptions').offsetHeight+142)+'px';
    button.textContent=copy[0];
    feedback.textContent=copy[1]+' '+address;
  }
@@ -175,4 +197,4 @@ if(new URLSearchParams(location.search).has('project')){
   };
   document.body.append(data);
 }
-</script><script src="js/product-quote.js?v=10"></script></body></html>
+</script><script src="js/product-quote.js?v=15"></script></body></html>
