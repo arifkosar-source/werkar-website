@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VarioDor Concept 2024 | WERKAR</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#24292e;color:#fff;font:15px/1.4 system-ui,sans-serif}
+header,nav{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.5rem;padding:.7rem 1rem;background:#111820}header strong{letter-spacing:.12em}
+header span{font-size:.83rem;color:#ddd}main{display:grid;place-items:center;padding:12px 8px;min-height:0}
+figure{margin:0;display:flex;flex-direction:column;max-width:100%;width:max-content}
+figure img{display:block;max-height:calc(100dvh - 160px);max-width:calc(100vw - 16px);width:auto;height:auto}
+.band{display:flex;align-items:center;background:#111820;border-top:2px solid #ed1c2e;height:24px;padding:2px 6px}
+.band svg{display:block;width:84px;height:auto}nav{justify-content:center}
+button,input{font:inherit;border:1px solid #62707b;border-radius:.35rem;padding:.4rem .6rem;color:white;background:#263746;max-width:5.8rem}input{width:4.4em}
+button:disabled{opacity:.45}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+header a{color:#fff;font-size:.85rem} header a:focus-visible{outline:2px solid #fff;outline-offset:2px}</style>
+<header><strong>WERKAR</strong><span>VarioDor Concept 2024 · Yıldız Entegre</span><a id="back" href="index.html#variodor-concept-2024">Kataloglara dön</a></header>
+<main><figure><img id="page" alt="Katalog sayfası 1"><div class="band"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 104" role="img" aria-label="WERKAR"><g transform="scale(.94)"><rect x="1.5" y="1.5" width="105" height="105" fill="none" stroke="#ffffff" stroke-width="2"/><path fill="#ed1c2e" d="M22 28h20l-1.5 51H22z M46 28h24L48 79H29.5z M75 28h22L73 79H51z"/><path fill="#111820" d="M40.5 28h5L26 79h-4.5z M69 28h5L52.5 79h-5z"/></g><text x="126" y="49" font-family="Arial,sans-serif" font-size="36" font-weight="800" letter-spacing=".4" fill="#ffffff">WERKAR</text><text x="127" y="76" font-family="Arial,sans-serif" font-size="15.5" fill="#e2e5e9">GLOBAL SOLUTIONS</text></svg></div></figure></main>
+<nav aria-label="Katalog sayfaları"><button type="button" id="prev">‹ Geri</button>
+<input id="num" type="number" min="1" max="180" value="1" inputmode="numeric" aria-label="Sayfa numarası">
+<span id="state" aria-live="polite">1 / 180</span><button type="button" id="next">İleri ›</button></nav>
+<script>
+const groups=[[1,36,"concept-2024/concept-pages-01.js"],[37,66,"concept-2024/concept-pages-02.js"],[67,89,"concept-2024/concept-pages-03.js"],[90,113,"concept-2024/concept-pages-04.js"],[114,138,"concept-2024/concept-pages-05.js"],[139,162,"concept-2024/concept-pages-06.js"],[163,180,"concept-2024/concept-pages-07.js"]];
+const total=180;
+window.wkConceptParts=Object.create(null);
+const pending=new Map();
+let ticket=0;
+const el=id=>document.getElementById(id);let current=1;
+const i18n={"tr": ["Kataloglara dön", "Geri", "İleri", "Sayfa numarası", "Katalog sayfaları", "Katalog sayfası"], "en": ["Back to catalogues", "Back", "Next", "Page number", "Catalogue pages", "Catalogue page"], "de": ["Zurück zu den Katalogen", "Zurück", "Weiter", "Seitennummer", "Katalogseiten", "Katalogseite"], "fr": ["Retour aux catalogues", "Précédent", "Suivant", "Numéro de page", "Pages du catalogue", "Page du catalogue"]};
+const locale=new URLSearchParams(location.search).get('lang');
+const lang=Object.hasOwn(i18n,locale)?locale:'tr';
+const text=i18n[lang];
+document.documentElement.lang=lang;
+el('back').textContent=text[0];el('back').href='index.html?lang='+lang+'#variodor-concept-2024';
+el('prev').textContent='‹ '+text[1];el('next').textContent=text[2]+' ›';
+el('num').setAttribute('aria-label',text[3]);document.querySelector('nav').setAttribute('aria-label',text[4]);
+
+function load(slot){
+ if(window.wkConceptParts[slot])return Promise.resolve(window.wkConceptParts[slot]);
+ if(pending.has(slot))return pending.get(slot);
+ const request=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src=groups[slot][2];
+  script.onload=()=>window.wkConceptParts[slot]?resolve(window.wkConceptParts[slot]):reject(new Error('catalogue section missing'));
+  script.onerror=()=>{script.remove();reject(new Error('catalogue section unavailable'))};
+  document.head.append(script);
+ }).finally(()=>pending.delete(slot));
+ pending.set(slot,request);
+ return request;
+}
+const errors={tr:'Sayfa yüklenemedi. Tekrar deneyin.',en:'Page could not load. Try again.',de:'Seite konnte nicht geladen werden. Bitte erneut versuchen.',fr:'Chargement impossible. Réessayez.'};
+async function show(value){
+ const next=Math.min(total,Math.max(1,Math.round(Number(value))||1));
+ const active=++ticket;
+ const slot=groups.findIndex(([first,last])=>next>=first&&next<=last);
+ try{
+  const pages=await load(slot);
+  const picture=pages[next-groups[slot][0]];
+  const preflight=new Image();preflight.src=picture;await preflight.decode();
+  if(active!==ticket)return;
+  current=next;el('page').src=picture;el('page').alt=text[5]+' '+current;
+  el('num').value=current;el('state').textContent=current+' / '+total;
+  el('prev').disabled=current===1;el('next').disabled=current===total;
+ }catch{
+  if(active!==ticket)return;
+  el('num').value=current;el('state').textContent=errors[lang];
+ }
+}
+el('prev').onclick=()=>show(current-1);el('next').onclick=()=>show(current+1);
+el('num').onchange=e=>show(e.target.value);
+document.addEventListener('keydown',e=>{if(e.target.matches('input,button'))return;if(e.key==='ArrowLeft')show(current-1);if(e.key==='ArrowRight')show(current+1)});
+show(1);
+</script></html>

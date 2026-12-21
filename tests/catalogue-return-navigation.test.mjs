@@ -13,7 +13,7 @@ test('all WERKAR readers return to the root catalogue and localized homepage',()
    mkdirSync(dirname(file),{recursive:true});
    writeFileSync(file,readFileSync(path));
   }
-  assert.equal(applyReturnNavigation(work),18);
+  assert.equal(applyReturnNavigation(work),19);
   assert.equal(applyReturnNavigation(work),0);
   const home={tr:'1-index.html',en:'index.html',de:'de-index.html',fr:'fr-index.html'};
   for(const path of navReaders){
@@ -31,7 +31,7 @@ test('all WERKAR readers return to the root catalogue and localized homepage',()
    }
   }
   const external=readFileSync(resolve(work,'catalogs/turkey/variodor/index.html'),'utf8');
-  assert.equal(external.match(/https:\/\/www\.yildizentegre\.com\/[^"]+" target="_blank" rel="noopener noreferrer"/g)?.length,2);
+  assert.equal(external.match(/https:\/\/www\.yildizentegre\.com\/[^"]+" target="_blank" rel="noopener noreferrer"/g)?.length,1);
   assert.match(external,/<a class="button" id="mono-reader" href="mono-lake-2026\.html\?lang=en" data-label="open">/);
  }finally{rmSync(work,{recursive:true,force:true});}
 });

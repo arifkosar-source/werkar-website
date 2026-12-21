@@ -85,6 +85,21 @@ test('VarioDor manufacturer filter groups the three publisher links without clai
    assert.doesNotMatch(mono,/Özel önizleme|mailto:/);
    continue;
   }
+  if(key==='variodor-concept-2024'){
+   assert.equal(href,'concept-2024.html?lang=en');
+   const reader=readFileSync(new URL('catalogs/turkey/variodor/concept-2024.html',root),'utf8');
+   const groups=JSON.parse(reader.match(/const groups=(.+);/)[1]);
+   let expected=1;
+   for(const [first,last,file] of groups){
+    assert.equal(first,expected);
+    assert.match(file,/^concept-2024\/concept-pages-\d{2}\.js$/);
+    const chunk=readFileSync(new URL('catalogs/turkey/variodor/'+file,root),'utf8');
+    assert.equal(chunk.split('data:image/webp;base64,').length-1,last-first+1);
+    expected=last+1;
+   }
+   assert.equal(expected,181);
+   continue;
+  }
   const dest=new URL(href);
   assert.equal(dest.origin,'https://www.yildizentegre.com');
   assert.equal(dest.hash,'#p=1');

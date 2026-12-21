@@ -3,7 +3,7 @@ import { dirname, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readers } from './add-catalogue-werkar-strip.mjs';
 
-export const navReaders=[...readers,'catalogs/turkey/variodor/index.html','catalogs/turkey/variodor/mono-lake-2026.html'];
+export const navReaders=[...readers,'catalogs/turkey/variodor/index.html','catalogs/turkey/variodor/mono-lake-2026.html','catalogs/turkey/variodor/concept-2024.html'];
 const labels={tr:['Ana sayfaya dön','Kataloglara dön','Katalog gezinme bağlantıları','1-index.html'],en:['Back to homepage','Back to catalogues','Catalogue navigation','index.html'],de:['Zur Startseite','Zurück zu den Katalogen','Katalognavigation','de-index.html'],fr:['Retour à l’accueil','Retour aux catalogues','Navigation des catalogues','fr-index.html']};
 const marker='data-wk-catalogue-return';
 
@@ -28,9 +28,9 @@ export function applyReturnNavigation(site){
    // Keep WERKAR open underneath in the user's original tab instead.
    let count=0;
    html=html.replace(/<a class="button" href="https:\/\/www\.yildizentegre\.com\/[^"]+" /g,match=>{count++;return match+'target="_blank" rel="noopener noreferrer" ';});
-   if(count!==2)throw Error('Unexpected external VarioDor editions');
+   if(count!==1)throw Error('Unexpected external VarioDor editions');
    html=html.replace('</main>','</main><footer>'+nav+'</footer>');
-  }else if(path.endsWith('/variodor/mono-lake-2026.html')){
+  }else if(/\/variodor\/(mono-lake-2026|concept-2024)\.html$/.test(path)){
    html=html.replace('</nav>','</nav><footer>'+nav+'</footer>');
   }else{
    if(!html.includes('</footer>'))throw Error('Missing catalogue footer: '+path);
