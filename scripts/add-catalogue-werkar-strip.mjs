@@ -14,9 +14,13 @@ const source='catalogs/turkey/enderpen/WERKAR_Enderpen_2027.html';
 const info={tr:'İletişim',en:'Contact',de:'Kontakt',fr:'Contact'};
 const langCode=JSON.stringify(info);
 
-export function stripMarkup(logo,home){
- return `<div class="wk-catalogue-brand-strip"><a class="wk-catalogue-brand-home" href="${home}/catalogues.html" aria-label="WERKAR">${logo}</a><div class="wk-catalogue-brand-details"><span>Vancouver, BC, Canada</span><a class="wk-catalogue-brand-contact" href="${home}/contact.html">Contact</a></div></div>
-<script>(()=>{const bar=document.currentScript.previousElementSibling;const fromURL=new URLSearchParams(location.search).get('lang');const languages=${langCode};const lang=Object.hasOwn(languages,fromURL)?fromURL:(Object.hasOwn(languages,document.documentElement.lang)?document.documentElement.lang:'en');const contact=bar.querySelector('.wk-catalogue-brand-contact');contact.textContent=languages[lang];for(const a of bar.querySelectorAll('a')){const dest=new URL(a.href);dest.searchParams.set('lang',lang);a.href=dest.href}})();</script>`;
+// Keep the contact row unpublished until WERKAR approves its public details.
+const showContact = false;
+
+export function stripMarkup(logo,home,withContact=showContact){
+ const details=withContact?`<div class="wk-catalogue-brand-details"><span>Vancouver, BC, Canada</span><a class="wk-catalogue-brand-contact" href="${home}/contact.html">Contact</a></div>`:'';
+ return `<div class="wk-catalogue-brand-strip"><a class="wk-catalogue-brand-home" href="${home}/catalogues.html" aria-label="WERKAR">${logo}</a>${details}</div>
+<script>(()=>{const bar=document.currentScript.previousElementSibling;const fromURL=new URLSearchParams(location.search).get('lang');const languages=${langCode};const lang=Object.hasOwn(languages,fromURL)?fromURL:(Object.hasOwn(languages,document.documentElement.lang)?document.documentElement.lang:'en');const contact=bar.querySelector('.wk-catalogue-brand-contact');if(contact)contact.textContent=languages[lang];for(const a of bar.querySelectorAll('a')){const dest=new URL(a.href);dest.searchParams.set('lang',lang);a.href=dest.href}})();</script>`;
 }
 
 export function applyBrandStrip(site){
