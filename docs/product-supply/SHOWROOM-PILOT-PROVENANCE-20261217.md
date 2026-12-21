@@ -23,3 +23,16 @@ Ana sayfa kaynak sürümü `e85e069` üzerindeki katalog kartları ve yerel dosy
 | Enderpen | Highline Classic profil serisi, `WERKAR_Enderpen_2027-mobile/6.jpg`, kart görseli `catalog-63.jpg` | Profil serisi görselinin showroom kullanımı |
 
 Sonraki adım: her üreticiden alınan yazılı teyidi ilgili dosya ve izin kapsamıyla eşleştirmek. Bu turda yalnızca kaynak ve dosya incelemesi yapıldı. Üreticilere mesaj gönderilmedi, ürün kimlikleri doğrulanmadı, uygulama veya yayın değişmedi.
+
+## 21 Aralık 2026 — Yayın paketindeki tam görsel referansları
+
+Ana dal 31c187b sürümündeki `showroom.html` dört benzersiz katalog görsel yoluna başvuruyor. [Pages yayını](https://github.com/arifkosar-source/werkar-website/actions/runs/50723565355) başarılı.
+
+| Ürün | Sayfada kullanılan dosya |
+| --- | --- |
+| PEKSAN PKS 002 | `catalogs/turkey/peksan/index-mobile/3.jpg` |
+| Kent Kapı URB DV 1001 | `catalogs/turkey/kent-kapi-urban/2.jpg` |
+| Enderpen Highline Classic | `catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/6.jpg` |
+| Enderpen Klasline Classic | `catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/12.jpg` |
+
+Görsel izninin bu sayfa dosyalarını ve showroom kullanımını açıkça kapsaması bekleniyor. Klasline Classic ayrı profil serisi olarak envantere eklendi. Bağlantılar kaynak kodda kontrol edildi, çalışma zamanı tarayıcı testi yapılmadı. Sırada dosya bazlı teyitleri bu tabloyla eşleştirmek var. Yayın veya ana dal değişikliği yapılmadı.
