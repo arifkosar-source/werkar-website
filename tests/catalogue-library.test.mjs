@@ -64,3 +64,22 @@ test('public product cards have unique codes, images and original pages only',()
  }
  assert.equal(codes.size,91);
 });
+
+test('VarioDor manufacturer filter groups the three publisher links without claiming product data',()=>{
+ const cards=library.match(/<article [^>]*data-maker="variodor"[\s\S]*?<\/article>/g);
+ const reader=readFileSync(new URL('catalogs/turkey/variodor/index.html',root),'utf8');
+ assert.equal(cards?.length,3);
+ assert.ok(library.includes('<option value="variodor">Yıldız Entegre · VarioDor</option>'));
+ for(const [i,key] of ['variodor-2025','variodor-mono-lake-2026','variodor-concept-2024'].entries()){
+  assert.ok(cards[i].includes('id="'+key+'"'));
+  assert.match(cards[i],/data-origin="tr"/);
+  assert.match(cards[i],/data-lib="manufacturerSite"/);
+  assert.ok(cards[i].includes('href="catalogs/turkey/variodor/index.html#'+key+'"'));
+  const entry=reader.split('<article id="'+key+'">')[1].split('</article>')[0];
+  const dest=new URL(entry.match(/href="([^"]+)"/)[1]);
+  assert.equal(dest.origin,'https://www.yildizentegre.com');
+  assert.equal(dest.hash,'#p=1');
+  assert.ok(dest.searchParams.has('version'));
+  assert.doesNotMatch(cards[i],/<img|data-product/);
+ }
+});
