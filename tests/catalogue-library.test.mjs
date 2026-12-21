@@ -76,7 +76,16 @@ test('VarioDor manufacturer filter groups the three publisher links without clai
   assert.match(cards[i],/data-lib="manufacturerSite"/);
   assert.ok(cards[i].includes('href="catalogs/turkey/variodor/index.html#'+key+'"'));
   const entry=reader.split('<article id="'+key+'">')[1].split('</article>')[0];
-  const dest=new URL(entry.match(/href="([^"]+)"/)[1]);
+  const href=entry.match(/href="([^"]+)"/)[1];
+  if(key==='variodor-mono-lake-2026'){
+   assert.equal(href,'mono-lake-2026.html?lang=en');
+   const mono=readFileSync(new URL('catalogs/turkey/variodor/mono-lake-2026.html',root),'utf8');
+   assert.equal(mono.split('data:image/webp;base64,').length-1,60);
+   assert.match(mono,/<div class="band"><svg/);
+   assert.doesNotMatch(mono,/Özel önizleme|mailto:/);
+   continue;
+  }
+  const dest=new URL(href);
   assert.equal(dest.origin,'https://www.yildizentegre.com');
   assert.equal(dest.hash,'#p=1');
   assert.ok(dest.searchParams.has('version'));

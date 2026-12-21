@@ -23,7 +23,7 @@ a:focus-visible{outline:3px solid #ae7720;outline-offset:3px}main p{max-width:68
 <main class="wrap">
 <p>Yıldız Entegre</p>
 <h1 data-label="heading">VarioDor Door Catalogues</h1>
-<p data-label="intro">Official collections from Yıldız Entegre. Each edition opens in the manufacturer’s flipbook reader.</p>
+<p data-label="intro">Official collections from Yıldız Entegre. Mono Lake 2026 opens in the WERKAR reader. The other editions open on the manufacturer’s website.</p>
 <section class="grid" aria-label="VarioDor">
 <article id="variodor-2025">
  <p class="group" data-label="variodorInterior">Interior doors</p>
@@ -33,7 +33,7 @@ a:focus-visible{outline:3px solid #ae7720;outline-offset:3px}main p{max-width:68
 <article id="variodor-mono-lake-2026">
  <p class="group" data-label="variodorMono">Mono lacquered doors</p>
  <h2 lang="tr">VarioDor Mono Lake Kapı Koleksiyonu 2026</h2>
- <a class="button" href="https://www.yildizentegre.com/uploads/catalogs/variodor/variodor-mono-lake-kapi-koleksiyonu-2026/?version=25022026110910#p=1" data-label="open">Open digital catalogue</a>
+ <a class="button" id="mono-reader" href="mono-lake-2026.html?lang=en" data-label="open">Open digital catalogue</a>
 </article>
 <article id="variodor-concept-2024">
  <p class="group" data-label="variodorConcept">Style and Neo door series</p>
@@ -42,12 +42,13 @@ a:focus-visible{outline:3px solid #ae7720;outline-offset:3px}main p{max-width:68
 </article>
 </section></main>
 <script>
-const labels={"tr": {"heading": "VarioDor Kapı Katalogları", "back": "Tüm kataloglar", "intro": "Yıldız Entegre’nin resmî koleksiyonları. Her yayın üreticinin sayfa çevirmeli okuyucusunda açılır.", "open": "Dijital kataloğu aç", "variodorInterior": "İç kapılar", "variodorMono": "Mono lake kapılar", "variodorConcept": "Style ve Neo kapı serileri"}, "en": {"heading": "VarioDor Door Catalogues", "back": "All catalogues", "intro": "Official collections from Yıldız Entegre. Each edition opens in the manufacturer’s flipbook reader.", "open": "Open digital catalogue", "variodorInterior": "Interior doors", "variodorMono": "Mono lacquered doors", "variodorConcept": "Style and Neo door series"}, "de": {"heading": "VarioDor Türkataloge", "back": "Alle Kataloge", "intro": "Offizielle Kollektionen von Yıldız Entegre. Jede Ausgabe öffnet sich im Blätterkatalog des Herstellers.", "open": "Digitalen Katalog öffnen", "variodorInterior": "Innentüren", "variodorMono": "Lackierte Türen der Mono-Serie", "variodorConcept": "Türserien Style und Neo"}, "fr": {"heading": "Catalogues de portes VarioDor", "back": "Tous les catalogues", "intro": "Collections officielles de Yıldız Entegre. Chaque édition s’ouvre dans le catalogue interactif du fabricant.", "open": "Ouvrir le catalogue numérique", "variodorInterior": "Portes intérieures", "variodorMono": "Portes laquées Mono", "variodorConcept": "Séries de portes Style et Neo"}};
+const labels={"tr": {"heading": "VarioDor Kapı Katalogları", "back": "Tüm kataloglar", "intro": "Yıldız Entegre’nin resmî koleksiyonları. Mono Lake 2026, WERKAR okuyucusunda açılır. Diğer kataloglar üreticinin sitesinde açılır.", "open": "Dijital kataloğu aç", "variodorInterior": "İç kapılar", "variodorMono": "Mono lake kapılar", "variodorConcept": "Style ve Neo kapı serileri"}, "en": {"heading": "VarioDor Door Catalogues", "back": "All catalogues", "intro": "Official collections from Yıldız Entegre. Mono Lake 2026 opens in the WERKAR reader. The other editions open on the manufacturer’s website.", "open": "Open digital catalogue", "variodorInterior": "Interior doors", "variodorMono": "Mono lacquered doors", "variodorConcept": "Style and Neo door series"}, "de": {"heading": "VarioDor Türkataloge", "back": "Alle Kataloge", "intro": "Offizielle Kollektionen von Yıldız Entegre. Mono Lake 2026 öffnet sich im WERKAR-Katalogleser. Die anderen Ausgaben öffnen sich auf der Website des Herstellers.", "open": "Digitalen Katalog öffnen", "variodorInterior": "Innentüren", "variodorMono": "Lackierte Türen der Mono-Serie", "variodorConcept": "Türserien Style und Neo"}, "fr": {"heading": "Catalogues de portes VarioDor", "back": "Tous les catalogues", "intro": "Collections officielles de Yıldız Entegre. Mono Lake 2026 s’ouvre dans le lecteur WERKAR. Les autres éditions s’ouvrent sur le site du fabricant.", "open": "Ouvrir le catalogue numérique", "variodorInterior": "Portes intérieures", "variodorMono": "Portes laquées Mono", "variodorConcept": "Séries de portes Style et Neo"}};
 const requested=new URLSearchParams(location.search).get('lang');
 const lang=Object.hasOwn(labels,requested)?requested:'en';
 document.documentElement.lang=lang;
 document.title=labels[lang].heading+' | WERKAR';
 for(const node of document.querySelectorAll('[data-label]'))node.textContent=labels[lang][node.dataset.label];
 document.getElementById('back').href='../../../catalogues.html?lang='+lang;
+document.getElementById('mono-reader').href='mono-lake-2026.html?lang='+lang;
 </script>
 </body></html>
