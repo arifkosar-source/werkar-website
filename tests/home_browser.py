@@ -42,7 +42,7 @@ with sync_playwright() as w:
             p.wait_for_function("[...document.querySelectorAll('.home-gallery img')].every(i=>i.complete && i.naturalWidth>0)")
             if lang=='tr':gallery.screenshot(path=f'/tmp/gallery{width}.png')
             links=gallery.locator('nav a').evaluate_all('links=>links.map(l=>l.href)')
-            assert len(links)==3
+            assert len(links)==6
             p.fill('#system-query',term)
             assert p.locator('.category[href*="product=windows"]').is_visible()
             p.fill('#system-query','not-a-product')
