@@ -73,6 +73,11 @@ document.addEventListener('DOMContentLoaded',()=>{
    node('small','Yıldız Entegre · VarioDor · '+seriesLabels[model.series],dialog);
    node('h2',model.name,dialog);
    node('p',t('Interior door','İç kapı','Innentür','Porte intérieure')+(model.glazed?' · '+solid+' / '+glazed:''),dialog);
+   if(model.photo){
+     const img=node('img','',dialog);img.src='images/catalogue-products/'+model.photo;img.alt=model.name+(model.photoColour?' · '+colour[model.photoColour]:'');
+     node('small',t('Catalogue image','Katalog görseli','Katalogabbildung','Image du catalogue')+' · '+t('Page','Sayfa','Seite','Page')+' '+model.photoPage,dialog);
+   }
+
    const links=node('ul','',dialog);links.className='wk-vario-model-links';
    const appendLink=(label,url,external=false)=>{
      const link=node('a',label,node('li','',links));link.href=url;
@@ -108,9 +113,13 @@ document.addEventListener('DOMContentLoaded',()=>{
      if(seriesFilter.value&&seriesFilter.value!==model.series)continue;
      if(!fold(['Yıldız Entegre','VarioDor',model.name,summary,...model.variants.map(v=>colour[v.key])].join(' ')).includes(q))continue;
      const btn=node('button','',list);btn.className='wk-vario-model-card';
+     if(model.photo){
+       const img=node('img','',btn);img.src='images/catalogue-products/'+model.photo;img.alt='';img.loading='lazy';
+     }
+
      node('small','Yıldız Entegre · VarioDor',btn);
      node('strong',model.name,btn);
-     node('span',summary,btn);
+     node('span',t('Interior door','İç kapı','Innentür','Porte intérieure')+' · '+summary,btn);
      node('span',t('View model','Modeli incele','Modell ansehen','Voir le modèle')+' →',btn).className='wk-vario-model-cta';
      btn.onclick=()=>showVario(model);
    }
