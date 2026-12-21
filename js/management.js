@@ -438,6 +438,30 @@ function syncProjectOptions(){
    if(el.value!==old)el.dispatchEvent(new Event("change",{bubbles:true}));
  }
 }
+function variodorCatalogues(){
+ return [
+ [
+  "variodor-2025",
+  "VarioDor Kapı Koleksiyonu 2025",
+  "https://www.yildizentegre.com/uploads/catalogs/variodor/variodor-2025-kapi-koleksiyonu/variodor-2025-kapi-koleksiyonu/?version=04042025120120#p=1"
+ ],
+ [
+  "variodor-mono-lake-2026",
+  "VarioDor Mono Lake Kapı Koleksiyonu 2026",
+  "https://www.yildizentegre.com/uploads/catalogs/variodor/variodor-mono-lake-kapi-koleksiyonu-2026/?version=25022026110910#p=1"
+ ],
+ [
+  "variodor-concept-2024",
+  "VarioDor Concept 2024",
+  "https://www.yildizentegre.com/uploads/catalogs/variodor/variodor-concept-2024/?version=28082024110935#p=1"
+ ]
+];
+}
+function supplierManufacturerCatalogues(name){
+ const normalized=String(name||"").normalize("NFKD").toLowerCase().replace(/\p{M}/gu,"").replaceAll("ı","i").trim().replace(/\s+/g," ");
+ const aliases=/^(?:yildiz entegre(?: agac sanayi ve ticaret (?:a\.?s\.?|anonim sirketi))?|vario ?dor|yildiz entegre [·–-] vario ?dor)$/;
+ return aliases.test(normalized)?variodorCatalogues().map(([,title,url])=>[url,title]):[];
+}
 function catalogueDirectory(data,language,query="",brand=""){
  const root="https://arifkosar-source.github.io/werkar-website/";
  const suppliers=new Map((data.suppliers||[]).map(s=>[s.id,s.name]));
@@ -450,7 +474,7 @@ function catalogueDirectory(data,language,query="",brand=""){
  }
  const normalize=value=>value.normalize("NFKD").toLowerCase().replace(/\p{M}/gu,"").replaceAll("ı","i");
  const terms=normalize(query).trim().split(/\s+/);
- return [
+ const localCards=[
   ["turkey","peksan","PEKSAN 2026"],
   ["china","tali-doors","TALI DOORS"],
   ["turkey","kent-kapi-urban","KENT KAPI · Urban"]
@@ -466,8 +490,18 @@ function catalogueDirectory(data,language,query="",brand=""){
    products.push([product.name,...(links.get(product.id)||[])].join(" · "));
   }
   return {slug,title,path,products,pdf:root+path,reader:root+folder+"index.html?lang="+language};
- }).filter(card=>{
-  const text=normalize([card.title,card.slug,...card.products].join(" "));
+ });
+ const groups={
+  tr:["İç kapılar","Mono lake kapılar","Style ve Neo kapı serileri"],
+  en:["Interior doors","Mono lacquered doors","Style and Neo door series"],
+  de:["Innentüren","Lackierte Türen der Mono-Serie","Türserien Style und Neo"],
+  fr:["Portes intérieures","Portes laquées Mono","Séries de portes Style et Neo"]
+ };
+ const externalCards=variodorCatalogues().map(([slug,title,reader],index)=>({
+  slug,title,reader,manufacturer:"Yıldız Entegre",group:(groups[language]||groups.en)[index],products:[]
+ }));
+ return [...localCards,...externalCards].filter(card=>{
+  const text=normalize([card.title,card.slug,card.manufacturer,card.group,...card.products].join(" "));
   return (!brand||brand===card.slug)&&terms.every(term=>text.includes(term));
  });
 }
@@ -503,15 +537,17 @@ function catalogueEditor(){
   for(const card of cards){
    const section=add(grid,"article");
    add(section,"h4",card.title);
+   if(card.manufacturer)add(section,"p",card.manufacturer+" · "+card.group);
    for(const [label,url] of [[copy[3],card.reader],["PDF",card.pdf]]){
+    if(!url)continue;
     const link=add(section,"a",label);
     link.href=url;link.target="_blank";link.rel="noopener noreferrer";
    }
    if(card.products.length){
     const ul=add(section,"ul");
     for(const name of card.products)add(ul,"li",name);
-   }else add(section,"p",copy[4]);
-   if(prepare)button(section,copy[6],()=>prepare(card));
+   }else if(!card.manufacturer)add(section,"p",copy[4]);
+   if(prepare&&card.path)button(section,copy[6],()=>prepare(card));
   }
  }
  search.oninput=brand.onchange=box.refreshDirectory=renderDirectory;
@@ -988,6 +1024,9 @@ function renderSupplierWorkspace(){
  const heading=document.createElement("h3");heading.textContent={en:"Product catalogues",tr:"Ürün katalogları",de:"Produktkataloge",fr:"Catalogues produits"}[lang];links.append(heading);
  const productIds=new Set((records.supplier_products||[]).filter(p=>p.supplier_id===selected.id).map(p=>p.product_id));
  const groups=supplierLinks(records.products||[],productIds);
+ for(const [href,title] of supplierManufacturerCatalogues(selected.name)){
+  if(!groups.catalogues.some(([url])=>href===url))groups.catalogues.push([href,title]);
+ }
  if(!groups.catalogues.length){
   const p=document.createElement("p");p.textContent={en:"No linked product catalogues",tr:"Bağlı ürün kataloğu bulunmuyor",de:"Keine verknüpften Produktkataloge",fr:"Aucun catalogue produit associé"}[lang];links.append(p);
  }
