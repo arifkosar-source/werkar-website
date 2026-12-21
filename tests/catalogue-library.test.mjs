@@ -122,6 +122,9 @@ test('VarioDor groups verified editions into 37 distinct model cards with valid 
   assert.equal(model.variants.length,new Set(model.variants.map(v=>v.key)).size);
   for(const v of model.variants)assert.ok(Number.isInteger(v.page)&&v.page>0&&v.page<=(model.series==='mono'?60:180));
   for(const src of Object.values(model.links||{})) assert.equal(new URL(src).origin,'https://www.yildizentegre.com');
+  assert.match(model.photo,/^variodor-\d{2}\.webp$/);
+  assert.ok(existsSync(new URL('images/catalogue-products/'+model.photo,root)));
+  assert.ok(Number.isInteger(model.photoPage)&&model.photoPage>=1&&model.photoPage<=(model.series==='mono'?60:180));
   assert.ok(!('price' in model)&&!('certification' in model));
  }
 });

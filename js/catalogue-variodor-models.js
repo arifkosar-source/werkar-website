@@ -1,4 +1,4 @@
-// Page numbers are the digital-reader indexes. Catalogues are references, not availability claims.
+// Source page numbers include cover pages. Product photos are visual references, not availability claims.
 window.werkarVarioModels=[
  {
   "name": "Atlas",
@@ -22,7 +22,10 @@ window.werkarVarioModels=[
     "page": 19
    }
   ],
-  "glazed": true
+  "glazed": true,
+  "photo": "variodor-01.webp",
+  "photoPage": 19,
+  "photoColour": "natural"
  },
  {
   "name": "Prisma",
@@ -50,7 +53,10 @@ window.werkarVarioModels=[
   "links": {
    "solid": "https://www.yildizentegre.com/urunler/variodor/prisma-naturel-gri-vda-mono-prisma-naturel-gri",
    "glass": "https://www.yildizentegre.com/urunler/variodor/prisma-naturel-gri-camli-vda-mono-prisma-naturel-gri-camli"
-  }
+  },
+  "photo": "variodor-02.webp",
+  "photoPage": 23,
+  "photoColour": "natural"
  },
  {
   "name": "Supra",
@@ -74,7 +80,10 @@ window.werkarVarioModels=[
     "page": 27
    }
   ],
-  "glazed": true
+  "glazed": true,
+  "photo": "variodor-03.webp",
+  "photoPage": 27,
+  "photoColour": "natural"
  },
  {
   "name": "Sole",
@@ -98,7 +107,10 @@ window.werkarVarioModels=[
     "page": 31
    }
   ],
-  "glazed": true
+  "glazed": true,
+  "photo": "variodor-04.webp",
+  "photoPage": 31,
+  "photoColour": "natural"
  },
  {
   "name": "Aura",
@@ -126,7 +138,10 @@ window.werkarVarioModels=[
   "links": {
    "solid": "https://www.yildizentegre.com/urunler/variodor/aura-naturel-gri-vda-mono-aura-naturel-gri",
    "glass": "https://www.yildizentegre.com/urunler/variodor/aura-naturel-gri-camli-vda-mono-aura-naturel-gri-camli"
-  }
+  },
+  "photo": "variodor-05.webp",
+  "photoPage": 35,
+  "photoColour": "natural"
  },
  {
   "name": "Soho",
@@ -150,7 +165,10 @@ window.werkarVarioModels=[
     "page": 39
    }
   ],
-  "glazed": true
+  "glazed": true,
+  "photo": "variodor-06.webp",
+  "photoPage": 39,
+  "photoColour": "natural"
  },
  {
   "name": "Arya",
@@ -177,7 +195,10 @@ window.werkarVarioModels=[
   "glazed": false,
   "links": {
    "solid": "https://www.yildizentegre.com/urunler/variodor/arya-naturel-gri-vda-mono-arya-naturel-gri"
-  }
+  },
+  "photo": "variodor-07.webp",
+  "photoPage": 43,
+  "photoColour": "natural"
  },
  {
   "name": "Vivo",
@@ -204,7 +225,10 @@ window.werkarVarioModels=[
   "glazed": false,
   "links": {
    "solid": "https://www.yildizentegre.com/urunler/variodor/vivo-naturel-gri-vda-mono-vivo-naturel-gri"
-  }
+  },
+  "photo": "variodor-08.webp",
+  "photoPage": 47,
+  "photoColour": "natural"
  },
  {
   "name": "Neo",
@@ -235,7 +259,9 @@ window.werkarVarioModels=[
     "key": "anthracite",
     "page": 23
    }
-  ]
+  ],
+  "photo": "variodor-09.webp",
+  "photoPage": 15
  },
  {
   "name": "Style",
@@ -266,7 +292,9 @@ window.werkarVarioModels=[
     "key": "anthracite",
     "page": 31
    }
-  ]
+  ],
+  "photo": "variodor-10.webp",
+  "photoPage": 25
  },
  {
   "name": "Step",
@@ -297,7 +325,9 @@ window.werkarVarioModels=[
     "key": "anthracite",
     "page": 41
    }
-  ]
+  ],
+  "photo": "variodor-11.webp",
+  "photoPage": 34
  },
  {
   "name": "Luxury",
@@ -328,7 +358,9 @@ window.werkarVarioModels=[
     "key": "anthracite",
     "page": 49
    }
-  ]
+  ],
+  "photo": "variodor-12.webp",
+  "photoPage": 43
  },
  {
   "name": "Fishbone",
@@ -359,7 +391,9 @@ window.werkarVarioModels=[
     "key": "anthracite",
     "page": 59
    }
-  ]
+  ],
+  "photo": "variodor-13.webp",
+  "photoPage": 56
  },
  {
   "name": "VDA-05",
@@ -378,7 +412,9 @@ window.werkarVarioModels=[
     "key": "opera",
     "page": 68
    }
-  ]
+  ],
+  "photo": "variodor-14.webp",
+  "photoPage": 62
  },
  {
   "name": "VDA-06",
@@ -393,7 +429,9 @@ window.werkarVarioModels=[
     "key": "redWalnut",
     "page": 76
    }
-  ]
+  ],
+  "photo": "variodor-15.webp",
+  "photoPage": 74
  },
  {
   "name": "VDA-10",
@@ -412,7 +450,9 @@ window.werkarVarioModels=[
     "key": "opera",
     "page": 84
    }
-  ]
+  ],
+  "photo": "variodor-16.webp",
+  "photoPage": 81
  },
  {
   "name": "VDA-50",
@@ -431,7 +471,9 @@ window.werkarVarioModels=[
     "key": "redWalnut",
     "page": 94
    }
-  ]
+  ],
+  "photo": "variodor-17.webp",
+  "photoPage": 90
  },
  {
   "name": "VDA-60",
@@ -446,7 +488,9 @@ window.werkarVarioModels=[
     "key": "cream",
     "page": 102
    }
-  ]
+  ],
+  "photo": "variodor-18.webp",
+  "photoPage": 98
  },
  {
   "name": "VDA-70",
@@ -465,7 +509,9 @@ window.werkarVarioModels=[
     "key": "redWalnut",
     "page": 110
    }
-  ]
+  ],
+  "photo": "variodor-19.webp",
+  "photoPage": 106
  },
  {
   "name": "VDA-80",
@@ -476,7 +522,9 @@ window.werkarVarioModels=[
     "key": "white",
     "page": 114
    }
-  ]
+  ],
+  "photo": "variodor-20.webp",
+  "photoPage": 115
  },
  {
   "name": "VDA-100",
@@ -491,7 +539,9 @@ window.werkarVarioModels=[
     "key": "anthracite",
     "page": 122
    }
-  ]
+  ],
+  "photo": "variodor-21.webp",
+  "photoPage": 120
  },
  {
   "name": "VDA-F-06",
@@ -502,7 +552,9 @@ window.werkarVarioModels=[
     "key": "rattan",
     "page": 126
    }
-  ]
+  ],
+  "photo": "variodor-22.webp",
+  "photoPage": 127
  },
  {
   "name": "Alya",
@@ -513,7 +565,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 135
    }
-  ]
+  ],
+  "photo": "variodor-23.webp",
+  "photoPage": 134
  },
  {
   "name": "Gri Sonoma",
@@ -524,7 +578,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 138
    }
-  ]
+  ],
+  "photo": "variodor-24.webp",
+  "photoPage": 139
  },
  {
   "name": "Karina",
@@ -535,7 +591,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 142
    }
-  ]
+  ],
+  "photo": "variodor-25.webp",
+  "photoPage": 141
  },
  {
   "name": "Lara",
@@ -546,7 +604,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 144
    }
-  ]
+  ],
+  "photo": "variodor-26.webp",
+  "photoPage": 145
  },
  {
   "name": "Salerno",
@@ -557,7 +617,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 148
    }
-  ]
+  ],
+  "photo": "variodor-27.webp",
+  "photoPage": 147
  },
  {
   "name": "Naturel Beyaz",
@@ -568,7 +630,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 151
    }
-  ]
+  ],
+  "photo": "variodor-28.webp",
+  "photoPage": 150
  },
  {
   "name": "Ozigo",
@@ -579,7 +643,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 152
    }
-  ]
+  ],
+  "photo": "variodor-29.webp",
+  "photoPage": 153
  },
  {
   "name": "Atlantis",
@@ -590,7 +656,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 157
    }
-  ]
+  ],
+  "photo": "variodor-30.webp",
+  "photoPage": 154
  },
  {
   "name": "Akça Meşe",
@@ -601,7 +669,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 161
    }
-  ]
+  ],
+  "photo": "variodor-31.webp",
+  "photoPage": 160
  },
  {
   "name": "Modern Teak",
@@ -612,7 +682,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 163
    }
-  ]
+  ],
+  "photo": "variodor-32.webp",
+  "photoPage": 162
  },
  {
   "name": "Santana",
@@ -623,7 +695,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 165
    }
-  ]
+  ],
+  "photo": "variodor-33.webp",
+  "photoPage": 164
  },
  {
   "name": "Hint Meşe",
@@ -634,7 +708,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 166
    }
-  ]
+  ],
+  "photo": "variodor-34.webp",
+  "photoPage": 167
  },
  {
   "name": "Mercan",
@@ -645,7 +721,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 168
    }
-  ]
+  ],
+  "photo": "variodor-35.webp",
+  "photoPage": 169
  },
  {
   "name": "Teak",
@@ -656,7 +734,9 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 170
    }
-  ]
+  ],
+  "photo": "variodor-36.webp",
+  "photoPage": 171
  },
  {
   "name": "Montana",
@@ -667,6 +747,8 @@ window.werkarVarioModels=[
     "key": "edition",
     "page": 173
    }
-  ]
+  ],
+  "photo": "variodor-37.webp",
+  "photoPage": 172
  }
 ];
