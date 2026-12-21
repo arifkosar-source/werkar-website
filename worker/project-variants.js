@@ -24,12 +24,25 @@ export function validVariants(rows,total){
  return sum===total&&JSON.stringify(rows).length<=8000;
 }
 
+// Identity is scoped to a product. Quantity is checked separately on each offer.
+export async function variantIds(product,rows){
+ return Promise.all(rows.map(async row=>{
+   const specs=Object.keys(row).sort().filter(k=>k!=="qty").map(k=>[k,row[k]]);
+   const bytes=new TextEncoder().encode(JSON.stringify(["wk-v1",product,specs]));
+   const hash=await crypto.subtle.digest("SHA-256",bytes);
+   return [...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,"0")).join("");
+ }));
+}
+
 export async function listProjectProducts(db){
  const exists=await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='project_product_specs'").first();
  if(!exists)return (await db.prepare("SELECT * FROM project_products LIMIT 500").all()).results||[];
  const rows=await db.prepare(`SELECT p.*,s.variants_json FROM project_products p
  LEFT JOIN project_product_specs s USING(project_id,product_id) LIMIT 500`).all();
- return rows.results.map(({variants_json,...item})=>({...item,variants:JSON.parse(variants_json||'[]')}));
+ return Promise.all(rows.results.map(async ({variants_json,...item})=>{
+   const variants=JSON.parse(variants_json||'[]');
+   return {...item,variants,variant_ids:await variantIds(item.product_id,variants)};
+ }));
 }
 
 export async function assign(db,b){

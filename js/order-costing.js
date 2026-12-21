@@ -32,7 +32,11 @@
      const link=links.find(r=>r.project_id===q.project_id&&r.product_id===p?.id);
      if(!p||!link||line.quotation_id!==q.id)throw Error('incomplete');
      let detail='';
-     if(link.variants?.length){
+     if(line.variant_id){
+       const v=link.variants?.[link.variant_ids?.indexOf(line.variant_id)];
+       if(!v||link.unit!==line.unit)throw Error('unverified variant');
+       detail=Object.entries(v).filter(([k])=>k!=='qty').map(([k,value])=>k+' '+value).join(', ');
+     }else if(link.variants?.length){
        detail=lines.filter(l=>l.product_id===p.id).length===1&&decimal(line.quantity_decimal)===decimal(String(link.quantity))&&line.unit===link.unit
        ?link.variants.map(v=>Object.entries(v).map(([k,value])=>k+' '+value).join(', ')).join(' / ')
        :'VERIFY VARIANT QUANTITIES';
@@ -42,9 +46,15 @@
    return rows;
  }
  // Compare quoted units only. Freight, taxes and FX belong to the cost report.
- function alternatives(records,quote,product,unit,quantity,today){
+ function matchedVariant(assignment,selected,line){
+   if(!assignment)return false;
+   if(!assignment.variants?.length)return !selected&&!line.variant_id;
+   return !!selected&&assignment.variant_ids?.includes(selected)&&line.variant_id===selected;
+ }
+ function alternatives(records,quote,product,unit,quantity,today,variant){
    if(!quote?.project_id||!product||!unit||!quantity||!quote.incoterm||!quote.named_place)return [];
-   if(!records.project_products?.some(x=>x.project_id===quote.project_id&&x.product_id===product&&x.unit===unit))return [];
+   const assignment=records.project_products?.find(x=>x.project_id===quote.project_id&&x.product_id===product&&x.unit===unit);
+   if(!assignment)return [];
    let qty;
    try{qty=decimal(quantity)}catch{return []}
    if(!qty)return [];
@@ -58,7 +68,7 @@
    const offers=[];
    for(const line of records.quotation_lines||[]){
      const q=quotes.get(line.quotation_id);
-     if(!q||line.product_id!==product||line.unit!==unit)continue;
+     if(!q||line.product_id!==product||line.unit!==unit||!matchedVariant(assignment,variant,line))continue;
      let price;
      try{
        if(decimal(line.quantity_decimal)!==qty)continue;
@@ -69,9 +79,9 @@
    }
    return offers.sort((a,b)=>a.price===b.price?b.q.quote_date.localeCompare(a.q.quote_date):a.price<b.price?-1:1);
  }
- function canReuse(records,quote,source,line,quantity,today){
+ function canReuse(records,quote,source,line,quantity,today,variant){
    const assignment=records.project_products?.find(x=>x.project_id===quote?.project_id&&x.product_id===line.product_id);
-   if(!assignment||assignment.unit!==line.unit||!Array.isArray(assignment.variants)||assignment.variants.length)return false;
+   if(!assignment||assignment.unit!==line.unit||!Array.isArray(assignment.variants)||!matchedVariant(assignment,variant,line))return false;
    if(!quote||quote.project_id!==source.project_id||quote.supplier_id!==source.supplier_id||
       quote.currency!==source.currency||!quote.incoterm||quote.incoterm!==source.incoterm||
       !quote.named_place||quote.named_place!==source.named_place||source.id!==line.quotation_id||

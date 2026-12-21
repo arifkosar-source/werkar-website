@@ -1,3 +1,4 @@
+import {variantIds} from "./project-variants.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const decimal=v=>typeof v==="string"&&/^(0|[1-9]\d{0,11})(\.\d{1,6})?$/.test(v);
 const str=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.length<=max;
@@ -16,10 +17,22 @@ export async function quotationItemsApi(request,env,actor){
  if(!q)return json({error:"Quotation not found"},404);
  if(!["draft","received"].includes(q.status))return json({error:"Quotation locked"},409);
  if(line&&!await env.DB.prepare("SELECT product_id FROM project_products WHERE project_id=? AND product_id=?").bind(q.project_id,b.product_id).first())return json({error:"Product not assigned to project"},400);
+ let variantsJson=null;
+ if(line){
+   const spec=await env.DB.prepare("SELECT variants_json FROM project_product_specs WHERE project_id=? AND product_id=?").bind(q.project_id,b.product_id).first();
+   variantsJson=spec?.variants_json??null;
+   const ids=await variantIds(b.product_id,JSON.parse(variantsJson||"[]"));
+   if(ids.length?!ids.includes(b.variant_id):b.variant_id!=null&&b.variant_id!=="")return json({error:"Select a valid project variant"},400);
+   b.variant_id=b.variant_id||null;
+ }
  const id=crypto.randomUUID();
- const fields=line?["product_id","quantity_decimal","unit","unit_price_decimal"]:["cost_type","amount_decimal","currency","included_in_price"];
+ const fields=line?["product_id","variant_id","quantity_decimal","unit","unit_price_decimal"]:["cost_type","amount_decimal","currency","included_in_price"];
  const values=[id,b.quotation_id,...fields.map(k=>b[k]),b.notes||null];
- const result=await env.DB.prepare("INSERT INTO "+table+" (id,quotation_id,"+fields.join(",")+",notes) SELECT "+values.map(()=>"?").join(",")+" WHERE EXISTS (SELECT 1 FROM quotations WHERE id=? AND status IN ('draft','received'))").bind(...values,b.quotation_id).run();
- if(!result.meta?.changes)return json({error:"Quotation locked"},409);
+ const lineGuard=line?` AND EXISTS (SELECT 1 FROM project_products WHERE project_id=? AND product_id=?)
+   AND (SELECT variants_json FROM project_product_specs WHERE project_id=? AND product_id=?) IS ?`:"";
+ const guardValues=line?[q.project_id,b.product_id,q.project_id,b.product_id,variantsJson]:[];
+ const result=await env.DB.prepare("INSERT INTO "+table+" (id,quotation_id,"+fields.join(",")+",notes) SELECT "+values.map(()=>"?").join(",")+" WHERE EXISTS (SELECT 1 FROM quotations WHERE id=? AND project_id=? AND status IN ('draft','received'))"+lineGuard)
+   .bind(...values,b.quotation_id,q.project_id,...guardValues).run();
+ if(!result.meta?.changes)return json({error:line?"Quotation or project product changed. Refresh and try again":"Quotation locked"},409);
  return json({id},201);
 }
