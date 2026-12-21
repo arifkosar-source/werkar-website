@@ -90,3 +90,7 @@ Güncel ana sayfa sürümü e85e069 ayrı bir yerel çalışma ağacına alınd�
 ## 21 Aralık 2026 — Yeni ana sayfa arama sürümüyle uyumluluk
 
 Ana sayfa aramasını 15 ürün grubuna genişleten d7c3a4b ayrı yerel çalışma ağacına alındı. Özel Pages paketi 5ec5793 paketleyicisiyle bu sürümden yeniden üretildi. Chromium 390 ve 1280 pikselde TR/EN/DE/FR ana sayfa → showroom → bölüm ve iki ürün detayı geçişleri 8/8 başarılı. Bu test arama sonuçlarının içeriğini kapsamıyor. Paket yerelde kaldı. Sonraki adım kalıcı ürün kimliklerini üretici kanıtıyla eşlemek.
+
+## 21 Aralık 2026 — Canlı showroom ve özel inceleme ayrımı
+
+Ana dal d7c3a4b üzerinden gerçek Pages hazırlama adımı yerelde çalıştırıldı. Kök `showroom.html` ve dört ana sayfa bağlantısı pakette var. `docs` ve `showroom-review*.html` kamu paketinde yok. [Pages yayını 50690936970](https://github.com/arifkosar-source/werkar-website/actions/runs/50690936970) başarılı. Canlı `showroom.html?lang=tr` salt okunur GET gövdesi d7c3a4b dosyasıyla bayt düzeyinde eşleşti. Canlı dosya PEKSAN, Kent Kapı ve Enderpen katalog kaynak görsellerine başvuruyor. Önceki dosya bazlı izin envanterinde izin teyidi açık (738e69f). Bu turda yayın veya ana dal değişikliği yapılmadı. Sırada mevcut canlı görsel dosyalarının izin kapsamını teyit etmek ve kalıcı ürün eşlemesini sürdürmek var.
