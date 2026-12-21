@@ -36,3 +36,7 @@ Ana dal 31c187b sürümündeki `showroom.html` dört benzersiz katalog görsel y
 | Enderpen Klasline Classic | `catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/12.jpg` |
 
 Görsel izninin bu sayfa dosyalarını ve showroom kullanımını açıkça kapsaması bekleniyor. Klasline Classic ayrı profil serisi olarak envantere eklendi. Bağlantılar kaynak kodda kontrol edildi, çalışma zamanı tarayıcı testi yapılmadı. Sırada dosya bazlı teyitleri bu tabloyla eşleştirmek var. Yayın veya ana dal değişikliği yapılmadı.
+
+## 21 Aralık 2026 — Enderpen profil teknik kaynağı
+
+[Enderpen teknik karşılaştırma tablosu](https://www.enderpen.com.tr/products/technical-comparison/) 2026 kataloğunun 54–55. sayfalarını kaynak gösteriyor. WERKAR 31c187b görünümündeki Highline Classic ve Klasline Classic için sırasıyla 80/70 mm kasa, 6/5 odacık, 20/24/32/44 ve 4/20/24/32/36 mm cam seçenekleri ve MD/SD conta bilgisi kaynakla eşleşti (4/4 teknik satır). WERKAR 2027 görüntüleyicisindeki 6/12 sayfa konumları ayrı kaynak referansıdır. Tam pencere konfigürasyonu, proje uygunluğu ve görsel kullanım izni bu teknik karşılaştırmanın kapsamı dışındadır. Yeni çalışma zamanı testi veya yayın yapılmadı. Sırada bu profil beyanlarının hangi proje varyantlarında kullanılabileceğini üretici belgesiyle doğrulamak var.
