@@ -43,6 +43,7 @@ jobs:
           rm -f _site/js/management.js _site/js/inquiries-admin.js
           cp werkar-logo.png _site/
           node scripts/add-catalogue-werkar-strip.mjs _site
+          node scripts/add-catalogue-return-navigation.mjs _site
           test ! -e _site/management.html
           test ! -e _site/image-manager.html
           test ! -e _site/inquiries.html
