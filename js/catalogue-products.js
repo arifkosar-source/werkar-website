@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  'Alüminyum sistem':t('Aluminium system','Alüminyum sistem','Aluminiumsystem','Système aluminium'),
  'Katlanır kapı':t('Folding door','Katlanır kapı','Falttür','Porte pliante'),
  'PVC profil':t('PVC profile','PVC profil','PVC-Profil','Profilé PVC'),
+ 'Panel':t('Panel','Panel','Paneel','Panneau'),
  'Ahşap kaplama':t('Wood veneer','Ahşap kaplama','Holzfurnier','Placage bois'),
  'Opsiyonel donanım':t('Optional hardware','Opsiyonel donanım','Zubehör','Accessoires'),
  'Sürme':t('Sliding','Sürme','Schiebesystem','Coulissant'),
@@ -47,8 +48,20 @@ document.addEventListener('DOMContentLoaded',()=>{
  search.placeholder=t('Search by model, series or code','Model, seri veya kod ara','Modell, Serie oder Code suchen','Rechercher un modèle, une série ou un code');
  search.setAttribute('aria-label',search.placeholder);
  const seriesFilter=node('select','',panel);seriesFilter.setAttribute('aria-label',sectionName);
- seriesFilter.add(new Option(t('All VarioDor series','Tüm VarioDor serileri','Alle VarioDor-Serien','Toutes les séries VarioDor'),''));
- for(const [key,name] of Object.entries(seriesLabels))seriesFilter.add(new Option(name,key));
+ const seriesByMaker=new Map([
+   ['variodor',Object.entries(seriesLabels)],
+   ['peksan',Array.from(new Set(cards.filter(card=>card[0]==='peksan').map(card=>card[3])),key=>[key,labels[key]||key])],
+   ['kent-kapi-urban',Array.from(new Set(cards.filter(card=>card[0]==='kent-kapi-urban').map(card=>card[4])),key=>[key,key])]
+ ]);
+ function syncSeries(){
+   if(seriesFilter.dataset.maker===maker.value)return;
+   seriesFilter.dataset.maker=maker.value;
+   const kent=maker.value==='kent-kapi-urban';
+   seriesFilter.setAttribute('aria-label',kent?t('Collection','Koleksiyon','Kollektion','Collection'):sectionName);
+   seriesFilter.replaceChildren(new Option(kent?t('All collections','Tüm koleksiyonlar','Alle Kollektionen','Toutes les collections'):t('All series','Tüm seriler','Alle Serien','Toutes les séries'),''));
+   for(const [key,name] of seriesByMaker.get(maker.value)||[])seriesFilter.add(new Option(name,key));
+   seriesFilter.hidden=!seriesByMaker.get(maker.value)?.length;
+ }
  const count=node('p','',panel);count.setAttribute('role','status');
  const list=node('div','',panel);
  const dialog=node('dialog','',document.body);dialog.id='product-view';
@@ -63,6 +76,9 @@ document.addEventListener('DOMContentLoaded',()=>{
    const page=url.split('/').pop().split('.')[0];
    const link=node('a',t('Original page','Orijinal sayfa','Originalseite','Page originale')+' '+page+' ↗',dialog);
    link.href=url;link.target='_blank';link.rel='noopener';
+   if(brand==='PEKSAN'||brand==='Kent Kapı'){
+     node('p',t('Colour and glazing options are confirmed per model and project.','Renk ve cam seçenekleri model ve proje bazında doğrulanır.','Farb- und Verglasungsoptionen werden je Modell und Projekt bestätigt.','Les options de couleur et de vitrage sont confirmées par modèle et par projet.'),dialog);
+   }
    if(brand==='Enderpen')node('p',t('Series image','Seri görseli','Serienbild','Illustration de série'),dialog);
    dialog.showModal();dialog.scrollTop=0;
  }
@@ -98,11 +114,11 @@ document.addEventListener('DOMContentLoaded',()=>{
    list.replaceChildren();
    const makers=new Set(catalogues.filter(c=>!c.hidden).map(c=>c.dataset.maker));
    const q=fold(search.value);
-   seriesFilter.hidden=maker.value!=='variodor';
-   if(seriesFilter.hidden)seriesFilter.value='';
+   syncSeries();
    for(const [id,brand,code,series,model,file,url] of cards){
      const name=[labels[series]||series,labels[model]||model].join(' · ');
-     if(!makers.has(id)||!fold([brand,code,name].join(' ')).includes(q))continue;
+     const activeSeries=maker.value===id?seriesFilter.value:'';
+     if(!makers.has(id)||(activeSeries&&activeSeries!==(id==='kent-kapi-urban'?model:series))||!fold([brand,code,name,series,model].join(' ')).includes(q))continue;
      const btn=node('button','',list),img=node('img','',btn);
      img.loading='lazy';img.src='images/catalogue-products/'+file;img.alt='';
      node('small',brand,btn);node('strong',code,btn);node('span',name,btn);
@@ -110,7 +126,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    }
    if(makers.has('variodor'))for(const model of varioModels){
      const summary=seriesLabels[model.series]+(model.glazed?' · '+solid+' / '+glazed:'');
-     if(seriesFilter.value&&seriesFilter.value!==model.series)continue;
+     if(maker.value==='variodor'&&seriesFilter.value&&seriesFilter.value!==model.series)continue;
      if(!fold(['Yıldız Entegre','VarioDor',model.name,summary,...model.variants.map(v=>colour[v.key])].join(' ')).includes(q))continue;
      const btn=node('button','',list);btn.className='wk-vario-model-card';
      if(model.photo){
