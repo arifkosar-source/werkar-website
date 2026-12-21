@@ -93,3 +93,38 @@
   window.addEventListener('pageshow',filter);
   filter();
 })();
+
+(()=>{
+  const switcher=document.querySelector('.feature-switch');
+  if(!switcher)return;
+  const hero=switcher.closest('.hero');
+  const items=[...switcher.querySelectorAll('a[data-photo]')];
+  let selected=0, pending=0;
+  async function move(step){
+    pending=(pending+step+items.length)%items.length;
+    const target=pending;
+    const photo=new Image();
+    photo.src=items[target].dataset.photo;
+    try{await photo.decode()}catch{
+      if(pending===target)pending=selected;
+      return;
+    }
+    if(pending!==target)return;
+    hero.style.setProperty('--featured','url("'+photo.src+'")');
+    const refocus=document.activeElement===items[selected];
+    items[selected].hidden=true;
+    items[target].hidden=false;
+    if(refocus)items[target].focus({preventScroll:true});
+    selected=target;
+  }
+  switcher.querySelectorAll('button').forEach((button,index)=>{
+    button.hidden=false;
+    button.addEventListener('click',()=>move(index?1:-1));
+  });
+  switcher.addEventListener('keydown',event=>{
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+      event.preventDefault();
+      move(event.key==='ArrowLeft'?-1:1);
+    }
+  });
+})();

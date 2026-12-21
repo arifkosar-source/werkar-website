@@ -81,3 +81,26 @@
 @media(max-width:720px){.systems-search{width:100%}}
 #urunler .category:focus-visible{outline:3px solid #bd1325;outline-offset:3px}
 #urunler .category img[src$="peksan/index-mobile/3.jpg"]{width:200%;max-width:none;object-position:left center!important}
+.hero.hero{background-color:#122333;background-image:linear-gradient(0deg,rgba(5,15,24,.85),transparent 30%),linear-gradient(180deg,rgba(5,15,24,.66),transparent 36%),linear-gradient(90deg,rgba(7,19,31,.85),rgba(7,19,31,.08) 95%),var(--featured,url('../images/site/wk-v2-hero.webp'));background-size:cover;background-position:center}
+.hero .hero-copy{padding-bottom:clamp(44px,5vw,83px)}
+.hero-foot{max-width:var(--max);margin:auto;padding:0 4% 24px;display:flex;align-items:center;gap:16px;justify-content:space-between}
+.hero-foot .location{position:static}
+.feature-switch{display:flex;align-items:center;gap:14px;border-top:1px solid #ffffff59;padding-top:14px}
+.feature-switch [hidden]{display:none!important}
+.feature-switch button{cursor:pointer;font:28px/1 system-ui;padding:0 0 5px;color:white;background:#11253580;width:44px;height:44px;flex:none;border-radius:50%;border:1px solid #ffffff96}
+.feature-switch button:hover{background:#b9172d}
+.feature-switch a{color:white;font-size:16px;font-weight:650;display:block;padding:9px 0}
+.feature-switch a:hover{text-decoration:underline;text-underline-offset:4px}
+.feature-switch a span{display:block;color:#e3ebf1;font-size:11px;letter-spacing:.16em;margin-bottom:5px}
+.feature-switch b{margin-left:4px}
+.feature-switch>div{width:245px}
+.feature-switch :focus-visible{outline:3px solid white;outline-offset:3px}
+@media(max-width:720px){
+ .hero.hero{background-position:62% center;isolation:isolate}
+ .hero.hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,transparent 10%,rgba(4,14,27,.42) 43%,rgba(4,14,27,.18) 85%)}
+ .hero .hero-copy{padding:52px 5% 26px;background:none}
+ .hero-foot{padding:0 5% 20px;align-items:stretch;flex-direction:column-reverse;gap:12px}
+ .feature-switch{gap:10px;padding-top:6px}
+ .feature-switch>div{flex:1;text-align:center;width:auto}
+ .feature-switch a{font-size:14px}
+}
