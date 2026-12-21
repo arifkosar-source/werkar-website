@@ -15,7 +15,7 @@ HOME_PAGES = (
 )
 PANEL_FILES = ("management.html", "inquiries.html", "image-manager.html",
                "js/management.js", "js/inquiries-admin.js")
-CATALOGUE_LINK = '<a class="wk2-link" href="catalogues.html">'
+CATALOGUE_LINK = re.compile(r'<a class="wk2-link" href="catalogues\.html(?:\?lang=(en|de|fr|tr))?">')
 
 
 def build(source, previews, output):
@@ -46,10 +46,12 @@ def build(source, previews, output):
             (site / target).write_text(html)
             page = site / homepage
             content = page.read_text()
-            if content.count(CATALOGUE_LINK) != 1:
+            matches = list(CATALOGUE_LINK.finditer(content))
+            if len(matches) != 1 or matches[0][1] not in (None, language):
                 raise ValueError(f"Catalogue link is missing or ambiguous in {homepage}")
             link = f'<a class="wk2-link" href="{target}">{label} →</a> '
-            page.write_text(content.replace(CATALOGUE_LINK, link + CATALOGUE_LINK, 1))
+            start = matches[0].start()
+            page.write_text(content[:start] + link + content[start:])
         if (site / "docs").exists() or any((site / path).exists() for path in PANEL_FILES):
             raise ValueError("Private project files found in package")
         shutil.move(site, output)
