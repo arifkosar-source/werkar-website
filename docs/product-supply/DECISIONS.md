@@ -12,3 +12,6 @@ Append dated decisions with scope, approval status and superseded decision refer
 
 ## 2026-12-12 — Local synchronization approval
 Approved: update the existing local working copy after backup and conflict review; preserve local changes and working features; prepare isolated local tests and safe automated synchronization. No main changes, production deployment or paid operations. Implementation pending local access. Automatic fetch-only with manual review before integration is a proposed safe default, not an installed configuration.
+
+## 2026-12-22 — Web sitesi talepleri
+Proje sahibi, VarioDor kaynak merkezi düzeltmelerini ve son 50 web talebinin aktif yöneticilere salt okunur sunulmasını onayladı. Müşteri kayıtları web sitesinin veritabanında kalır. Panelde durum değişikliği ve kayıt kopyalama kapsam dışıdır.

@@ -15,3 +15,6 @@ Reviewed AGENTS.md, DECISIONS.md, HANDOVER.md and ROADMAP.md on foundation branc
 
 ## 22 December 2026 — Website enquiries (local review)
 Panel 8979098, website reader 6cc7b1d on ee7791f, resource centre acc656d. No production changes. 146 panel and 35 website tests passed, plus 16 UI scenarios. Local Miniflare test with synthetic data confirmed same-origin POST, D1 storage, read-only service binding and active admin access, with auditor denied. Pending production approval. Publish the reader before enabling the panel binding, then verify authenticated access. No D1 migration required.
+
+## 2026-12-22 — Approved release
+Website acc656d published and both catalogue data copies verified. Production panel change 8979098 approved for rollout. Rechecked 35 website tests, 146 panel tests and a synthetic two-Worker flow including auditor denial. After deployment verify the service binding and perform a signed-in administrator smoke check without exporting customer information.
