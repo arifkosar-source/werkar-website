@@ -15,6 +15,7 @@ window.WKResources = {
     "installation"
   ],
   "manufacturers": [
+    {"id":"variodor","name":"Yıldız Entegre · VarioDor","country":"TR","status":"evaluation"},
     {
       "id": "kleidco",
       "name": "Kleidco",
@@ -60,6 +61,9 @@ window.WKResources = {
   ],
   "documents": [],
   "publishedReaders": [
+    {"manufacturerId": "variodor", "originalTitle": "VarioDor Kapı Koleksiyonu 2025", "url": "catalogs/turkey/variodor/index.html#variodor-2025", "responsive": true},
+    {"manufacturerId": "variodor", "originalTitle": "VarioDor Mono Lake Kapı Koleksiyonu 2026", "url": "catalogs/turkey/variodor/index.html#variodor-mono-lake-2026", "responsive": true},
+    {"manufacturerId": "variodor", "originalTitle": "VarioDor Concept 2024", "url": "catalogs/turkey/variodor/index.html#variodor-concept-2024", "responsive": true},
     {
       "manufacturerId": "enderpen",
       "originalTitle": "Enderpen 2027",

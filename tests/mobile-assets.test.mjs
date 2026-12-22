@@ -7,7 +7,19 @@ const root=new URL('../',import.meta.url);
 const read=url=>readFileSync(url,'utf8');
 const window={};
 vm.runInNewContext(read(new URL('js/resource-center-data.js',root)),{window});
-for(const {url} of window.WKResources.publishedReaders){
+for(const {url,responsive} of window.WKResources.publishedReaders){
+  if(responsive){
+    test('Responsive collection opens a catalogue: '+url,()=>{
+      const target=new URL(url,root);
+      const html=read(target);
+      assert.match(html,/name="viewport" content="width=device-width/);
+      const card=html.split('<article id="'+target.hash.slice(1)+'">')[1].split('</article>')[0];
+      const link=new URL(card.match(/href="([^"]+)"/)[1],target);
+      if(link.protocol==='file:')assert.ok(existsSync(link));
+      else assert.equal(link.origin,'https://www.yildizentegre.com');
+    });
+    continue;
+  }
   test('Mobile pages follow original order: '+url,()=>{
     const original=read(new URL(url,root));
     const mobile=new URL(url.replace(/\.html$/,'-mobile.html'),root);
