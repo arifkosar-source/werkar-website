@@ -24,6 +24,7 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
+  "services": [{"binding":"WEB_ENQUIRIES","service":"werkar-website","entrypoint":"InquiryReader"}],
   "d1_databases": [
     {
       "binding": "DB",
