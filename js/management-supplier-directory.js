@@ -98,6 +98,40 @@ const visiblePerson=c=>[String(c.first_name||'').replace(/^(?:🇹🇷|🇨🇳)
 const originalNameLabel=tr('Original imported name','Orijinal aktarım adı','Ursprünglicher Importname','Nom importé original');
 let mode='people',viewButtons={},expanded=new Set(),exportIds=new Set(),transferHost=null,transferOpen=false,importBusy=false,transferVersion=0;
 const formats=window.werkarContactFormats;
+// Only anonymous layout dimensions are saved; contact data and search remain untouched.
+const columnKeys=['name','company','title','phone'],columnMin=[140,170,150,132],columnMax=[600,700,650,360],columnWeight=[.26,.32,.25,.17],columnPreference='werkar.directoryColumnWidths.v1';
+const desktopColumns=window.matchMedia('(min-width:761px)');
+const resizeLabel=tr('Resize column','Sütunu genişlet/daralt','Spaltenbreite ändern','Redimensionner la colonne');
+const resetColumnsLabel=tr('Reset column widths','Sütunları sıfırla','Spalten zurücksetzen','Réinitialiser les colonnes');
+const columnHelp=tr('Drag a header divider, or focus it and use arrow keys.','Başlık ayırıcısını sürükleyin veya odaklayıp yön tuşlarını kullanın.','Kopftrenner ziehen oder fokussieren und Pfeiltasten nutzen.','Glisser le séparateur ou utiliser les flèches après mise au point.');
+const clampColumn=(i,value)=>Math.max(columnMin[i],Math.min(columnMax[i],Math.round(value)));
+let customColumns=null,effectiveColumns=columnMin.slice(),columnObserver=null,columnReset=null;
+try{const saved=JSON.parse(localStorage.getItem(columnPreference)||'null');if(Array.isArray(saved)&&saved.length===4&&saved.every((v,i)=>Number.isInteger(v)&&v>=columnMin[i]&&v<=columnMax[i]))customColumns=saved}catch{}
+function saveColumnWidths(){try{if(customColumns)localStorage.setItem(columnPreference,JSON.stringify(customColumns));else localStorage.removeItem(columnPreference)}catch{/* Layout works without saved preferences. */}}
+function defaultColumnWidths(available){const minTotal=columnMin.reduce((a,b)=>a+b,0),extra=Math.max(0,Math.floor(available)-minTotal);return columnMin.map((v,i)=>clampColumn(i,v+extra*columnWeight[i]));}
+function applyColumnWidths(){
+ if(!results||!results.isConnected||results.hidden)return;
+ effectiveColumns=desktopColumns.matches?(customColumns?customColumns.slice():defaultColumnWidths(results.clientWidth)):columnMin.slice();
+ columnKeys.forEach((key,i)=>host.style.setProperty('--directory-col-'+key,effectiveColumns[i]+'px'));
+ for(const handle of results.querySelectorAll('[data-column-resize]'))handle.setAttribute('aria-valuenow',String(effectiveColumns[Number(handle.dataset.columnResize)]));
+ if(columnReset)columnReset.disabled=!customColumns;
+}
+function resizeColumn(index,value,persist=false){if(!desktopColumns.matches)return;if(!customColumns)customColumns=effectiveColumns.slice();customColumns[index]=clampColumn(index,value);applyColumnWidths();if(persist)saveColumnWidths()}
+function renderColumnHead(container){
+ const headings=n('div',null,container);headings.className='directory-column-head';
+ for(const [index,column] of [tr('Name','Ad Soyad','Name','Nom'),L.company,L.titleField,tr('Phone','Telefon','Telefon','Téléphone')].entries()){
+  const cell=n('div',null,headings);cell.className='directory-column-heading';n('span',column,cell);
+  const handle=n('span',null,cell);handle.className='directory-column-resize';handle.dataset.columnResize=String(index);handle.tabIndex=0;handle.setAttribute('role','separator');handle.setAttribute('aria-orientation','vertical');handle.setAttribute('aria-controls','directory-results');handle.setAttribute('aria-label',resizeLabel+': '+column);handle.title=resizeLabel+': '+column;handle.setAttribute('aria-valuemin',String(columnMin[index]));handle.setAttribute('aria-valuemax',String(columnMax[index]));handle.setAttribute('aria-valuenow',String(effectiveColumns[index]));
+  let drag=null;
+  handle.addEventListener('pointerdown',event=>{if(!desktopColumns.matches||event.pointerType==='touch'||event.button!==0||drag)return;event.preventDefault();event.stopPropagation();handle.focus({preventScroll:true});const before=customColumns?.slice()||null,base=effectiveColumns[index];if(!customColumns)customColumns=effectiveColumns.slice();drag={id:event.pointerId,start:event.clientX,base,before,moved:false};try{handle.setPointerCapture(event.pointerId)}catch{drag=null;customColumns=before;applyColumnWidths()}});
+  handle.addEventListener('pointermove',event=>{if(!drag||drag.id!==event.pointerId)return;const delta=event.clientX-drag.start;if(Math.abs(delta)>1)drag.moved=true;if(drag.moved)resizeColumn(index,drag.base+delta)});
+  const finish=(event,cancel)=>{if(!drag||drag.id!==event.pointerId)return;const current=drag;drag=null;if(cancel||!current.moved){customColumns=current.before;applyColumnWidths()}else saveColumnWidths();try{if(handle.hasPointerCapture(event.pointerId))handle.releasePointerCapture(event.pointerId)}catch{}};
+  handle.addEventListener('pointerup',event=>finish(event,false));handle.addEventListener('pointercancel',event=>finish(event,true));handle.addEventListener('lostpointercapture',event=>finish(event,true));
+  handle.addEventListener('keydown',event=>{if(!desktopColumns.matches)return;const step=event.shiftKey?40:16;let value=effectiveColumns[index];if(event.key==='ArrowLeft')value-=step;else if(event.key==='ArrowRight')value+=step;else if(event.key==='Home')value=columnMin[index];else if(event.key==='End')value=columnMax[index];else return;event.preventDefault();resizeColumn(index,value,true)});
+ }
+}
+if(desktopColumns.addEventListener)desktopColumns.addEventListener('change',applyColumnWidths);else desktopColumns.addListener?.(applyColumnWidths);
+
 function switchView(next){if(importBusy)return;mode=next;editor.replaceChildren();render()}
 function rowSection(title,subtitle,job,key,container){
  const wrapper=n('div',null,container);wrapper.className='directory-list-row';const row=n('details',null,wrapper);row.className='directory-row';row.open=expanded.has(key);
@@ -139,14 +173,11 @@ function render(){
   const own=matches(company,q,['name','sector','phone','fax','website','email']);
   return {company,contacts:own?contacts:hit,own};
  }).filter(x=>x.own||x.contacts.length);
- results.hidden=false;detail.hidden=true;results.replaceChildren();detail.replaceChildren();results.classList.toggle('directory-people-list',mode==='people');
+ results.hidden=false;detail.hidden=true;results.replaceChildren();detail.replaceChildren();results.classList.add('directory-people-list');
  const entries=mode==='people'?matching.flatMap(x=>x.contacts.map(contact=>({company:x.company,contact,name:visiblePerson(contact)}))):matching.map(x=>({...x,name:x.company.name}));
  entries.sort((a,b)=>collator.compare(a.name,b.name)||collator.compare(a.company.name,b.company.name));
- if(!entries.length){n('p',L.empty,results);return}
- if(mode==='people'){
-  const headings=n('div',null,results);headings.className='directory-column-head';
-  for(const label of [tr('Name','Ad Soyad','Name','Nom'),L.company,L.titleField,tr('Phone','Telefon','Telefon','Téléphone')])n('span',label,headings);
- }
+ if(!entries.length){n('p',L.empty,results);applyColumnWidths();return}
+ renderColumnHead(results);
  let letter='';
  for(const entry of entries){
   const head=Array.from(entry.name.trim())[0]?.toLocaleUpperCase(listLang)||'#';
@@ -158,10 +189,11 @@ function render(){
   window.werkarSupplierResources?.mount(body,c);
   contactLinks(body,c);if(c.notes)itemDetail(body,c,['notes']);
   if(access().write){btn(body,L.edit,()=>edit('company',c));btn(body,L.newContact,()=>edit('contact',{company_id:c.id,status:'active'}));}
-  const people=n('div',null,group);people.className='directory-people-list directory-firm-people';
+  const people=n('div',null,group);people.className='directory-firm-people';
   for(const contact of entry.contacts.sort((a,b)=>collator.compare(visiblePerson(a),visiblePerson(b))))contactRow(contact,c,people);
   if(!entry.contacts.length)n('small',groupEmpty,people).className='directory-group-empty';
  }
+ applyColumnWidths();
 }
 // Existing offline libphonenumber-js 1.13.18 (see management-form-data.LICENSE.txt).
 const phoneLib=window.libphonenumber;
@@ -467,7 +499,7 @@ function transfer(){
 function open(){
  if(!access().read||importBusy)return;transferVersion++;scanner?.dispose();scanner=null;host.replaceChildren();mode='people';expanded.clear();exportIds.clear();transferOpen=false;n('h2',L.title,host);
  const wrap=n('label',L.search,host);wrap.className='directory-search';icon(wrap,'search');search=n('input',null,wrap);search.type='search';search.placeholder=tr('Search…','Ara…','Suchen…','Rechercher…');search.oninput=()=>{editor.replaceChildren();render()};
- const order=n('small',orderLabel,host);order.className='directory-order-label';const view=n('div',null,host);view.className='directory-view-switch';view.setAttribute('role','group');view.setAttribute('aria-label',orderLabel);viewButtons={people:btn(view,peopleLabel,()=>switchView('people'),'person'),companies:btn(view,firmsLabel,()=>switchView('companies'),'building')};viewButtons.people.id='directory-view-people';viewButtons.companies.id='directory-view-companies';
+ const order=n('small',orderLabel,host);order.className='directory-order-label';const view=n('div',null,host);view.className='directory-view-switch';view.setAttribute('role','group');view.setAttribute('aria-label',orderLabel);viewButtons={people:btn(view,peopleLabel,()=>switchView('people'),'person'),companies:btn(view,firmsLabel,()=>switchView('companies'),'building')};viewButtons.people.id='directory-view-people';viewButtons.companies.id='directory-view-companies';columnReset=btn(view,resetColumnsLabel,()=>{customColumns=null;saveColumnWidths();applyColumnWidths()});columnReset.className='directory-column-reset';columnReset.title=columnHelp;columnReset.disabled=!customColumns;
  sectorFilter=n('select',null,n('label',L.sector,host));sectorFilter.add(new Option(L.allSectors,''));for(const [key,value] of Object.entries(sectorLabels))sectorFilter.add(new Option(value,key));sectorFilter.onchange=render;
  if(access().write){btn(host,L.newCompany,()=>edit('company'));if(window.werkarCardScan){btn(host,L.scanCard,()=>{if(importBusy)return;scanner?.dispose();scanner=window.werkarCardScan.mount(scanHost,saveScannedCard,showConflict,lookupScannedCards,openScannedMatch,qrResourceAccess,prepareQrResource,verifiedScanCount);scanHost.scrollIntoView({block:'nearest'})}).id='directory-scan-card'}}
  if(formats){btn(host,access().write?T.import:T.export,transfer,access().write?'import':'export')}
@@ -475,9 +507,9 @@ function open(){
  scanHost=n('div',null,host);
  const hint=n('small',L.hint+' '+L.sender,host);hint.className='directory-hint';
  feedback=n('p','',host);feedback.setAttribute('role','status');editor=n('div',null,host);
- const layout=n('div',null,host);layout.className='directory-layout';const swipe=n('p',tr('Swipe sideways to see every column','Tüm sütunlar için yana kaydırın','Seitlich wischen für alle Spalten','Balayer horizontalement pour toutes les colonnes'),layout);swipe.className='directory-swipe-hint';results=n('div',null,layout);results.tabIndex=0;results.setAttribute('aria-label',L.title);detail=n('div',null,layout);detail.className='directory-person-detail';detail.id='directory-person-detail';detail.hidden=true;load();
+ const layout=n('div',null,host);layout.className='directory-layout';const swipe=n('p',tr('Swipe sideways to see every column','Tüm sütunlar için yana kaydırın','Seitlich wischen für alle Spalten','Balayer horizontalement pour toutes les colonnes'),layout);swipe.className='directory-swipe-hint';results=n('div',null,layout);results.id='directory-results';results.tabIndex=0;results.setAttribute('aria-label',L.title);detail=n('div',null,layout);detail.className='directory-person-detail';detail.id='directory-person-detail';detail.hidden=true;columnObserver?.disconnect();if(typeof ResizeObserver!=='undefined'){columnObserver=new ResizeObserver(applyColumnWidths);columnObserver.observe(results)}load();
 }
 document.addEventListener('werkar:supplier-directory-open',open);
 document.addEventListener('werkar:active-project',()=>{photoContext++;reviewedPhotoIds.clear();verifiedScanIds.clear();scanner?.dispose();scanner=null});
-document.getElementById('logout')?.addEventListener('click',()=>{epoch++;transferVersion++;photoContext++;reviewedPhotoIds.clear();verifiedScanIds.clear();scanner?.dispose();scanner=null;state={companies:[],contacts:[]};selected=null;expanded.clear();exportIds.clear();viewButtons={};host.replaceChildren()});
+document.getElementById('logout')?.addEventListener('click',()=>{epoch++;transferVersion++;photoContext++;reviewedPhotoIds.clear();verifiedScanIds.clear();scanner?.dispose();scanner=null;columnObserver?.disconnect();columnObserver=null;state={companies:[],contacts:[]};selected=null;expanded.clear();exportIds.clear();viewButtons={};host.replaceChildren()});
 })();

@@ -138,3 +138,22 @@
 }
 
 .directory-original-name{display:block;color:#536777;font-size:12px;margin:0 0 5px;overflow-wrap:anywhere}
+
+/* Exact shared four-column tracks: handles and person rows use the same dimensions. */
+#supplier-directory-center{--directory-col-name:140px;--directory-col-company:170px;--directory-col-title:150px;--directory-col-phone:132px;--directory-col-total:calc(var(--directory-col-name) + var(--directory-col-company) + var(--directory-col-title) + var(--directory-col-phone))}
+#supplier-directory-center .directory-people-list{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+#supplier-directory-center .directory-column-head{grid-template-columns:var(--directory-col-name) var(--directory-col-company) var(--directory-col-title) var(--directory-col-phone);width:var(--directory-col-total);min-width:var(--directory-col-total);gap:0;padding:0;min-height:38px;align-items:stretch;box-sizing:border-box}
+.directory-column-heading{position:relative;display:flex;align-items:center;min-width:0;padding:8px 18px 8px 10px;overflow-wrap:anywhere;border-inline-end:1px solid #dce5ea}
+.directory-column-resize{display:none;position:absolute;right:0;top:0;bottom:0;width:14px;cursor:col-resize;touch-action:pan-x pan-y;user-select:none;border-inline-end:2px solid #91a8b5}
+.directory-column-resize:hover,.directory-column-resize:focus-visible{background:#e0ecf1;border-inline-end:3px solid #285e7c;outline:2px solid #285e7c;outline-offset:-2px}
+#supplier-directory-center .directory-column-reset{display:none;flex:0 0 auto;min-height:36px;padding:6px 8px;font-size:12px;white-space:normal}
+@media(min-width:761px) and (any-pointer:fine){.directory-column-resize{display:block}#supplier-directory-center .directory-column-reset{display:inline-flex;align-items:center;justify-content:center}}
+#supplier-directory-center .directory-people-list>.directory-letter,#supplier-directory-center .directory-people-list>.directory-firm-group{width:var(--directory-col-total);min-width:var(--directory-col-total);box-sizing:border-box}
+#supplier-directory-center .directory-firm-people{padding-inline-start:0;overflow:visible;min-width:0}
+#supplier-directory-center .directory-people-list .directory-person-line{display:grid;grid-template-columns:calc(var(--directory-col-name) + var(--directory-col-company) + var(--directory-col-title)) var(--directory-col-phone);width:var(--directory-col-total);min-width:var(--directory-col-total);gap:0;align-items:stretch;box-sizing:border-box}
+#supplier-directory-center .directory-person-line>.directory-row>summary{display:block;position:relative;padding:0;gap:0;min-height:44px}
+#supplier-directory-center .directory-person-line .directory-row-text{display:grid;grid-template-columns:var(--directory-col-name) var(--directory-col-company) var(--directory-col-title);gap:0;align-items:stretch;min-height:44px}
+#supplier-directory-center .directory-person-line .directory-row-name,#supplier-directory-center .directory-person-line .directory-row-company,#supplier-directory-center .directory-person-line .directory-row-title{grid-row:1;display:flex;align-items:center;padding:8px 10px;min-width:0;overflow-wrap:anywhere;border-inline-end:1px solid #eef1f3;box-sizing:border-box}
+#supplier-directory-center .directory-person-line .directory-row-name{grid-column:1}#supplier-directory-center .directory-person-line .directory-row-company{grid-column:2}#supplier-directory-center .directory-person-line .directory-row-title{grid-column:3;padding-inline-end:26px}
+#supplier-directory-center .directory-person-line .directory-row>summary>.directory-chevron{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:20px;pointer-events:none}
+#supplier-directory-center .directory-person-line>.directory-list-phone{justify-self:stretch;align-self:stretch;min-width:0;max-width:100%;width:100%;padding:8px 10px;margin:0;white-space:normal;text-align:left;box-sizing:border-box}
