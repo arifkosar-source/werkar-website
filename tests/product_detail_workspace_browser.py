@@ -27,7 +27,14 @@ with sync_playwright() as pw:
     if f.is_file():return route.fulfill(path=str(f))
     return route.abort()
    page.route('**/*',mock)
-   page.goto('https://example.test/management.html?lang='+locale)
+   # Direct navigation (no lang query) must honour the same persisted language as the flag.
+   if width==390:
+    page.add_init_script("localStorage.setItem('werkarLang',"+repr(locale)+")")
+    page.goto('https://example.test/management.html')
+   else:
+    page.add_init_script("localStorage.setItem('werkarLang','"+('tr' if locale=='en' else 'en')+"')")
+    page.goto('https://example.test/management.html?lang='+locale)
+   assert page.locator('html').get_attribute('lang')==locale
    page.locator('#auth button').click()
    expect(page.locator('#panel')).to_be_visible()
    page.evaluate("document.querySelector('[data-operational-link=products]').click()")
@@ -42,6 +49,15 @@ with sync_playwright() as pw:
    expect(detail.locator('img')).to_have_attribute('src','images/project-catalog/peksan-22.jpg')
    expect(detail.locator('img')).to_be_visible()
    expect(detail.locator('.wk-detail-facts')).to_contain_text('PKS 045')
+   expected={'tr':('Ürün detayları','Lake','İç kapı','Ürün adı','08 - Açıklıklar - Kapı ve pencere'),'en':('Product details','Lacquered','Interior door','Product name','08 - Openings - Doors & Windows'),'de':('Produktdetails','Lackiert','Innentür','Produktname','08 - Öffnungen - Türen und Fenster'),'fr':('Détails du produit','Laqué','Porte intérieure','Nom du produit','08 - Ouvertures - Portes et fenêtres')}[locale]
+   expect(detail.locator('.wk-dialog-header')).to_contain_text(expected[0])
+   expect(detail.locator('.wk-detail-facts')).to_contain_text(expected[2])
+   expect(card).to_contain_text(expected[1])
+   assert page.evaluate("document.querySelector('.wk-picker-toggle').innerText").startswith(locale.upper())
+   result=page.evaluate("""()=>window.werkarCatalogUI.localizedRecord({sku:'WK-PEKSAN-22',name:'PEKSAN Lake · PKS 045',technical_specs:'İç kapı · Lake'})""")
+   assert result['technical_specs']==expected[2]+' · '+expected[1]
+   assert expected[1] in result['name']
+   assert page.evaluate("window.werkarCatalogUI.localizedRecord({sku:'WK-PEKSAN-22',name:'Custom name',technical_specs:'Custom note'}).technical_specs")=='Custom note'
    image=detail.locator('.wk-image-viewport img');old=image.bounding_box()['width']
    detail.locator('.wk-zoom-button').click();expect(detail.locator('.wk-image-viewport')).to_have_class('wk-image-viewport wk-zoomed')
    assert image.bounding_box()['width']>old
@@ -59,6 +75,10 @@ with sync_playwright() as pw:
     expect(entry.locator('.wk-entry-photo img')).to_have_attribute('src','images/project-catalog/peksan-22.jpg')
     expect(page.locator('#products-form [name=sku]')).to_have_value('WK-PEKSAN-22')
     expect(page.locator('#products-form [name=model]')).to_have_value('PKS 045')
+    expect(page.locator('#products-form [name=name]')).to_have_value('PEKSAN '+expected[1]+' · PKS 045')
+    expect(page.locator('#products-form [name=technical_specs]')).to_have_value(expected[2]+' · '+expected[1])
+    expect(page.locator('#products-form [data-master="products.name"]')).to_contain_text(expected[3])
+    expect(page.locator('#products-form label:has([name=category]) input[role=combobox]')).to_have_value(expected[4])
     assert page.evaluate("document.querySelector('#wk-product-entry').getBoundingClientRect().width<=innerWidth")
     page.locator('#products-form [name=name]').fill('Synthetic draft')
     entry.locator('.wk-dialog-close').click()
@@ -80,6 +100,11 @@ with sync_playwright() as pw:
     expect(detail.locator('.wk-primary')).to_have_count(0)
     expect(page.locator('#wk-new-product')).not_to_be_visible()
     detail.locator('.wk-dialog-close').click()
+   search.fill('PKS 012');page.locator('[data-catalog-id=peksan-36]').click()
+   expect(detail.locator('.wk-dialog-header')).to_contain_text(expected[0])
+   expect(detail.locator('.wk-detail-facts')).to_contain_text({'tr':'Ahşap kaplama','en':'Wood veneer','fr':'Placage bois','de':'Holzfurnier'}[locale])
+   expect(detail.locator('.wk-detail-facts')).to_contain_text({'tr':'İki seride aynı kod var.','en':'Duplicate code.','fr':'Code en double.','de':'Doppelter Code.'}[locale])
+   detail.locator('.wk-dialog-close').click()
    search.fill('URB DV 1001');page.locator('[data-catalog-id=kent-53]').click()
    expect(detail.locator('.wk-detail-facts ul li')).to_have_count(3);detail.locator('.wk-dialog-close').click()
    search.fill('INVISIBLE SLIDE');page.locator('[data-catalog-id=catalog-84]').click()

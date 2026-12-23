@@ -440,7 +440,7 @@ function syncProjectOptions(){
      items=records.products.filter(product=>!linked.has(product.id));
    }
    el.replaceChildren(new Option("—",""));
-   for(const p of items)el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));
+   for(const raw of items){const p=resource==="products"?(globalThis.werkarCatalogUI?.localizedRecord(raw)||raw):raw;el.add(new Option([p.code||p.sku||p.reference||p.order_number||(p.rate_date?[p.rate_date,p.source_currency,p.target_currency,p.rate_decimal].join(" / "):""),p.name].filter(Boolean).join(" · "),p.id));}
    el.value=resource==="projects"&&project?project.id:items.some(p=>p.id===old)?old:"";
    if(el.value!==old)el.dispatchEvent(new Event("change",{bubbles:true}));
  }
@@ -1159,7 +1159,7 @@ function renderSupplierWorkspace(){
  $("suppliers-rows").closest(".scroll").hidden=true;
  syncSupplierSidebars();
 }
-function renderMasterRows(resource){if(resource==="suppliers"){renderSupplierWorkspace();return}const rows=$(resource+"-rows");rows.replaceChildren();for(const p of projectRows(resource,records[resource])){const tr=document.createElement("tr");for(const k of masterFields[resource]){const td=document.createElement("td");const source={product_id:"products",project_id:"projects",supplier_id:"suppliers",quotation_id:"quotations",purchase_order_id:"purchase_orders",shipment_id:"shipments",cost_id:"cost_entries",fx_rate_id:"fx_rates"}[k];td.textContent=source?(records[source]?.find(x=>x.id===p[k])?.name||records[source]?.find(x=>x.id===p[k])?.reference||records[source]?.find(x=>x.id===p[k])?.order_number||records[source]?.find(x=>x.id===p[k])?.rate_date||p[k]):(k==="volume_m3"?(p.length_cm*p.width_cm*p.height_cm/1000000).toFixed(3):(p[k]??""));tr.append(td)}
+function renderMasterRows(resource){if(resource==="suppliers"){renderSupplierWorkspace();return}const rows=$(resource+"-rows");rows.replaceChildren();for(const raw of projectRows(resource,records[resource])){const p=resource==="products"?(globalThis.werkarCatalogUI?.localizedRecord(raw)||raw):raw;const tr=document.createElement("tr");for(const k of masterFields[resource]){const td=document.createElement("td");const source={product_id:"products",project_id:"projects",supplier_id:"suppliers",quotation_id:"quotations",purchase_order_id:"purchase_orders",shipment_id:"shipments",cost_id:"cost_entries",fx_rate_id:"fx_rates"}[k];td.textContent=source?((source==="products"?window.werkarCatalogUI?.localizedRecord(records[source]?.find(x=>x.id===p[k])||{})?.name:undefined)||records[source]?.find(x=>x.id===p[k])?.name||records[source]?.find(x=>x.id===p[k])?.reference||records[source]?.find(x=>x.id===p[k])?.order_number||records[source]?.find(x=>x.id===p[k])?.rate_date||p[k]):(k==="volume_m3"?(p.length_cm*p.width_cm*p.height_cm/1000000).toFixed(3):(p[k]??""));tr.append(td)}
  if(resource==="project_products"&&p.variants?.length)window.werkarVariants.display(tr.insertCell(),p.variants);
  const printType={quotations:"quotation",purchase_orders:"order",product_compliance:"certificate"}[resource];
  if(printType){
