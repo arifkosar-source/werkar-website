@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Deploy isolated management Worker and apply staging migrations
+      - name: Deploy isolated management Worker only after reviewed migrations
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

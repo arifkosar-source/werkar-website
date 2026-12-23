@@ -102,3 +102,26 @@ test('staging upgrade preserves existing quote and resumes at each checkpoint',(
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
  } finally {db.close()}
 });
+
+test('approved staging candidate upgrades exact 0024 ledger through immutable 0025–0028 copies without data loss',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  db.exec('PRAGMA foreign_keys=ON; CREATE TABLE d1_migrations(id INTEGER PRIMARY KEY,name TEXT UNIQUE)');
+  const files=readdirSync('database').filter(n=>n.endsWith('.sql')).sort();
+  const expected=['0025_supplier_contact_directory.sql','0026_field_survey_revisions.sql','0027_field_rfq_snapshots.sql','0028_supplier_directory_resources.sql'];
+  assert.deepEqual(files.slice(24),expected);
+  const apply=file=>{db.exec(readFileSync('database/'+file,'utf8'));db.prepare('INSERT INTO d1_migrations(name) VALUES (?)').run(file)};
+  files.slice(0,24).forEach(apply);
+  db.prepare('INSERT INTO projects(id,code,name,country_code,city,project_type,base_currency,responsible) VALUES(?,?,?,?,?,?,?,?)').run('synthetic','SYNTHETIC','Example','CA','Vancouver','other','CAD','Example');
+  const before=db.prepare('SELECT * FROM projects').get(),ledger=db.prepare('SELECT * FROM d1_migrations ORDER BY id').all();
+  const query=sql=>db.prepare(sql).all();
+  assert.deepEqual(inspectRemote('database',query),expected);
+  for(const [i,file] of expected.entries()){
+   assert.equal(readFileSync('database/'+file,'utf8'),readFileSync('docs/product-supply/pending-migrations/'+file,'utf8'));
+   apply(file);assert.deepEqual(inspectRemote('database',query),expected.slice(i+1));assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  }
+  assert.deepEqual(db.prepare('SELECT * FROM projects').get(),before);
+  assert.deepEqual(db.prepare('SELECT * FROM d1_migrations WHERE id<=24 ORDER BY id').all(),ledger);
+  assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+ }finally{db.close()}
+});

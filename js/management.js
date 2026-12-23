@@ -615,6 +615,11 @@ function selectActiveProject(id,open=false){
  }
 }
 window.werkarActiveProject={get:()=>activeProjectId,select:id=>selectActiveProject(id),current:()=>activeProject(),refresh:()=>load()};
+// Local RFQ drafting is available only to existing project/procurement writers.
+window.werkarFieldSurveyContext=()=>token&&capabilities?.read.includes("projects")&&(capabilities.write.includes("projects")||capabilities.write.includes("quotations"))?activeProject():null;
+// Server persistence is opt-in via the dedicated session capability; local previews need no server.
+window.werkarFieldSurveyAccess=()=>Boolean(token&&capabilities?.read.includes("field_survey")&&capabilities.write.includes("field_survey"));
+window.werkarFieldRfqAccess=()=>Boolean(token&&capabilities?.read.includes("field_rfq")&&capabilities.write.includes("field_rfq"));
 // Lifecycle controls stay inside the existing project detail and do not create navigation items.
 (()=>{
  const style=document.createElement("style");style.textContent="#project-lifecycle-controls{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}dialog[id^='project-lifecycle-']{width:min(680px,calc(100vw - 2rem));max-height:85vh;overflow:auto;border:1px solid var(--line,#d8dcdf);border-radius:12px;padding:1.25rem;background:var(--surface,#fff);color:var(--ink,#182126);box-shadow:0 18px 60px #0004}dialog[id^='project-lifecycle-']::backdrop{background:#10182099}dialog[id^='project-lifecycle-'] h2{margin-top:0}.lifecycle-body label{display:grid;gap:.35rem;margin:.65rem 0}.lifecycle-body input,.lifecycle-body select,.lifecycle-body textarea{box-sizing:border-box;width:100%;padding:.65rem;border:1px solid var(--line,#d8dcdf);border-radius:6px;font:inherit}.lifecycle-body textarea{min-height:5rem}.lifecycle-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}.lifecycle-body pre{max-width:100%;overflow:auto;white-space:pre-wrap}.lifecycle-body section{border-top:1px solid var(--line,#d8dcdf);padding:.5rem 0}";document.head.append(style);
@@ -691,6 +696,7 @@ function showPanelPage(page,operation="",writeUrl=true) {
  if(writeUrl && location.hash!=="#"+(operation||page)) history.pushState(null,"","#"+(operation||page));
  if(page==="cockpit-center")document.dispatchEvent(new Event("werkar:cockpit-open"));
  if(page==="brand-center")document.dispatchEvent(new Event("werkar:brand-open"));
+ if(page==="supplier-directory-center")document.dispatchEvent(new Event("werkar:supplier-directory-open"));
 }
 for(const id of ["project-picker-items","project-directory-items"]){
  $(id).addEventListener("click",event=>{
@@ -763,7 +769,10 @@ window.werkarCockpit = {
    target.querySelector("input:not([hidden]),select:not([hidden]),button")?.focus({preventScroll:true});
  }
 };
+window.werkarSupplierResourceAccess=()=>({read:!!token&&!!capabilities?.read.includes("supplier_resources"),write:!!token&&!!capabilities?.write.includes("supplier_resources")});
+window.werkarSupplierDirectoryAccess=()=>({read:!!token&&!!capabilities?.read.includes("supplier_directory"),write:!!token&&!!capabilities?.write.includes("supplier_directory")});
 function applyCapabilities(){
+ panelPages.find(button=>button.dataset.panelPage==="supplier-directory-center").hidden=!capabilities.read.includes("supplier_directory");
  $("project-picker").hidden=$("project-directory").hidden=!capabilities.read.includes("projects");
  $("project-create-card").hidden=!capabilities.write.includes("projects");
  const exportAllowed=capabilities.roles.some(role=>role==="administrator"||role==="finance");

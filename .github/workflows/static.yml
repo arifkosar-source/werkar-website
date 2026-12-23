@@ -40,12 +40,30 @@ jobs:
           done
           # Keep private management scripts out of the public Pages artifact.
           rm -f _site/js/management.js _site/js/management-form* _site/js/management-help* _site/js/management-cockpit.js _site/js/management-export-* _site/js/management-brand.js _site/js/inquiries-admin.js
+          rm -f _site/js/field-survey.js _site/js/management-field-survey.js _site/js/management-field-survey.css
+
+          rm -rf _site/js/ocr-runtime _site/js/qr-runtime
+          rm -f _site/js/management-icons.js _site/js/werkar-contact-formats.js _site/js/business-card-parser.js _site/js/business-card-qr.js _site/js/management-card-scan.js _site/js/management-card-scan.css _site/js/management-supplier-resources.js _site/js/management-supplier-directory.js _site/js/management-supplier-directory.css
           cp werkar-logo.png _site/
           test ! -e _site/management.html
           test ! -e _site/image-manager.html
           test ! -e _site/inquiries.html
           test ! -e _site/js/management.js
           test ! -e _site/js/inquiries-admin.js
+          test ! -e _site/js/field-survey.js
+          test ! -e _site/js/management-field-survey.js
+          test ! -e _site/js/management-field-survey.css
+          test ! -e _site/js/ocr-runtime
+          test ! -e _site/js/qr-runtime
+          test ! -e _site/js/business-card-qr.js
+          test ! -e _site/js/business-card-parser.js
+          test ! -e _site/js/management-card-scan.js
+          test ! -e _site/js/management-card-scan.css
+          test ! -e _site/js/management-icons.js
+          test ! -e _site/js/werkar-contact-formats.js
+          test ! -e _site/js/management-supplier-resources.js
+          test ! -e _site/js/management-supplier-directory.js
+          test ! -e _site/js/management-supplier-directory.css
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

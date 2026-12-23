@@ -26,3 +26,5 @@ js/inquiries-admin.js
 
 wrangler.website.jsonc
 wrangler.management.jsonc
+
+/docs/product-supply/pending-migrations/

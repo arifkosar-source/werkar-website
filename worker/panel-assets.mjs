@@ -1,4 +1,4 @@
-import {copyFileSync,mkdirSync,readFileSync} from 'node:fs';
+import {copyFileSync,mkdirSync,readFileSync,cpSync} from 'node:fs';
 import {join} from 'node:path';
 
 export function packagePanel(root,assets){
@@ -16,13 +16,15 @@ export function packagePanel(root,assets){
   }
   const panelAssets = [
     'project-catalog.js','project-catalog-data.js','project-variants.js','order-costing.js','shipment-board.js','project-results.js',
-    'management.js', 'management-help.js', 'management-help-data.js', 'management-cockpit.js', 'management-brand.js', 'management-export-expenses.js', 'management-export-costs.json', 'management-forms.js', 'management-forms.css',
+    'management.js', 'field-survey.js', 'management-field-survey.js', 'management-field-survey.css', 'management-icons.js','business-card-parser.js','business-card-qr.js','management-card-scan.js','management-card-scan.css','werkar-contact-formats.js','management-supplier-resources.js','management-supplier-directory.js', 'management-supplier-directory.css', 'management-help.js', 'management-help-data.js', 'management-cockpit.js', 'management-brand.js', 'management-export-expenses.js', 'management-export-costs.json', 'management-forms.js', 'management-forms.css',
     'management-form-data.js', 'management-form-certifications.json', 'management-form-phone.js', 'management-form-data.LICENSE.txt',
     'language-picker.js', 'language-picker.css',
   ];
   for (const file of panelAssets) {
     copyFileSync(join(root, 'js', file), join(assets, 'js', file));
   }
+  cpSync(join(root,'js','qr-runtime'),join(assets,'js','qr-runtime'),{recursive:true});
+  cpSync(join(root,'js','ocr-runtime'),join(assets,'js','ocr-runtime'),{recursive:true});
   for (const file of ['canada.svg', 'france.svg', 'germany.svg', 'turkey.svg']) {
     copyFileSync(join(root, 'images', 'flags', file), join(assets, 'images', 'flags', file));
   }

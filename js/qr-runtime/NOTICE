@@ -1,0 +1,5 @@
+jsQR 1.4.0 — upstream cozmo/jsQR, Apache License 2.0.
+Source: https://github.com/cozmo/jsQR
+The upstream npm package does not contain a separate NOTICE file. This local
+notice records attribution and distribution provenance; the bundled jsQR.js
+is unmodified. See LICENSE for applicable terms.

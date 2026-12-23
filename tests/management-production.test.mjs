@@ -19,6 +19,8 @@ test('management production fails closed and does not handle public enquiries',a
  assert.equal((await get('/api/admin/session')).status,401);
  for(const path of ['/api/inquiries','/api/admin/inquiries','/worker/index.js','/management%2ehtml'])assert.equal((await get(path)).status,404);
  assert.equal((await get('/js/project-results.js')).status,200);
+ assert.equal((await get('/js/qr-runtime/jsQR.js')).status,200);
+ assert.equal((await get('/js/qr-runtime/other.js')).status,404);
 });
 test('management production bindings are isolated and package has only panel files',()=>{
  for(const f of ['wrangler.staging.jsonc','wrangler.website.jsonc']){
@@ -34,6 +36,7 @@ test('management production bindings are isolated and package has only panel fil
  try{
    packagePanel(process.cwd(),out);
    for(const [,file] of readFileSync(join(out,'management.html'),'utf8').matchAll(/(?:src|href)="((?:js\/|images\/|project-catalog\.css)[^"?]*)/g))assert.ok(existsSync(join(out,file)),file);
+   for(const f of ['js/qr-runtime/jsQR.js','js/qr-runtime/LICENSE','js/qr-runtime/NOTICE','js/qr-runtime/SHA256SUMS','js/business-card-qr.js'])assert.ok(existsSync(join(out,f)),f);
    for(const f of ['worker','database','index.html','inquiries.html','.git','wrangler.jsonc'])assert.ok(!existsSync(join(out,f)));
  }finally{rmSync(out,{recursive:true,force:true})}
 });

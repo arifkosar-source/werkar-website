@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cpSync,mkdtempSync,writeFileSync,rmSync,readFileSync,unlinkSync} from 'node:fs';
+import {cpSync,mkdtempSync,writeFileSync,rmSync,readFileSync,unlinkSync,existsSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -33,6 +33,15 @@ esac
   // The staged supplier migration must not be implicitly promoted to production.
   reject(/Unreviewed production migrations/);
   unlinkSync(join(cwd,'database/0024_supplier_compliance_documents.sql'));
+  // Staging candidate contains reviewed pending SQL; remove only the temporary fixture copies
+  // before individually checking each additional SQL against the unchanged production manifest.
+  for(const name of ['0025_supplier_contact_directory.sql','0026_field_survey_revisions.sql','0027_field_rfq_snapshots.sql','0028_supplier_directory_resources.sql']){const p=join(cwd,'database',name);if(existsSync(p))unlinkSync(p)}
+  // Every new feature migration must independently be refused in production.
+  for(const name of ['0025_supplier_contact_directory.sql','0026_field_survey_revisions.sql','0027_field_rfq_snapshots.sql','0028_supplier_directory_resources.sql']){
+    cpSync(join('docs/product-supply/pending-migrations',name),join(cwd,'database',name));
+    reject(/Unreviewed production migrations/);
+    unlinkSync(join(cwd,'database',name));
+  }
   reject(/before first deployment/,{FAKE_USERS:users(0,0),GOOGLE_BOOTSTRAP_ADMIN_EMAIL:''});
   reject(/No active administrator/,{FAKE_USERS:users(1,0)});
   reject(/Invalid administrator audit/,{FAKE_USERS:'[]'});

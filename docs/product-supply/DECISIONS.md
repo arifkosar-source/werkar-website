@@ -12,3 +12,16 @@ Append dated decisions with scope, approval status and superseded decision refer
 
 ## 2026-12-12 — Local synchronization approval
 Approved: update the existing local working copy after backup and conflict review; preserve local changes and working features; prepare isolated local tests and safe automated synchronization. No main changes, production deployment or paid operations. Implementation pending local access. Automatic fetch-only with manual review before integration is a proposed safe default, not an installed configuration.
+
+## 2026-12-23 — Doğrama saha ölçümü ve çizimli RFQ
+Onaylanan yön: mevcut yönetim paneline bağımsız saha ölçümü ve üretici talebi modülü eklemek. Projeye bağlı pozlar, çoklu üreticilere aynı talep, ölçü türlerinin açık ayrımı, imalat ölçülerinin üretici teyidi. Geliştirme onaylı, canlı dağıtım ve gerçek üretim onaylı değil. Ayrı çalışma planı: FIELD-SURVEY-RFQ-ROADMAP.md.
+
+## 2026-12-23 — Tedarikçi iletişim rehberi
+Onaylanan yön: özel yönetim panelindeki firmalar ve çoklu kişileri kapsayan bağımsız rehber; gelecekte telefon/e-posta uygulamalarıyla erişim. Satın alma yetkisi, rehber statüsü ve kişi erişim yetkileri ayrı. Canlı dağıtım ve e-posta/telefon entegrasyonu onaylanmış değildir. SUPPLIER-DIRECTORY-ROADMAP.md.
+
+| 2026-12-23 | Private supplier resource library attached to directory company, including prospective firms; explicit links/references only | Approved direction; local prototype, no public publication or external fetch |
+
+| 2026-12-23 | Kartvizit ön mükerrer incelemesi: isim/firma ve çelişmeyen doğrulanabilir kişisel e-posta veya açık uluslararası mobil kanıtı; yalnız isim veya ortak santral kesin kişi değildir. Kesin mevcut kişi atlanır, belirsiz kişi ayrı incelenir | Approved direction; protected local test |
+| 2026-12-23 | Korumalı ortak staging telefon/bilgisayar erişimi için onaylıdır; üretim ayrı ve onaysızdır. Migration, yedek/ledger ve oturum kontrolleri ayrı release adayında tutulur | Approved staging scope; no production |
+| 2026-12-23 | QR güvenli HTTPS veya katalog referansı yalnız kullanıcının açıkça seçtiği rehber firmasına, ayrı başlık/tür/baskı kontrolü ve kaynak kaydı onayıyla eklenebilir; bağlantı açma, otomatik firma atama veya kişi kaydı yok | Approved local direction |
+| 2026-12-23 | Kartvizit mükerrerinde belirgin 'Mükerrer kayıt, kaydedilmedi' uyarısı ve isteğe bağlı kısa yerel ses; toplu işlemlerde tek sonuç penceresi | Approved local direction; no automatic save |
