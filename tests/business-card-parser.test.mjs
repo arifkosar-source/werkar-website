@@ -110,3 +110,10 @@ test('partial OCR duplicate inspection confirms only corroborated available iden
  assert.equal(inspect({first_name:'Ada',last_name:'Şen',company:'Fiction LTD'}).matches[0].id,'person');
  assert.ok(!('email' in inspect({emailCandidates:['ada.sen@example.invalid']}).matches[0]));
 });
+test('distinct colleagues with same first name are not duplicates without contact evidence',()=>{
+ const companies=[{id:'a',name:'Example LTD'}],contacts=[{id:'p',company_id:'a',first_name:'Alex',last_name:'One',email:'alex.one@example.invalid',mobile:'+12025550101',phone:'+12025550100'}];
+ assert.equal(p.inspectDuplicate({company:'Example LTD',first_name:'Alex',last_name:'Two',email:'alex.two@example.invalid',mobile:'+12025550102'},companies,contacts).status,'none');
+ assert.equal(p.inspectDuplicate({company:'Example LTD',first_name:'Alex',last_name:'Two',email:'alex.two@example.invalid',phone:'+12025550100'},companies,contacts).status,'possible');
+ assert.equal(p.inspectDuplicate({company:'Example LTD',first_name:'Alex',email:'alex.one@example.invalid'},companies,contacts).status,'confirmed');
+ assert.equal(p.inspectDuplicate({company:'Example LTD',first_name:'Alex',last_name:'One',email:'different@example.invalid',mobile:'+12025550102'},companies,contacts).status,'possible');
+});

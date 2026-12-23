@@ -160,7 +160,7 @@ function inspectDuplicate(card,companies,contacts){
   // Name alone is only a possible match, as are shared switchboards and unassigned candidate details.
   // A different recognized company with no matching contact evidence is not a duplicate.
   const confirmed=!nameContradiction&&!personalContradiction&&((fullName&&sameFirm)||((fullName||partialName)&&samePersonal&&uniquePersonal&&!firmContradiction));
-  const possible=confirmed||samePersonal||contactHint||((fullName||partialName)&&!firmContradiction&&(fullName||sameFirm));
+  const possible=confirmed||samePersonal||contactHint||((fullName||partialName&&!nameContradiction)&&!firmContradiction&&(fullName||sameFirm));
   if(possible)matches.push({id:person.id,company_id:company.id,first_name:person.first_name,last_name:person.last_name,company:company.name,confirmed});
  }
  const exact=matches.filter(x=>x.confirmed);

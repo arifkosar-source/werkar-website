@@ -73,9 +73,9 @@ const collator=new Intl.Collator(listLang,{sensitivity:'base',numeric:true});
 const peopleLabel=tr('People','Kişiler','Personen','Contacts');
 const firmsLabel=tr('Companies','Firmalar','Firmen','Entreprises');
 const displayPerson=c=>[c.first_name,c.last_name].filter(Boolean).join(' ');
-let mode='people',viewButtons={},expanded=new Set(),exportIds=new Set(),transferHost=null,transferOpen=false;
+let mode='people',viewButtons={},expanded=new Set(),exportIds=new Set(),transferHost=null,transferOpen=false,importBusy=false,transferVersion=0;
 const formats=window.werkarContactFormats;
-function switchView(next){mode=next;editor.replaceChildren();render()}
+function switchView(next){if(importBusy)return;mode=next;editor.replaceChildren();render()}
 function rowSection(title,subtitle,job,key,container){
  const wrapper=n('div',null,container);wrapper.className='directory-list-row';const row=n('details',null,wrapper);row.className='directory-row';row.open=expanded.has(key);
  row.addEventListener('toggle',()=>{if(!row.isConnected)return;if(row.open)expanded.add(key);else expanded.delete(key)});
@@ -223,6 +223,7 @@ async function showConflict(error,target,context={}){
  return true;
 }
 async function edit(kind,row={}){
+ if(importBusy)return;
  if(!access().write)return;editor.replaceChildren();feedback.textContent='';
  const f=n('form',null,editor),keys=kind==='company'?['name','status','sector','email','phone','fax','website','notes']:['first_name','last_name','title','standard_title','status','email','mobile','phone','notes'];
  const phones={};f.className='directory-editor';n('h3',row.id?L.edit:(kind==='company'?L.newCompany:L.newContact),f);
@@ -304,10 +305,17 @@ async function saveScannedCard(card,{batch=false,photoKey=null,evidence=null,sca
 const T={
  import:tr('Import contacts','Kişi aktar','Kontakte importieren','Importer des contacts'),export:tr('Export selected','Seçilenleri dışa aktar','Ausgewählte exportieren','Exporter la sélection'),
  choose:tr('Select CSV or VCF file','CSV veya VCF dosyası seçin','CSV- oder VCF-Datei wählen','Choisir un fichier CSV ou VCF'),
- review:tr('Review each row; only clear entries can be saved individually. No automatic writes. Notes are not imported. Company fax and website apply only to a newly created company.','Her satırı kontrol edin; yalnızca sorunsuz kayıtlar tek tek kaydedilebilir. Otomatik kayıt yok. Özel notlar aktarılmaz. Firma faksı ve sitesi yalnızca yeni firmaya eklenir.','Jeden Eintrag prüfen; nur eindeutige Einträge einzeln speichern. Kein automatisches Speichern. Notizen werden nicht importiert. Fax/Website nur für neue Firmen.','Vérifier chaque fiche ; seules les fiches sans ambiguïté sont enregistrables individuellement. Aucun enregistrement automatique. Notes non importées. Fax/site uniquement aux nouvelles entreprises.'),
+ review:tr('Preview only: review and select work contacts, then approve one bulk import or save a single row. Notes and unsupported fields are not imported. Company fax, website and optional sector apply only to new firms. Up to 500 contacts or 1 MB per file.','Önizleme: iş kişilerini inceleyip seçin; tek onayla toplu aktarın veya tek satırı kaydedin. Özel notlar ve desteklenmeyen alanlar aktarılmaz. Firma faksı, web sitesi ve isteğe bağlı sektör yalnız yeni firmalar için kullanılır. Dosya başına en çok 500 kişi veya 1 MB.','Nur Vorschau: Geschäftskontakte prüfen und auswählen, dann einmalig gesammelt oder einzeln speichern. Notizen und nicht unterstützte Felder werden nicht importiert. Fax, Website und optionaler Sektor nur für neue Firmen. Max. 500 Kontakte oder 1 MB je Datei.','Aperçu seulement : vérifier et choisir les contacts professionnels, puis confirmer un import groupé ou individuel. Notes et champs non pris en charge exclus. Fax, site et secteur facultatif uniquement pour nouvelles entreprises. Max. 500 contacts ou 1 Mo par fichier.'),
+ omitted:tr('Optional fields not imported','Aktarılmayan isteğe bağlı alanlar','Nicht importierte optionale Felder','Champs facultatifs non importés'),already:tr('Previously saved','Önceden aktarıldı','Bereits importiert','Déjà importés'),
+ total:tr('Detected','Okunan toplam','Erkannt','Détectés'),eligible:tr('Eligible','Uygun','Geeignet','Admissibles'),duplicate:tr('Confirmed duplicates','Doğrulanmış mükerrer','Bestätigte Dubletten','Doublons confirmés'),fileDuplicate:tr('Duplicate in this file; first eligible row retained','Dosyada mükerrer; ilk uygun satır korundu','Dublette in Datei; erster geeigneter Eintrag bleibt','Doublon dans le fichier ; première fiche admissible conservée'),existingDuplicate:tr('Existing person confirmed; not saved again','Mevcut kişi doğrulandı; tekrar kaydedilmedi','Vorhandener Kontakt bestätigt; nicht erneut gespeichert','Contact existant confirmé ; pas de nouvel enregistrement'),reviewCount:tr('Review required','İnceleme gerekli','Prüfung nötig','À vérifier'),selected:tr('Selected','Seçili','Ausgewählt','Sélectionnés'),
+ selectAll:tr('Select all eligible','Tüm uygunları seç','Alle geeigneten auswählen','Choisir tous les admissibles'),clearSelection:tr('Clear selection','Seçimi kaldır','Auswahl aufheben','Effacer la sélection'),
+ confirm:tr('I reviewed the selected entries and confirm these are work contacts to save.','Seçili kayıtları kontrol ettim ve iş iletişim kişileri olarak aktarılmasını onaylıyorum.','Ich habe die ausgewählten Einträge geprüft und bestätige die Speicherung als Geschäftskontakte.','J’ai vérifié les fiches choisies et confirme leur import comme contacts professionnels.'),bulk:tr('Import eligible contacts in bulk','Uygun kayıtları topluca aktar','Geeignete Kontakte gesammelt importieren','Importer en bloc les contacts admissibles'),
+ progress:tr('Processing selected contacts','Seçili kişiler aktarılıyor','Ausgewählte Kontakte werden importiert','Import des contacts choisis'),result:tr('Import result','Aktarım sonucu','Importergebnis','Résultat de l’import'),report:tr('Skipped / pending report','Atlanan / bekleyen kayıt raporu','Bericht zu übersprungenen/offenen Einträgen','Rapport des fiches ignorées/en attente'),notSelected:tr('Not selected','Seçilmedi','Nicht ausgewählt','Non sélectionné'),errorCount:tr('Unverified','Doğrulanamadı','Nicht verifiziert','Non vérifiés'),notAttempted:tr('Not attempted after interruption','Kesinti sonrası denenmedi','Nach Unterbrechung nicht versucht','Non tenté après interruption'),unconfirmed:tr('Save result could not be verified; inspect the directory before retrying.','Kayıt sonucu doğrulanamadı; yeniden denemeden önce rehberi kontrol edin.','Speicherung nicht verifiziert; Verzeichnis vor Wiederholung prüfen.','Enregistrement non vérifié ; contrôler l’annuaire avant de réessayer.'),companyPartial:tr('Company may already exist; person save not confirmed. Review directory before retrying.','Firma kaydı oluşmuş olabilir; kişi kaydı doğrulanamadı. Yeniden denemeden önce rehberi kontrol edin.','Firma möglicherweise angelegt; Kontakt nicht bestätigt. Vor Wiederholung prüfen.','Entreprise peut-être créée ; contact non confirmé. Vérifier avant de réessayer.'),
+ firmReview:tr('Company name or existing company details require review','Firma adı veya mevcut firma bilgileri kontrol edilmeli','Firmenname oder vorhandene Firmendaten prüfen','Vérifier le nom ou les données de l’entreprise existante'),personReview:tr('Possible matching person; review shared or conflicting contact details','Olası eşleşen kişi; ortak veya çelişkili iletişim bilgilerini kontrol edin','Möglicher Kontakt; gemeinsame oder widersprüchliche Daten prüfen','Contact possiblement existant ; vérifier les données partagées ou contradictoires'),sectorNew:tr('Optional sector for new company','Yeni firma için isteğe bağlı sektör','Optionaler Sektor für neue Firma','Secteur facultatif pour nouvelle entreprise'),sectorBlank:tr('Not specified','Belirtilmedi','Nicht angegeben','Non précisé'),row:tr('Row','Satır','Zeile','Ligne'),
  exportHint:tr('Select people in the list. Exports use the original title, contact details, company and its fax/website; notes and standard categories are excluded.','Listeden kişileri seçin. Özgün unvan, iletişim bilgileri, firma ve firma faksı/web sitesi aktarılır; notlar ve standart sınıflar hariç.','Personen auswählen. Originaltitel, Kontaktdaten, Firma, Fax/Website werden exportiert; Notizen und Standardkategorien ausgeschlossen.','Sélectionner les contacts. Fonction originale, coordonnées, entreprise, fax/site inclus ; notes et catégories standard exclues.'),
  blocked:tr('Review needed; correct source file or add manually','Kontrol gerekli; kaynak dosyayı düzeltin veya elle ekleyin','Prüfung nötig; Datei korrigieren oder manuell erfassen','Vérification requise ; corriger le fichier ou saisir manuellement'),
  saved:tr('Saved','Kaydedildi','Gespeichert','Enregistré'),none:tr('No people selected','Kişi seçilmedi','Keine Personen ausgewählt','Aucun contact sélectionné'),
+ limit:tr('File exceeds the 500-contact or 1 MB limit. Split it into smaller files.','Dosya 500 kişi veya 1 MB sınırını aşıyor. Daha küçük dosyalara bölün.','Datei überschreitet 500 Kontakte oder 1 MB. In kleinere Dateien aufteilen.','Fichier au-delà de 500 contacts ou 1 Mo. Divisez-le en fichiers plus petits.'),
  bad:tr('File could not be processed','Dosya işlenemedi','Datei konnte nicht verarbeitet werden','Fichier non traité'),
 };
 function exportContacts(type){
@@ -327,31 +335,113 @@ function warningText(code){
  const description={missing:tr('Missing field','Eksik alan','Fehlendes Feld','Champ manquant'),multiple:tr('Multiple values','Birden fazla değer','Mehrere Werte','Plusieurs valeurs'),'too-long':tr('Value too long','Değer fazla uzun','Wert zu lang','Valeur trop longue'),unsupported:tr('Unsupported field or format','Desteklenmeyen alan veya biçim','Nicht unterstütztes Feld/Format','Champ ou format non pris en charge'),review:tr('Review field or format','Alan veya biçimi kontrol edin','Feld/Format prüfen','Vérifier champ ou format')}[prefix];
  const field=code.slice(prefix.length+1);return description+' ('+(L[field]||field)+')';
 }
+function importComparison(row,fresh){
+ const companies=fresh.companies||[],contacts=fresh.contacts||[],parser=window.werkarCardParser;
+ const match=parser.inspectDuplicate(row,companies,contacts),old=parser.duplicate(row,companies,contacts);
+ if(match.status==='confirmed')return {kind:'duplicate',reason:T.existingDuplicate,matches:match.matches};
+ const warnings=[...(row.warnings||[])];if(row.website&&!safeWebsite(row.website))warnings.push('review-website');
+ if(warnings.length)return {kind:'review',reason:warnings.map(warningText).join(' · ')+(row.review_columns?.length?' · '+[...new Set(row.review_columns)].join(', '):'')};
+ if(old.ambiguous)return {kind:'review',reason:T.firmReview};
+ if(match.status==='possible'||old.duplicate||contactMatches({...row,company_id:old.companyId},contacts).length)return {kind:'review',reason:T.personReview,matches:match.matches};
+ const firm=companies.find(c=>c.id===old.companyId);
+ if(firm&&[['fax','fax'],['website','website']].some(([k,f])=>row[k]&&norm(row[k])!==norm(firm[f])))return {kind:'review',reason:T.firmReview};
+ return {kind:'eligible',firm};
+}
+function classifyImport(rows,fresh){
+ const prior={companies:[],contacts:[]},companyIds=new Map();
+ return rows.map(row=>{
+  let result=importComparison(row,fresh);
+  if(result.kind==='eligible'){
+   const inFile=importComparison({...row,warnings:[]},prior);
+   if(inFile.kind==='duplicate')result={kind:'duplicate',reason:T.fileDuplicate};
+   else if(inFile.kind==='review')result={kind:'review',reason:T.personReview};
+   else{const key=norm(row.company);let id=companyIds.get(key);if(!id){id='file-firm-'+companyIds.size;companyIds.set(key,id);prior.companies.push({id,name:row.company,fax:row.fax,website:row.website})}prior.contacts.push({...row,id:'file-person-'+prior.contacts.length,company_id:id})}
+  }
+  return {row,...result,selected:result.kind==='eligible',outcome:null,sector:row.sector||''};
+ });
+}
+new MutationObserver(()=>{if(host.hidden){transferVersion++;transferOpen=false}}).observe(host,{attributes:true,attributeFilter:['hidden']});
 function transfer(){
- if(!formats||!access().read)return;transferOpen=true;mode='people';render();transferHost.replaceChildren();
- btn(transferHost,tr('Close transfer','Aktarımı kapat','Übertragung schließen','Fermer le transfert'),()=>{transferOpen=false;exportIds.clear();transferHost.replaceChildren();render()});
- n('p',T.exportHint,transferHost);btn(transferHost,'vCard (.vcf)',()=>exportContacts('vcf'),'export');btn(transferHost,'Google CSV (.csv)',()=>exportContacts('csv'),'export');
+ if(!formats||!access().read||importBusy)return;transferOpen=true;mode='people';render();transferHost.replaceChildren();const version=++transferVersion;
+ const close=btn(transferHost,tr('Close transfer','Aktarımı kapat','Übertragung schließen','Fermer le transfert'),()=>{if(importBusy)return;transferVersion++;transferOpen=false;exportIds.clear();transferHost.replaceChildren();render()});
+ n('p',T.exportHint,transferHost);const exports=[btn(transferHost,'vCard (.vcf)',()=>exportContacts('vcf'),'export'),btn(transferHost,'Google CSV (.csv)',()=>exportContacts('csv'),'export')];
  if(!access().write)return;
  n('p',T.review,transferHost);
  const file=n('input',null,icon(n('label',T.choose,transferHost),'import'));file.type='file';file.accept='.csv,.vcf,text/csv,text/vcard';
- const entries=n('div',null,transferHost);file.onchange=async()=>{
-  const token=epoch,f=file.files[0];entries.replaceChildren();if(!f)return;
-  try{if(f.size>1024*1024)throw Error('size');const value=await f.text();if(token!==epoch||!access().write||!entries.isConnected)return;
-   const rows=formats.precheckContacts(f.name.toLowerCase().endsWith('.vcf')?formats.parseVCard(value):formats.parseGoogleCsv(value),state);
-   for(const row of rows){const item=n('details',null,entries);item.className='directory-import-row';n('summary',[displayPerson(row),row.company].filter(Boolean).join(' · ')||T.blocked,item);
-    itemDetail(item,row,['first_name','last_name','company','title','email','mobile','phone','fax','website']);
-    const warnings=row.warnings||[];if(warnings.length){n('p',T.blocked+' · '+warnings.map(warningText).join(' · '),item);if(warnings.includes('possible-existing-duplicate')){const company=state.companies.find(c=>norm(c.name)===norm(row.company));const candidates=contactMatches({...row,company_id:company?.id},state.contacts);if(candidates.length)n('p',duplicateHint+': '+candidateNames(candidates),item)}continue}
-    const save=btn(item,L.save,async()=>{if(!access().write||!item.isConnected)return;save.disabled=true;try{const result=await saveScannedCard({...row,notes:'',standard_title:''});if(result!=='saved'){n('p',T.blocked,item);return}n('p',T.saved,item)}catch(error){const notice=n('div',null,item);if(!await showConflict(error,notice)){n('p',L.fail,notice);save.disabled=false}}});
+ const entries=n('div',null,transferHost);entries.className='directory-import-preview';let selectionVersion=0;
+ const active=()=>version===transferVersion&&transferOpen&&entries.isConnected&&!host.hidden&&access().write;
+ file.onchange=async()=>{
+  if(importBusy)return;const loadId=++selectionVersion,f=file.files[0];file.value='';entries.replaceChildren();if(!f)return;
+  const valid=()=>active()&&loadId===selectionVersion;
+  try{
+   if(f.size>1024*1024)throw Error('size');const value=await f.text();if(!valid())return;
+   const parsed=f.name.toLowerCase().endsWith('.vcf')?formats.parseVCard(value):formats.parseGoogleCsv(value);const fresh=await api();if(!valid())return;
+   const rows=classifyImport(parsed,fresh);
+   const header=n('div',null,entries);header.className='directory-import-controls';n('p',f.name,header).className='directory-import-filename';
+   const counts=n('p',null,header);counts.className='directory-import-counts';counts.setAttribute('role','status');
+   const selectAll=btn(header,T.selectAll,()=>{for(const x of rows)if(available(x))x.selected=true;approval.checked=false;update()});const clearAll=btn(header,T.clearSelection,()=>{for(const x of rows)x.selected=false;approval.checked=false;update()});
+   const consent=n('label',null,header);consent.className='directory-import-consent';const approval=n('input',null,consent);approval.type='checkbox';n('span',T.confirm,consent);approval.onchange=update;
+   const bulk=btn(header,T.bulk,()=>run(rows.filter(x=>available(x)&&x.selected),true));bulk.className='directory-import-bulk';
+   const progress=n('p','',header);progress.className='directory-import-progress';progress.setAttribute('role','status');progress.setAttribute('aria-live','polite');
+   const report=n('section',null,entries);report.className='directory-import-report';report.hidden=true;
+   const available=x=>x.kind==='eligible'&&!['saved','duplicate','review','error'].includes(x.outcome);
+   const display=x=>[T.row+' '+x.row.source_index,displayPerson(x.row),x.row.company].filter(Boolean).join(' · ');
+   function update(){
+    const eligible=rows.filter(available),selected=eligible.filter(x=>x.selected);counts.textContent=[T.total+': '+rows.length,T.eligible+': '+eligible.length,T.duplicate+': '+rows.filter(x=>x.kind==='duplicate'||x.outcome==='duplicate').length,T.reviewCount+': '+rows.filter(x=>x.kind==='review'||x.outcome==='review').length,T.selected+': '+selected.length,T.saved+': '+rows.filter(x=>x.outcome==='saved').length].join(' · ');
+    for(const x of rows){if(x.check){x.check.checked=x.selected;x.check.disabled=importBusy||!available(x)}if(x.save)x.save.disabled=importBusy||!available(x);if(x.sectorNode)x.sectorNode.disabled=importBusy||!available(x);if(x.status)x.status.textContent=x.outcome==='saved'?T.saved:x.reason||'';if(x.item)x.item.dataset.importStatus=x.outcome||x.kind}
+    bulk.disabled=importBusy||!selected.length||!approval.checked;selectAll.disabled=clearAll.disabled=approval.disabled=importBusy||!eligible.length;file.disabled=close.disabled=importBusy;for(const b of exports)b.disabled=importBusy;
    }
-  }catch{n('p',T.bad,entries)}
+   function finishReport(entriesReport,selected){
+    report.hidden=false;report.replaceChildren();n('h3',T.result,report);
+    const count=status=>entriesReport.filter(e=>e.status===status).length;
+    const text=[T.total+': '+entriesReport.length,T.selected+': '+selected,T.saved+': '+count('saved'),T.already+': '+count('already'),T.duplicate+': '+count('duplicate'),T.reviewCount+': '+count('review'),T.notSelected+': '+count('excluded'),T.errorCount+': '+count('error'),T.notAttempted+': '+count('pending')].join(' · ');
+    const summary=n('p',text,report);summary.className='directory-import-result-counts';summary.setAttribute('role','status');
+    const skip=entriesReport.filter(e=>e.status!=='saved');if(skip.length){const details=n('details',null,report);details.open=true;n('summary',T.report+' ('+skip.length+')',details);const list=n('ul',null,details);for(const e of skip)n('li',display(e.item)+' — '+e.reason,list)}
+   }
+   async function run(items,batch){
+    if(importBusy||!valid()||!items.length||(batch&&!approval.checked))return;
+    const chosen=new Set(items);const output=rows.map(item=>({item,status:item.outcome==='saved'?'already':item.kind==='duplicate'||item.outcome==='duplicate'?'duplicate':item.kind==='review'||item.outcome==='review'?'review':item.outcome==='error'?'error':chosen.has(item)?'pending':'excluded',reason:item.outcome==='saved'?T.already:item.reason||(!chosen.has(item)?T.notSelected:T.notAttempted)}));
+    const byItem=new Map(output.map(e=>[e.item,e]));importBusy=true;approval.checked=false;update();let done=0;
+    try{
+     const batchFresh=await api();if(!valid())return;
+     for(const x of items){
+      if(!valid())break;const out=byItem.get(x);progress.textContent=T.progress+': '+(done+1)+' / '+items.length;
+      const check=importComparison(x.row,batchFresh);if(check.kind!=='eligible'){x.outcome=check.kind;x.reason=check.reason;out.status=check.kind;out.reason=check.reason;x.selected=false;done++;update();continue}
+      try{
+       const result=await saveScannedCard({...x.row,sector:x.sector||'',notes:'',standard_title:''},{batch:true});
+       if(result==='saved'){x.outcome='saved';x.reason=T.saved;out.status='saved';out.reason=T.saved}
+       else if(result==='duplicate'){x.outcome='duplicate';x.reason=T.existingDuplicate;out.status='duplicate';out.reason=x.reason}
+       else if(result==='review'||result==='review-firm'||result==='review-person'){x.outcome='review';x.reason=result==='review-firm'?T.firmReview:T.personReview;out.status='review';out.reason=x.reason}
+       else{x.outcome='error';x.reason=T.unconfirmed;out.status='error';out.reason=x.reason;break}
+      }catch(error){
+       if(error?.code==='directory-person-duplicate'&&!error.createdCompanyId&&valid()){
+        try{const latest=await api();if(valid()&&importComparison(x.row,latest).kind==='duplicate'){x.outcome='duplicate';x.reason=T.existingDuplicate;out.status='duplicate';out.reason=x.reason;done++;x.selected=false;update();continue}}catch{}
+       }
+       x.outcome='error';x.reason=error?.createdCompanyId?T.companyPartial:T.unconfirmed;out.status='error';out.reason=x.reason;break;
+      }
+      x.selected=false;done++;if(valid())update();
+     }
+    }catch{const out=output.find(e=>e.status==='pending');if(out){out.status='error';out.reason=T.unconfirmed;out.item.outcome='error';out.item.reason=T.unconfirmed}}
+    finally{importBusy=false;if(entries.isConnected&&version===transferVersion&&access().write){for(const out of output)if(out.status==='pending')out.reason=T.notAttempted;progress.textContent='';finishReport(output,items.length);update()}else if(entries.isConnected&&access().write){progress.textContent=T.unconfirmed;close.disabled=false;file.disabled=true;bulk.disabled=true}}
+   }
+   for(const x of rows){
+    const item=n('details',null,entries);item.className='directory-import-row';x.item=item;n('summary',display(x),item);
+    if(x.kind==='eligible'){const label=n('label',null,item);label.className='directory-import-select';const check=n('input',null,label);check.type='checkbox';check.checked=true;x.check=check;n('span',T.selected,label);check.onchange=()=>{x.selected=check.checked;approval.checked=false;update()}}
+    itemDetail(item,x.row,['first_name','last_name','company','title','email','mobile','phone','fax','website']);if(x.row.omitted?.length)n('p',T.omitted+': '+[...new Set(x.row.omitted)].join(', '),item);
+    if(x.kind==='eligible'){if(x.firm?.sector)n('p',L.sector+': '+(sectorLabels[x.firm.sector]||x.firm.sector),item);else if(!x.firm){const sector=n('select',null,n('label',T.sectorNew,item));sector.add(new Option(T.sectorBlank,''));for(const [key,label] of Object.entries(sectorLabels))sector.add(new Option(label,key));sector.value=x.sector;sector.onchange=()=>{x.sector=sector.value;approval.checked=false;update()};x.sectorNode=sector}x.save=btn(item,L.save,()=>run([x],false))}
+    x.status=n('p',x.reason||'',item);x.status.className='directory-import-row-status';if(x.kind==='review')n('p',T.blocked,item);
+    if(x.matches?.length)for(const person of x.matches){const match=n('p',[person.first_name,person.last_name,person.company].filter(Boolean).join(' · '),item);match.className='directory-import-match'}
+   }
+   update();
+  }catch(error){if(valid())n('p',['size','file-size','record-limit'].includes(error?.message)?T.limit:T.bad,entries)}
  };
 }
 function open(){
- if(!access().read)return;scanner?.dispose();scanner=null;host.replaceChildren();mode='people';expanded.clear();exportIds.clear();transferOpen=false;n('h2',L.title,host);
+ if(!access().read||importBusy)return;transferVersion++;scanner?.dispose();scanner=null;host.replaceChildren();mode='people';expanded.clear();exportIds.clear();transferOpen=false;n('h2',L.title,host);
  const wrap=n('label',L.search,host);wrap.className='directory-search';icon(wrap,'search');search=n('input',null,wrap);search.type='search';search.placeholder=tr('Search…','Ara…','Suchen…','Rechercher…');search.oninput=()=>{editor.replaceChildren();render()};
  const view=n('div',null,host);view.className='directory-view-switch';viewButtons={people:btn(view,peopleLabel,()=>switchView('people'),'person'),companies:btn(view,firmsLabel,()=>switchView('companies'),'building')};viewButtons.people.id='directory-view-people';viewButtons.companies.id='directory-view-companies';
  sectorFilter=n('select',null,n('label',L.sector,host));sectorFilter.add(new Option(L.allSectors,''));for(const [key,value] of Object.entries(sectorLabels))sectorFilter.add(new Option(value,key));sectorFilter.onchange=render;
- if(access().write){btn(host,L.newCompany,()=>edit('company'));if(window.werkarCardScan){btn(host,L.scanCard,()=>{scanner?.dispose();scanner=window.werkarCardScan.mount(scanHost,saveScannedCard,showConflict,lookupScannedCards,openScannedMatch,qrResourceAccess,prepareQrResource,verifiedScanCount);scanHost.scrollIntoView({block:'nearest'})}).id='directory-scan-card'}}
+ if(access().write){btn(host,L.newCompany,()=>edit('company'));if(window.werkarCardScan){btn(host,L.scanCard,()=>{if(importBusy)return;scanner?.dispose();scanner=window.werkarCardScan.mount(scanHost,saveScannedCard,showConflict,lookupScannedCards,openScannedMatch,qrResourceAccess,prepareQrResource,verifiedScanCount);scanHost.scrollIntoView({block:'nearest'})}).id='directory-scan-card'}}
  if(formats){btn(host,access().write?T.import:T.export,transfer,access().write?'import':'export')}
  transferHost=n('div',null,host);transferHost.className='directory-transfer';
  scanHost=n('div',null,host);
@@ -361,5 +451,5 @@ function open(){
 }
 document.addEventListener('werkar:supplier-directory-open',open);
 document.addEventListener('werkar:active-project',()=>{photoContext++;reviewedPhotoIds.clear();verifiedScanIds.clear();scanner?.dispose();scanner=null});
-document.getElementById('logout')?.addEventListener('click',()=>{epoch++;photoContext++;reviewedPhotoIds.clear();verifiedScanIds.clear();scanner?.dispose();scanner=null;state={companies:[],contacts:[]};selected=null;expanded.clear();exportIds.clear();viewButtons={};host.replaceChildren()});
+document.getElementById('logout')?.addEventListener('click',()=>{epoch++;transferVersion++;photoContext++;reviewedPhotoIds.clear();verifiedScanIds.clear();scanner?.dispose();scanner=null;state={companies:[],contacts:[]};selected=null;expanded.clear();exportIds.clear();viewButtons={};host.replaceChildren()});
 })();
