@@ -37,7 +37,7 @@ with sync_playwright() as pw:
      box=directory.bounding_box();whole=nav.bounding_box();assert box['y']+box['height']<350,(lang,role,width,box);assert box['width']>=whole['width']-2 and box['height']>=44
      assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
      assert directory.evaluate('(x)=>getComputedStyle(x).color')=='rgb(255, 255, 255)'
-    page.set_viewport_size({'width':1280,'height':844});expect(picker).to_be_visible();assert picker.evaluate('(x)=>x.nextElementSibling.id')=='management-nav';assert nav.evaluate("x=>x.lastElementChild.contains(x.querySelector('[data-panel-page=supplier-directory-center]'))")
+    page.set_viewport_size({'width':1280,'height':844});expect(picker).to_be_visible();assert nav.evaluate('(x)=>x.nextElementSibling.id')=='project-picker';assert nav.evaluate("x=>x.firstElementChild.contains(x.querySelector('[data-panel-page=supplier-directory-center]'))");assert nav.evaluate("x=>Array.from(x.querySelectorAll('[data-panel-page],[data-operational-link]')).slice(0,3).map(b=>b.dataset.panelPage||b.dataset.operationalLink).join(',')")=='supplier-directory-center,entry-center,new-project';assert nav.evaluate('(x)=>getComputedStyle(x).flexDirection')=='column';assert directory.bounding_box()['y']<350 and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.set_viewport_size({'width':390,'height':844});directory.click();expect(page).to_have_url('https://example.test/management.html?lang='+lang+'#supplier-directory-center');expect(page.locator('#supplier-directory-center')).to_be_visible();expect(picker).to_be_hidden();expect(directory).to_have_attribute('aria-current','page')
     scan=page.locator('#directory-scan-card')
     if role in ['administrator','procurement']:
@@ -47,5 +47,5 @@ with sync_playwright() as pw:
     # Direct hash on a fresh authorization must open only the permitted directory.
     page.goto('https://example.test/management.html?lang='+lang+'&direct=1#supplier-directory-center');page.locator('#auth button').click();expect(page.locator('#supplier-directory-center')).to_be_visible();expect(directory).to_have_attribute('aria-current','page');assert any(x[0]=='supplier_directory' for x in requests)
    assert not errors,errors;page.unroute('**/*',mock)
- print('16 locale/role scenarios: mobile first full-width directory, nav before 25-project list, 320/390 no overflow, desktop order, back/direct hash and scanner write gate; finance denied with zero directory requests')
+ print('16 locale/role scenarios: mobile first full-width directory, nav before 25-project list, 320/390 no overflow, desktop same first vertical order, back/direct hash and scanner write gate; finance denied with zero directory requests')
  browser.close()
