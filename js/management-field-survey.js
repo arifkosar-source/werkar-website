@@ -17,6 +17,24 @@ function dictionary(language){const t=(en,tr,de,fr)=>({en,tr,de,fr}[language]||e
  view:t('Schematic exterior view; opening arrows are indicative.','Şematik dış görünüş; açılım işaretleri temsilidir.','Schematische Außenansicht; Öffnungszeichen indikativ.','Vue extérieure schématique ; symboles indicatifs.'),
  missing:t('No positions yet.','Henüz poz yok.','Noch keine Positionen.','Aucune position.'),
  category:t('Product type','Ürün grubu','Produktgruppe','Type de produit'),
+ measurementTitle:t('1. Dimensions and quantity','1. Ölçüler ve adet','1. Maße und Stückzahl','1. Dimensions et quantité'),
+ systemTitle:t('2. Window / door system','2. Pencere / kapı sistemi','2. Fenster-/Türsystem','2. Système de fenêtre / porte'),
+ positionTitle:t('3. Position and quotation details','3. Poz ve teklif bilgileri','3. Position und Angebotsangaben','3. Position et détails du devis'),
+ widthHint:t('Left to right','Soldan sağa','Von links nach rechts','De gauche à droite'),
+ heightHint:t('Bottom to top','Alttan üste','Von unten nach oben','De bas en haut'),
+ quantityHint:t('Number of identical units, not a dimension.','Aynı ölçüdeki ürün sayısıdır; ölçü değildir.','Anzahl gleicher Elemente, kein Maß.','Nombre d’éléments identiques, pas une dimension.'),
+ metricHint:t('Enter a number in the selected unit.','Seçilen birimde sayı girin.','Zahl in der gewählten Einheit eingeben.','Saisissez un nombre dans l’unité choisie.'),
+ inchHint:t('Example: 60 1/8 or 60.125 (inches).','Örnek: 60 1/8 veya 60,125 (inç).','Beispiel: 60 1/8 oder 60,125 (Zoll).','Exemple : 60 1/8 ou 60,125 (pouces).'),
+ previewTitle:t('Live schematic preview','Anlık şematik çizim','Live-Schema','Aperçu schématique en direct'),
+ previewJump:t('View updated drawing','Güncel çizimi göster','Aktualisierte Zeichnung ansehen','Afficher le dessin actualisé'),
+ systemJump:t('Choose system','Sistem seç','System wählen','Choisir un système'),
+ previewEmpty:t('Enter width and height to see the drawing.','En ve boyu girin; çizim burada kendiliğinden oluşur.','Breite und Höhe eingeben, um die Zeichnung zu sehen.','Saisissez largeur et hauteur pour afficher le dessin.'),
+ previewInvalid:t('Check dimensions: use 50–15,000 mm or the equivalent in the selected unit.','Ölçüleri kontrol edin: 50–15.000 mm veya seçili birimde karşılığı.','Maße prüfen: 50–15.000 mm oder das Äquivalent in der gewählten Einheit.','Vérifiez les mesures : 50–15 000 mm ou l’équivalent dans l’unité choisie.'),
+ catalogueSystem:t('Manufacturer catalogue system (optional)','Üretici katalog sistemi (isteğe bağlı)','Herstellerkatalogsystem (optional)','Système du catalogue fabricant (facultatif)'),
+ chooseSystem:t('Choose a catalogue system / enter manually','Katalogdan sistem seçin / elle girin','Katalogsystem wählen / manuell eingeben','Choisir un système catalogue / saisir manuellement'),
+ systemNote:t('Catalogue candidates only; manufacturer must confirm opening, size and compatibility.','Katalogdaki aday sistemlerdir; açılım, ölçü ve uygunluk üretici tarafından teyit edilmelidir.','Katalogvorschläge; Öffnung, Maße und Eignung durch Hersteller bestätigen.','Systèmes candidats du catalogue ; ouverture, dimensions et compatibilité à confirmer par le fabricant.'),
+ systemMismatch:t('The entered series is not in the current filtered list. Verify it or select another.','Girilen seri mevcut filtrede bulunmuyor. Teyit edin veya başka sistem seçin.','Die eingegebene Serie ist nicht in der aktuellen Liste. Prüfen oder andere wählen.','La série saisie ne figure pas dans la liste filtrée. Vérifiez-la ou choisissez-en une autre.'),
+ noSystem:t('No matching catalogue system; enter a preference or leave blank.','Bu filtrede katalog sistemi yok; tercihinizi yazın veya boş bırakın.','Kein passendes Katalogsystem; Wunsch angeben oder freilassen.','Aucun système catalogue correspondant ; saisissez une préférence ou laissez vide.'),
  language:t('Output language','Çıktı dili','Ausgabesprache','Langue du document'),
  outputUnit:t('Output primary unit','Çıktının ana ölçü birimi','Hauptmaßeinheit','Unité principale du document'),
  sourceUnit:t('Original field unit','Sahada girilen birim','Originale Aufmaßeinheit','Unité originale du relevé'),
@@ -47,7 +65,7 @@ function dictionary(language){const t=(en,tr,de,fr)=>({en,tr,de,fr}[language]||e
  serverError:t('Request could not be verified. Local draft is preserved; reload the latest revision.','İstek doğrulanamadı. Yerel taslak korundu; son revizyonu yeniden yükleyin.','Anfrage nicht bestätigt. Lokaler Entwurf bleibt erhalten; neueste Revision erneut laden.','Requête non confirmée. Brouillon local conservé ; recharger la dernière révision.'),
  serverFinish:t('Save or discard the position being edited before saving a revision.','Revizyonu kaydetmeden önce düzenlenen pozu kaydedin veya iptal edin.','Bearbeitete Position vor dem Speichern einer Revision speichern oder verwerfen.','Enregistrer ou annuler la position en cours avant de sauvegarder une révision.'),
  revision:t('Draft revision','Taslak revizyonu','Entwurfsrevision','Révision du brouillon'),
- labels:[t('Position','Poz','Position','Position'),t('Location','Mahal','Ort','Emplacement'),t('Unit','Birim','Einheit','Unité'),t('Width','Genişlik','Breite','Largeur'),t('Height','Yükseklik','Höhe','Hauteur'),t('Quantity','Adet','Anzahl','Quantité'),t('Measurement basis','Ölçü türü','Maßgrundlage','Type de mesure'),t('Opening type','Açılım','Öffnung','Ouverture'),t('Material','Malzeme','Material','Matériau'),t('Preferred brand / series','Tercih edilen marka / seri','Bevorzugte Marke / Serie','Marque / série souhaitée'),t('Requested glazing','İstenen cam','Gewünschte Verglasung','Vitrage souhaité'),t('Finish / colour','Yüzey / renk','Oberfläche / Farbe','Finition / couleur'),t('Hardware','Donanım','Beschläge','Quincaillerie'),t('Quotation scope','Teklif kapsamı','Angebotsumfang','Périmètre du devis'),t('Site notes','Saha notları','Baustellennotizen','Notes de chantier'),t('Glass material','Cam malzemesi','Glasmaterial','Fourniture du vitrage'),t('Factory glazing','Fabrikada cam takma','Werksverglasung','Vitrage en usine'),t('Site installation','Saha montajı','Montage vor Ort','Pose sur chantier'),t('Freight','Nakliye','Fracht','Transport')],
+ labels:[t('Position','Poz','Position','Position'),t('Location','Mahal','Ort','Emplacement'),t('Unit','Birim','Einheit','Unité'),t('Width','En (genişlik)','Breite','Largeur'),t('Height','Boy (yükseklik)','Höhe','Hauteur'),t('Quantity','Adet (ürün sayısı)','Stückzahl','Quantité (éléments)'),t('Measurement basis','Ölçü türü','Maßgrundlage','Type de mesure'),t('Opening type','Açılım','Öffnung','Ouverture'),t('Material','Malzeme','Material','Matériau'),t('Preferred brand / series','Tercih edilen marka / seri','Bevorzugte Marke / Serie','Marque / série souhaitée'),t('Requested glazing','İstenen cam','Gewünschte Verglasung','Vitrage souhaité'),t('Finish / colour','Yüzey / renk','Oberfläche / Farbe','Finition / couleur'),t('Hardware','Donanım','Beschläge','Quincaillerie'),t('Quotation scope','Teklif kapsamı','Angebotsumfang','Périmètre du devis'),t('Site notes','Saha notları','Baustellennotizen','Notes de chantier'),t('Glass material','Cam malzemesi','Glasmaterial','Fourniture du vitrage'),t('Factory glazing','Fabrikada cam takma','Werksverglasung','Vitrage en usine'),t('Site installation','Saha montajı','Montage vor Ort','Pose sur chantier'),t('Freight','Nakliye','Fracht','Transport')],
  values:{
   window:t('Window','Pencere','Fenster','Fenêtre'),door:t('Door','Kapı','Tür','Porte'),sliding:t('Sliding system','Sürme sistem','Schiebesystem','Système coulissant'),
   request:t('Ask supplier to state separately','Üretici ayrı belirtsin','Gesondert ausweisen','À préciser séparément'),include:t('Request included','Dahil istensin','Inklusive anfragen','Inclure'),exclude:t('Request excluded','Hariç istensin','Exklusive anfragen','Exclure'),
@@ -77,7 +95,7 @@ const host=document.getElementById('project-summary');if(!host)return;
 const open=button(L.title,host,launch);open.id='field-survey-launch';open.hidden=true;
 const dialog=node('dialog',null,document.body);dialog.id='field-survey-dialog';dialog.setAttribute('aria-label',L.title);
 const printHost=node('article',null,document.body);printHost.id='field-survey-print';printHost.hidden=true;
-const drafts=new Map();let generation=0,request=null,server=null,formDirty=false;let selected=null,editing=-1,form,feedback,list,stats,lastInputUnit,outputLanguage,outputUnit,altMeasure,measureDiagram,revision;
+const drafts=new Map();let generation=0,request=null,server=null,formDirty=false;let selected=null,editing=-1,form,feedback,list,stats,lastInputUnit,outputLanguage,outputUnit,altMeasure,measureDiagram,revision,systemPicker,systemHelp,dimensionLabels,unitHint;
 const getRows=()=>drafts.get(selected)||[];
 function active(){return context()||null}
 function allowed(){const p=active();return p&&p.id===selected}
@@ -98,20 +116,42 @@ function svg(row,host,output=null,labels=L,outputLang=lang){
 function launch(){
  const p=active();if(!p)return;cancelRequest();selected=p.id;editing=-1;dialog.replaceChildren();
  const header=node('div',null,dialog);header.className='survey-header';node('h2',L.title,header);button(L.close,header,()=>dialog.close());node('p',p.code+' · '+p.name,dialog);
- node('p',L.warning,dialog).className='survey-note';node('p',L.local,dialog);
  form=node('form',null,dialog);form.id='field-survey-form';
- const category=node('select',null,node('label',L.category,form));category.name='category';for(const v of core.categories)category.add(new Option(L.values[v],v));
- for(const [i,key] of keys.entries()){
-  const label=node('label',L.labels[i],form),el=node(opts[key]?'select':key==='notes'?'textarea':'input',null,label);el.name=key;
+ // Keep every stored survey field and its schema; only the input layout changes.
+ const measurements=node('fieldset',null,form);measurements.className='survey-measurement-fields';node('legend',L.measurementTitle,measurements);
+ const system=node('fieldset',null,form);system.className='survey-system-fields';node('legend',L.systemTitle,system);
+ const preview=node('div',null,form);form.insertBefore(preview,system);preview.className='survey-live-preview';const previewHead=node('div',null,preview);previewHead.className='survey-preview-head';node('h3',L.previewTitle,previewHead);button(L.systemJump,previewHead,()=>system.scrollIntoView({block:'start'})).className='survey-preview-jump';altMeasure=node('p','',preview);altMeasure.setAttribute('aria-live','polite');measureDiagram=node('div',null,preview);node('p',L.warning,preview).className='survey-note';
+ const details=node('fieldset',null,form);details.className='survey-position-fields';node('legend',L.positionTitle,details);
+ const category=node('select',null,node('label',L.category,system));category.name='category';for(const v of core.categories)category.add(new Option(L.values[v],v));
+ const labelFor=key=>L.labels[keys.indexOf(key)];
+ const order=['unit','width','height','qty','basis','material','type','series','pos','zone','glass','finish','hardware','scope','notes','glassSupply','factoryGlazing','siteInstallation','freight'];
+ dimensionLabels={};
+ for(const key of order){
+  const region=['unit','width','height','qty','basis'].includes(key)?measurements:['material','type','series'].includes(key)?system:details;
+  if(key==='series'){
+   const wrap=node('label',L.catalogueSystem,region);wrap.className='survey-system-choice';systemPicker=node('select',null,wrap);systemPicker.id='field-survey-system-picker';
+   systemHelp=node('small',L.systemNote,wrap);systemHelp.id='field-survey-system-hint';systemPicker.setAttribute('aria-describedby',systemHelp.id);
+  }
+  const label=node('label',null,region),caption=node('span',labelFor(key),label),el=node(opts[key]?'select':key==='notes'?'textarea':'input',null,label);label.dataset.surveyField=key;el.name=key;
   if(opts[key])for(const v of opts[key])el.add(new Option(L.values[v]||v,v));
-  else if(['width','height','qty'].includes(key)){el.type=key==='qty'?'number':'text';if(key==='qty'){el.step='1';el.min='1'}else{el.inputMode='text';el.placeholder='60 1/8 / 152.4'}el.required=true}
-  else {el.maxLength=key==='pos'?30:key==='notes'?500:160;if(key==='pos')el.required=true;}
+  else if(['width','height','qty'].includes(key)){
+   el.type=key==='qty'?'number':'text';if(key==='qty'){el.step='1';el.min='1';el.max='999';el.inputMode='numeric';node('small',L.quantityHint,label)}
+   else{el.maxLength=40;el.autocomplete='off';label.classList.add('survey-dimension');dimensionLabels[key]=caption;node('small',key==='width'?L.widthHint:L.heightHint,label)}
+   el.required=true;
+  }else {el.maxLength=key==='pos'?30:key==='notes'?500:160;if(key==='pos')el.required=true;}
+  if(key==='unit'){unitHint=node('small',L.metricHint,label);unitHint.id='field-survey-unit-hint'}
+  if(key==='width'||key==='height')el.setAttribute('aria-describedby','field-survey-unit-hint');
  }
- const preview=node('div',null,form);preview.className='survey-live-preview';altMeasure=node('p','',preview);measureDiagram=node('div',null,preview);form.addEventListener('input',e=>{formDirty=true;if(e.target.name!=='unit')updateMeasure()});form.elements.unit.addEventListener('change',()=>{const next=form.elements.unit.value;const fields=['width','height'].filter(k=>form.elements[k].value.trim());if(fields.length&&lastInputUnit!==next){if(!window.confirm(L.convertAsk)){form.elements.unit.value=lastInputUnit;updateMeasure();return}try{const values=fields.map(k=>[k,core.convert(form.elements[k].value,lastInputUnit,next)]);for(const [k,v] of values)form.elements[k].value=String(Number(v.toFixed(8)))}catch{form.elements.unit.value=lastInputUnit;feedback.textContent=L.invalid;return}}lastInputUnit=next;updateMeasure()});
+ function onSystemChange(){if(systemPicker.value){form.elements.series.value=systemPicker.value;const match=systemCandidates().find(item=>item.name===systemPicker.value);if(match&&form.elements.material.value==='undecided')form.elements.material.value=match.material;formDirty=true;refreshSystemPicker();updateMeasure()}}
+ systemPicker.addEventListener('change',onSystemChange);
+ const jump=button(L.previewJump,system,()=>preview.scrollIntoView({block:'nearest'}));jump.className='survey-preview-jump';
+ form.addEventListener('input',e=>{if(e.target===systemPicker)return;formDirty=true;if(e.target.name==='unit')return;if(['category','material','type','series'].includes(e.target.name))refreshSystemPicker();updateMeasure()});
+ for(const key of ['category','material','type'])form.elements[key].addEventListener('change',()=>{formDirty=true;refreshSystemPicker();updateMeasure()});
+ form.elements.unit.addEventListener('change',()=>{const next=form.elements.unit.value;const fields=['width','height'].filter(k=>form.elements[k].value.trim());if(fields.length&&lastInputUnit!==next){if(!window.confirm(L.convertAsk)){form.elements.unit.value=lastInputUnit;updateMeasure();return}try{const values=fields.map(k=>[k,core.convert(form.elements[k].value,lastInputUnit,next)]);for(const [k,v] of values)form.elements[k].value=String(Number(v.toFixed(8)))}catch{form.elements.unit.value=lastInputUnit;feedback.textContent=L.invalid;updateMeasure();return}}lastInputUnit=next;updateMeasure()});
  const submit=node('button',L.save,form);submit.type='submit';icon(submit,'save');
  form.onsubmit=e=>{e.preventDefault();if(!allowed()||request)return;try{const rows=getRows().slice(),r=core.normalize(Object.fromEntries(new FormData(form)));if(editing<0)rows.push(r);else rows[editing]=r;drafts.set(selected,core.normalizeRows(rows));reset();render();feedback.textContent=''}catch{feedback.textContent=L.invalid}};
  feedback=node('p','',dialog);feedback.setAttribute('role','status');stats=node('p','',dialog);list=node('div',null,dialog);list.className='survey-list';
- const tools=node('div',null,dialog);tools.className='survey-actions';
+ node('p',L.local,dialog);const tools=node('div',null,dialog);tools.className='survey-actions';
  outputLanguage=node('select',null,node('label',L.language,tools));for(const [v,n] of [['tr','Türkçe'],['en','English'],['de','Deutsch'],['fr','Français']])outputLanguage.add(new Option(n,v));outputLanguage.value=lang;outputLanguage.id='field-survey-output-language';
  outputUnit=node('select',null,node('label',L.outputUnit,tools));for(const [v,n] of [['original',L.sourceUnit],['in','in'],['cm','cm'],['mm','mm']])outputUnit.add(new Option(n,v));
  outputUnit.id='field-survey-output-unit';revision=node('input',null,node('label',L.revision,tools));revision.value='R0';revision.maxLength=24;
@@ -231,14 +271,49 @@ async function saveRevision(){
  }catch(err){if(current(ticket)){server.head=null;server.saved=null;server.history.replaceChildren();server.status.textContent=err.conflict?L.serverConflict:L.serverError}}
  finally{finish(ticket)}
 }
-function updateMeasure(){if(!form||!altMeasure)return;measureDiagram.replaceChildren();try{const row=core.normalize({...Object.fromEntries(new FormData(form)),pos:form.elements.pos.value||'—'}),f=new Intl.NumberFormat(lang,{maximumFractionDigits:4});const other=row.unit==='in'?'cm':'in';altMeasure.textContent=L.alt+': '+f.format(core.convert(row.width,row.unit,other))+' × '+f.format(core.convert(row.height,row.unit,other))+' '+other;svg(row,measureDiagram)}catch{altMeasure.textContent=''}}
-function reset(){editing=-1;formDirty=false;form.reset();form.elements.qty.value='1';lastInputUnit=form.elements.unit.value;form.elements.material.value='undecided';form.elements.scope.value='both';form.elements.pos.value=String(getRows().length+1).padStart(3,'0');feedback&&(feedback.textContent='');updateMeasure()}
+// The available catalogue entries are source-backed candidates, not a compatibility claim.
+function systemCandidates(){
+ if(!form)return [];
+ const {category,material,type}=form.elements,sliding=category.value==='sliding'||type.value.startsWith('sliding'),door=category.value==='door';
+ return (window.werkarCatalog||[]).filter(p=>{
+  if(p.brand==='Enderpen')return !sliding&&(material.value!=='aluminium')&&p.model==='PVC profil';
+  if(p.brand!=='KLEIDCO'||material.value==='pvc')return false;
+  if(sliding)return p.series==='Sürme';
+  if(p.series!=='Doğrama')return false;
+  return door?p.model==='Kapı'||p.model==='Katlanır kapı':p.model==='Alüminyum sistem';
+ }).map(p=>({name:p.brand+' · '+p.code,material:p.brand==='Enderpen'?'pvc':'aluminium'}));
+}
+function refreshSystemPicker(){
+ if(!systemPicker||!form)return;
+ const current=form.elements.series.value,items=systemCandidates(),matched=items.some(x=>x.name===current);
+ systemPicker.replaceChildren(new Option(L.chooseSystem,''));
+ for(const item of items)systemPicker.add(new Option(item.name,item.name));systemPicker.value=matched?current:'';
+ systemHelp.textContent=L.systemNote+(current&&!matched?' '+L.systemMismatch:!items.length?' '+L.noSystem:'');
+}
+function updateMeasure(){
+ if(!form||!altMeasure)return;
+ const {unit,width,height,type,material,category}=form.elements,chosen=unit.value,examples={mm:['1500','1200'],cm:['150','120'],in:['60 1/8','48']};
+ for(const [index,el] of [width,height].entries()){dimensionLabels[el.name].textContent=L.labels[el.name==='width'?3:4]+' ('+chosen+')';el.placeholder=examples[chosen][index];el.inputMode=chosen==='in'?'text':'decimal'}
+ unitHint.textContent=chosen==='in'?L.inchHint:L.metricHint;
+ measureDiagram.replaceChildren();
+ if(!width.value.trim()||!height.value.trim()){altMeasure.textContent=L.previewEmpty;return}
+ try{
+  // Preview depends only on measurements and opening, not an unfinished quantity/position.
+  const row=core.normalize({pos:'—',unit:chosen,width:width.value,height:height.value,qty:1,basis:'opening',type:type.value,material:material.value,category:category.value,scope:'both'}),f=new Intl.NumberFormat(lang,{maximumFractionDigits:4});
+  const other=row.unit==='in'?'cm':'in';
+  const actual=L.labels[3]+': '+row.width+' '+row.unit+' · '+L.labels[4]+': '+row.height+' '+row.unit;
+  altMeasure.textContent=actual+' · '+L.alt+': '+f.format(core.convert(row.width,row.unit,other))+' × '+f.format(core.convert(row.height,row.unit,other))+' '+other;
+  svg(row,measureDiagram);node('small',L.values[row.category]+' · '+L.values[row.type]+(form.elements.series.value?' · '+form.elements.series.value:''),measureDiagram);
+  node('small',L.view,measureDiagram);
+ }catch{altMeasure.textContent=L.previewInvalid}
+}
+function reset(){editing=-1;formDirty=false;form.reset();form.elements.qty.value='1';lastInputUnit=form.elements.unit.value;form.elements.material.value='undecided';form.elements.scope.value='both';form.elements.pos.value=String(getRows().length+1).padStart(3,'0');feedback&&(feedback.textContent='');refreshSystemPicker();updateMeasure()}
 function render(){
  const rows=getRows(),sum=core.totals(rows);stats.textContent=sum.positions+' '+L.labels[0]+' · '+sum.qty+' '+L.labels[5]+' · '+new Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(sum.area)+' m²';
  list.replaceChildren();if(!rows.length)node('p',L.missing,list);
  rows.forEach((r,i)=>{const card=node('div',null,list);card.className='survey-card';node('strong',r.pos+' · '+L.values[r.category]+' · '+(r.zone||L.values[r.type]),card);svg(r,card);node('p',r.width+' × '+r.height+' '+r.unit+' · '+r.qty+' × · '+L.values[r.basis],card);
  const actions=node('div',null,card);actions.className='survey-actions';
- button(L.edit,actions,()=>{if(request)return;editing=i;formDirty=true;for(const k of ['category',...keys])form.elements[k].value=r[k];lastInputUnit=form.elements.unit.value;updateMeasure();form.elements.pos.focus()});
+ button(L.edit,actions,()=>{if(request)return;editing=i;formDirty=true;for(const k of ['category',...keys])form.elements[k].value=r[k];lastInputUnit=form.elements.unit.value;refreshSystemPicker();updateMeasure();form.elements.width.focus()});
  button(L.remove,actions,()=>{if(request)return;drafts.set(selected,rows.filter((_,index)=>index!==i));reset();render()});
  });
 }

@@ -13,3 +13,42 @@
 @media print{.survey-print-card{break-inside:avoid;page-break-inside:avoid}.survey-print-card svg{max-width:195px}.survey-print-card dl{margin-top:5px;gap:3px}.survey-letterhead{border-bottom:2px solid #ad2638;padding-bottom:8px}}
 @media print{.survey-print-card+.survey-print-card{break-before:page;page-break-before:always}.survey-print-card small{display:block}.survey-print-card dl{font-size:10.5pt}.survey-print-card p{font-size:10.5pt}}
 @media print{html,body.survey-printing{background:#fff!important}.survey-print-layout{display:grid;grid-template-columns:42% 58%;gap:10px;align-items:start}.survey-print-layout svg{max-width:100%;height:auto}.survey-print-layout dl{margin:0;padding-right:10px}.survey-print-layout dl>dt{font-weight:600}.survey-print-card{padding:10px 0}.survey-letterhead img{width:182px;max-height:68px}.survey-print-card p{padding-top:8px;margin:8px 0}.survey-print-layout small{margin:4px 0;font-size:9pt}}
+
+/* R40: place an understandable measured elevation beside the dimensions, not after all quote details. */
+#field-survey-form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;min-width:0}
+#field-survey-form fieldset{min-width:0;border:1px solid #cbd6de;border-radius:8px;margin:0;padding:12px;display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#field-survey-form legend{font-weight:750;padding:0 4px;color:#172b39}
+#field-survey-form fieldset label{min-width:0;overflow-wrap:anywhere}
+#field-survey-form fieldset small{color:#526574;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+#field-survey-form .survey-measurement-fields label[data-survey-field=unit],#field-survey-form .survey-measurement-fields label[data-survey-field=basis],#field-survey-form .survey-measurement-fields label[data-survey-field=qty]{grid-column:1/-1}
+#field-survey-form .survey-system-fields,#field-survey-form .survey-position-fields{grid-column:1/-1}
+#field-survey-form .survey-system-fields>label:first-of-type,#field-survey-form .survey-system-choice,#field-survey-form [data-survey-field=series],#field-survey-form [data-survey-field=notes]{grid-column:1/-1}
+#field-survey-form .survey-live-preview{grid-column:auto;margin:0;min-width:0;display:grid;gap:5px;overflow-wrap:anywhere}
+#field-survey-form .survey-live-preview h3{margin:0;color:#1b3f54;font-size:16px}
+#field-survey-form .survey-live-preview p{margin:3px 0;font-size:14px;line-height:1.4}
+#field-survey-form .survey-live-preview svg{max-width:340px}
+#field-survey-form .survey-live-preview small{display:block;text-align:center;font-size:12px;margin-top:3px;color:#40596a}
+#field-survey-form>button[type=submit]{grid-column:1/-1;min-height:44px}
+#field-survey-form input,#field-survey-form select,#field-survey-form textarea{min-height:44px}
+@media(max-width:600px){
+ #field-survey-form{grid-template-columns:minmax(0,1fr)}
+ #field-survey-form .survey-live-preview{grid-column:1/-1}
+ #field-survey-form fieldset{padding:9px;gap:8px}
+ #field-survey-form .survey-position-fields,#field-survey-form .survey-system-fields{grid-template-columns:minmax(0,1fr)}
+ #field-survey-dialog{padding:12px}
+}
+/* Override the panel's generic compact checkbox-fieldset layout for full-width survey editors. */
+#field-survey-form fieldset label{display:grid;align-items:start;gap:4px}
+#field-survey-form fieldset label>span{line-height:1.3;overflow-wrap:normal}
+#field-survey-form fieldset label>input,#field-survey-form fieldset label>select,#field-survey-form fieldset label>textarea{width:100%;max-width:100%;min-width:0;font-size:16px}
+#field-survey-form .survey-measurement-fields [data-survey-field=qty] input{max-width:150px}
+#field-survey-form .survey-system-fields>.survey-preview-jump{grid-column:1/-1;min-height:44px;background:#fff;color:#163548;border-color:#b9c9d3}
+#field-survey-dialog .survey-header{display:flex;flex-wrap:nowrap;gap:8px;align-items:flex-start}
+#field-survey-dialog .survey-header h2{flex:1;min-width:0;font-size:18px;overflow-wrap:anywhere}
+#field-survey-dialog .survey-header button{flex:none;min-height:44px}
+#field-survey-dialog .survey-note{font-size:13px;line-height:1.4;margin:8px 0}
+@media(max-width:360px){#field-survey-form .survey-dimension>span{font-size:13px}}
+#field-survey-form .survey-preview-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}
+#field-survey-form .survey-preview-head h3{flex:1 1 120px}
+#field-survey-form .survey-preview-head button{min-height:44px;background:#fff;color:#163548;border-color:#b9c9d3;padding:6px 8px;font-size:13px}
+@media(max-width:600px){#field-survey-form .survey-live-preview svg{max-width:260px}}
