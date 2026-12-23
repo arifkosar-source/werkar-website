@@ -85,7 +85,7 @@ label > .help-icon { justify-self: start; }
 #brand-paper dl { display:grid; grid-template-columns:max-content 1fr; gap:.6rem; }
 #brand-paper dt { font-weight:bold; text-transform:capitalize; }
 #brand-paper dd { margin:0; overflow-wrap:anywhere; }
-@media (max-width:760px) {
+@media (max-width:760px), (max-width:950px) and (max-height:500px) and (pointer:coarse) {
   #panel { grid-template-columns:1fr; }
   #management-nav { position:static; flex-direction:row; flex-wrap:wrap; }
 }
@@ -149,7 +149,7 @@ main > h1 { font-size:21px; margin:0 0 12px; }
 .project-information-grid { gap:10px 14px; }
 .project-information-grid dd { background:#f7f8f9; border:1px solid #e5e7eb; padding:7px 9px; }
 #panel input:focus-visible, #panel select:focus-visible, #panel button:focus-visible { outline:2px solid #a80d24; outline-offset:2px; }
-@media (max-width:760px) {
+@media (max-width:760px), (max-width:950px) and (max-height:500px) and (pointer:coarse) {
   body > header, main, main:has(#project-directory:not([hidden])) { padding:12px; }
   #panel input:not([type=checkbox]), #panel select, #panel button:not(.help-icon) { min-height:44px; }
 }
@@ -167,7 +167,7 @@ main > h1 { font-size:21px; margin:0 0 12px; }
 .catalogue-grid ul { padding-left: 1rem; max-height: 12rem; overflow: auto; }
 
 /* Compact mobile navigation immediately after the active-project chooser; no capability changes. */
-@media(max-width:760px){
+@media (max-width:760px), (max-width:950px) and (max-height:500px) and (pointer:coarse){
  #management-nav{display:none;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:6px;margin:0 0 13px}
  #management-nav.mobile-menu-open{display:grid}
  #management-nav>button,#management-nav>.help-menu-row{min-width:0;width:100%}
@@ -194,7 +194,7 @@ main > h1 { font-size:21px; margin:0 0 12px; }
 
 /* Mobile-only page-owned hamburger in the existing dark header. Desktop menu remains visible. */
 #management-menu-toggle{display:none}
-@media(max-width:760px){
+@media (max-width:760px), (max-width:950px) and (max-height:500px) and (pointer:coarse){
  #management-menu-toggle:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#fff;color:#172b39;border:1px solid #cfd3d8;border-radius:5px;min-height:44px;padding:8px 12px;font-size:14px;font-weight:700}
  #management-menu-toggle[aria-expanded="true"]{background:#fce9eb;color:#a80d24;border-color:#c8102e}
  .management-hamburger{display:inline-block;position:relative;width:19px;height:14px;border-top:2px solid currentColor;border-bottom:2px solid currentColor;flex:none}
@@ -242,7 +242,7 @@ main,main:has(#project-directory:not([hidden])){max-width:1920px}
  #panel>.project-sidebar{position:sticky;top:0;z-index:25;background:#f5f6f7;padding-bottom:4px}
  [data-operational-page]{scroll-margin-top:calc(var(--workspace-context-height,130px) + 8px)}
 }
-@media(max-width:760px){
+@media (max-width:760px), (max-width:950px) and (max-height:500px) and (pointer:coarse){
  #panel>.project-sidebar{gap:5px;grid-template-columns:minmax(0,1fr) auto}
  #panel .project-sidebar #project-picker{padding:0}
  #project-directory>summary{font-size:12px;padding:9px 7px;min-height:44px}
@@ -250,4 +250,47 @@ main,main:has(#project-directory:not([hidden])){max-width:1920px}
  #supplier-context-toolbar{position:relative}
  #supplier-context-toolbar details{position:static}
  #supplier-context-toolbar details>.workspace-menu-popover,#supplier-context-toolbar details:last-child>.workspace-menu-popover{left:0;right:auto;max-width:100%;box-sizing:border-box}
+}
+
+/* R39: management mobile controls share the available screen width.
+   Keep the desktop menu, permission gates and scrollable data tables intact. */
+@media screen and (max-width:760px), screen and (max-width:950px) and (max-height:500px) and (pointer:coarse){
+  body > header{padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left));gap:8px}
+  body > header .panel-brand{max-width:100%;min-width:0}
+  .management-header-actions{display:grid;width:100%;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-width:0;margin-inline-start:0}
+  .management-language{justify-self:start;min-width:0}
+  .management-language .wk-picker-toggle{min-height:44px;font-size:14px}
+  /* The management flag sits on the left on mobile, unlike the desktop flag. */
+  .management-language .wk-picker-options{left:0;right:auto;min-width:0;width:min(208px,calc(100vw - 32px));max-height:min(280px,calc(100dvh - 120px));overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+  .management-language .wk-picker-options a{min-height:44px;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+  #help-launch{margin:0;justify-self:end;max-width:100%;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+  #management-menu-toggle:not([hidden]){grid-column:1/-1;justify-self:stretch;min-height:44px;width:100%}
+  main,main:has(#project-directory:not([hidden])){padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+  #panel>.project-sidebar{position:relative}
+  #project-picker-disclosure,#project-directory{position:static}
+  #project-picker-items,#project-directory>.workspace-menu-popover{left:0;right:0;top:100%;width:100%;max-width:100%;max-height:min(50dvh,360px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
+  #project-picker-items button,#project-directory-items button,#supplier-context-toolbar .workspace-menu-popover button{min-height:44px;white-space:normal}
+  #supplier-context-toolbar details{flex:1 1 130px;min-width:0}
+  #supplier-context-toolbar details>summary{min-height:44px;overflow-wrap:anywhere}
+  #supplier-context-toolbar details>.workspace-menu-popover,#supplier-context-toolbar details:last-child>.workspace-menu-popover{width:100%;max-height:min(50dvh,360px);overflow:auto;overscroll-behavior:contain}
+  #management-nav:not(.mobile-menu-open){display:none}
+  #management-nav.mobile-menu-open{display:grid;grid-template-columns:minmax(0,1fr);padding:0;border:0;background:transparent}
+  #management-nav button:not(.help-icon){min-height:44px;white-space:normal}
+  .form-options{min-width:0;max-width:100%;box-sizing:border-box;max-height:min(16rem,42dvh);overscroll-behavior:contain}
+  .form-options li{min-height:44px;display:flex;align-items:center}
+  /* A 16 px editor prevents Safari from zooming in unexpectedly on focus. */
+  #panel input:not([type=checkbox]):not([type=radio]),#panel select,#panel textarea,dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog textarea{font-size:16px}
+  .help-popup{max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;overflow-wrap:anywhere}
+  .help-drawer-head,.brand-print-tools{flex-wrap:wrap;gap:8px}
+  #help-drawer{width:100%;max-width:100%;height:100dvh;max-height:100dvh;overflow:auto}
+  #help-drawer [data-help-close],#brand-print .brand-print-tools button{min-height:44px}
+  #brand-print{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box}
+}
+@media screen and (max-width:760px), screen and (max-width:950px) and (max-height:500px) and (pointer:coarse){
+  body dialog[id^="project-lifecycle-"],#supplier-status-dialog{width:min(640px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:14px;overflow:auto;box-sizing:border-box;overflow-wrap:anywhere}
+  body dialog[id^="project-lifecycle-"] form{grid-template-columns:minmax(0,1fr)}
+  body dialog[id^="project-lifecycle-"] .lifecycle-actions{flex-wrap:wrap;justify-content:stretch}
+  body dialog[id^="project-lifecycle-"] .lifecycle-actions button,#supplier-status-dialog button{min-height:44px;flex:1 1 120px;white-space:normal}
+  body dialog[id^="project-lifecycle-"] .lifecycle-body :is(input,select,textarea){font-size:16px;min-width:0;max-width:100%}
+  #supplier-status-dialog textarea{width:100%;min-width:0}
 }
