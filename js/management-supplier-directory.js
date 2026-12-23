@@ -9,6 +9,7 @@ const L={
  newCompany:tr('Add company','Firma ekle','Firma hinzufügen','Ajouter une entreprise'), newContact:tr('Add contact','Kişi ekle','Kontakt hinzufügen','Ajouter un contact'),
  name:tr('Company name','Firma adı','Firmenname','Nom entreprise'), first_name:tr('First name','Adı','Vorname','Prénom'), last_name:tr('Last name','Soyadı','Nachname','Nom'),
  titleField:tr('Original job title','Kartvizitteki unvan','Originaltitel','Fonction originale'),standard_title:tr('Standard title (review)','Standart unvan (kontrol edin)','Standardfunktion (prüfen)','Fonction standard (vérifier)'),standardUnknown:tr('Unspecified','Belirtilmemiş','Nicht angegeben','Non précisée'), email:tr('Email','E-posta','E-Mail','E-mail'), phone:tr('Office phone','Şirket telefonu','Bürotelefon','Téléphone bureau'),
+ personDetails:tr('Personal contact details','Yetkili kişi bilgileri','Persönliche Kontaktdaten','Coordonnées du contact'),linkedFirm:tr('Linked company details','Bağlı firma bilgileri','Daten des verknüpften Unternehmens','Informations de l’entreprise liée'),personPhone:tr('Direct work phone','Yetkilinin iş telefonu','Direkte Geschäftsnummer','Téléphone professionnel direct'),companySector:tr('Company sector (inherited)','Firma sektörü (bağlı firmadan)','Branche des Unternehmens (übernommen)','Secteur de l’entreprise (hérité)'),companyStatus:tr('Company directory status','Firma rehber durumu','Firmenstatus im Verzeichnis','Statut de l’entreprise dans l’annuaire'),firmReadOnly:tr('Read-only information from the linked company; edit it on the company card.','Bağlı firmadan gelen salt okunur bilgiler; değişiklik firma kartından yapılır.','Schreibgeschützte Daten des verknüpften Unternehmens; auf der Firmenkarte bearbeiten.','Données en lecture seule de l’entreprise liée ; modifier sur sa fiche.'),firmUnavailable:tr('Linked company information could not be refreshed. Showing the last loaded values.','Bağlı firma bilgileri yenilenemedi. Son yüklenen bilgiler gösteriliyor.','Verknüpfte Firmendaten konnten nicht aktualisiert werden. Zuletzt geladene Werte werden angezeigt.','Les données de l’entreprise liée n’ont pas pu être actualisées. Dernières valeurs chargées affichées.'),
  companyEmail:tr('Company email','Kurumsal e-posta','Firmen-E-Mail','E-mail entreprise'),personEmail:tr('Contact email','Yetkili e-postası','Kontakt-E-Mail','E-mail du contact'),fax:tr('Fax','Faks','Fax','Fax'),website:tr('Website','İnternet sitesi','Website','Site web'),
  mobile:tr('Mobile','Cep telefonu','Mobiltelefon','Mobile'), notes:tr('Notes','Notlar','Notizen','Notes'),status:tr('Directory status','Rehber durumu','Kontaktstatus','Statut annuaire'),
  prospect:tr('Prospect','Potansiyel firma','Interessent','Prospect'),active:tr('Active','Aktif','Aktiv','Actif'),passive:tr('Passive','Pasif','Passiv','Passif'),
@@ -53,13 +54,30 @@ function contactLinks(parent,row){
  const actions=n('div',null,parent);actions.className='directory-actions';
  if(row.email&&/^[^\s@?&#]+@[^\s@?&#]+$/.test(row.email)){const a=n('a',row.email,actions);icon(a,'mail');a.href='mailto:'+encodeURIComponent(row.email).replace('%40','@');a.setAttribute('aria-label',(row.company_id?L.personEmail:L.companyEmail)+': '+row.email);}
  for(const key of ['phone','mobile'])if(row[key]&&/^\+?[0-9 ().-]{3,60}$/.test(row[key])){
-  const a=n('a',label(key)+': '+row[key],actions);icon(a,'phone');a.href='tel:'+row[key].replace(/[^+0-9]/g,'');
+  const a=n('a',(key==='phone'&&row.company_id?L.personPhone:label(key))+': '+row[key],actions);icon(a,'phone');a.href='tel:'+row[key].replace(/[^+0-9]/g,'');
  }
  const mobile=String(row.mobile||'').trim().replace(/[ ().-]/g,'');
  if(/^\+[1-9]\d{7,14}$/.test(mobile)){const a=n('a','WhatsApp',actions);icon(a,'chat');a.href='https://wa.me/'+mobile.slice(1);a.target='_blank';a.rel='noopener noreferrer';}
  if(row.fax){const text=n('span',L.fax+': '+row.fax,actions);text.className='directory-fax'}
  const website=safeWebsite(row.website);if(website){const a=n('a',row.website,actions);a.href=website;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',L.website+': '+row.website)}
  if(!actions.children.length)actions.remove();
+}
+function renderLinkedFirm(block,company){
+ block.replaceChildren();n('h4',L.linkedFirm,block);n('strong',company?.name||L.standardUnknown,block).className='directory-linked-name';
+ const list=n('dl',null,block),field=(key,value,code)=>{n('dt',key,list);const node=n('dd',value,list);node.dataset.linkedField=code};
+ field(L.companySector,sectorLabels[company?.sector]||L.standardUnknown,'sector');field(L.companyStatus,L[company?.status]||L.standardUnknown,'status');
+ if(company)contactLinks(block,company);n('small',L.firmReadOnly,block).className='directory-linked-note';
+}
+function linkedFirmBlock(parent,company){const block=n('section',null,parent);block.className='directory-linked-firm';block.setAttribute('aria-label',L.linkedFirm);renderLinkedFirm(block,company);return block}
+async function refreshLinkedFirm(block,id,valid,onRefresh){
+ if(!id||!access().read)return;const current=epoch;
+ try{const fresh=await api();if(current!==epoch||!access().read||!block.isConnected||!valid())return;const company=(fresh.companies||[]).find(c=>c.id===id);if(!company){renderLinkedFirm(block,null);return}
+  const index=state.companies.findIndex(c=>c.id===id);if(index>=0)state.companies[index]=company;
+  // Keep the already-mounted list/group captions in sync without rebuilding or losing scroll/back state.
+  for(const row of results.querySelectorAll('[data-linked-company-id]'))if(row.dataset.linkedCompanyId===id){const name=row.querySelector('.directory-row-company');if(name)name.textContent=company.name}
+  for(const group of results.querySelectorAll('[data-company-group-id]'))if(group.dataset.companyGroupId===id){const name=group.querySelector(':scope > .directory-list-row .directory-row-name'),meta=group.querySelector(':scope > .directory-list-row .directory-row-company');if(name)name.textContent=company.name;if(meta)meta.textContent=[L[company.status],sectorLabels[company.sector]||L.standardUnknown].filter(Boolean).join(' · ')}
+  renderLinkedFirm(block,company);onRefresh?.(company);
+ }catch{if(current===epoch&&access().read&&block.isConnected&&valid())n('p',L.firmUnavailable,block).setAttribute('role','status')}
 }
 function itemDetail(parent,row,keys){const dl=n('dl',null,parent);for(const key of keys)if(row[key]){n('dt',label(key),dl);n('dd',key==='status'?L[row[key]]:key==='sector'?(sectorLabels[row[key]]||row[key]):row[key],dl);}if(!dl.children.length)dl.remove()}
 function matches(row,q,fields){
@@ -70,9 +88,14 @@ function matches(row,q,fields){
 }
 const listLang=window.werkarRequestedLanguage||'en';
 const collator=new Intl.Collator(listLang,{sensitivity:'base',numeric:true});
-const peopleLabel=tr('People','Kişiler','Personen','Contacts');
-const firmsLabel=tr('Companies','Firmalar','Firmen','Entreprises');
+const peopleLabel=tr('By person','Kişiye göre','Nach Person','Par personne');
+const firmsLabel=tr('By company','Firmaya göre','Nach Firma','Par entreprise');
+const orderLabel=tr('Order the same directory','Aynı rehberin sıralaması','Sortierung desselben Verzeichnisses','Ordre du même annuaire');
+const groupEmpty=tr('No contacts recorded for this company','Bu firmaya henüz kişi kaydedilmemiş','Keine Kontakte für dieses Unternehmen erfasst','Aucun contact enregistré pour cette entreprise');
 const displayPerson=c=>[c.first_name,c.last_name].filter(Boolean).join(' ');
+// Imported labels explicitly confirmed by the user; presentation only, no nationality inference or identity changes.
+const visiblePerson=c=>[String(c.first_name||'').replace(/^(?:🇹🇷|🇨🇳)\uFE0F?\s*|^(?:TR|CN)\s+(?=\S)/u,''),c.last_name].filter(Boolean).join(' ');
+const originalNameLabel=tr('Original imported name','Orijinal aktarım adı','Ursprünglicher Importname','Nom importé original');
 let mode='people',viewButtons={},expanded=new Set(),exportIds=new Set(),transferHost=null,transferOpen=false,importBusy=false,transferVersion=0;
 const formats=window.werkarContactFormats;
 function switchView(next){if(importBusy)return;mode=next;editor.replaceChildren();render()}
@@ -90,21 +113,22 @@ const backList=tr('Back to directory','Fihriste dön','Zurück zum Verzeichnis',
 function showPersonDetail(body,contact,c,summary){
  const row=body.parentElement,scrollX=results.scrollLeft,scrollY=window.scrollY;
  detail.replaceChildren();detail.hidden=false;results.hidden=true;
- const back=btn(detail,backList,()=>{row.append(body);detail.replaceChildren();detail.hidden=true;results.hidden=false;summary.setAttribute('aria-expanded','false');results.scrollLeft=scrollX;summary.focus({preventScroll:true});window.scrollTo(0,scrollY)});back.className='directory-back';icon(back,'back');
- n('h3',displayPerson(contact),detail).className='directory-detail-name';
- n('p',[c.name,contact.title||titles[contact.standard_title]].filter(Boolean).join(' · '),detail).className='directory-detail-subtitle';
- detail.append(body);summary.setAttribute('aria-expanded','true');back.focus({preventScroll:true});detail.scrollIntoView({block:'nearest'});
+ const back=btn(detail,backList,()=>{body.querySelector('.directory-linked-firm')?.remove();row.append(body);detail.replaceChildren();detail.hidden=true;results.hidden=false;summary.setAttribute('aria-expanded','false');results.scrollLeft=scrollX;summary.focus({preventScroll:true});window.scrollTo(0,scrollY)});back.className='directory-back';icon(back,'back');
+ n('h3',visiblePerson(contact),detail).className='directory-detail-name';if(visiblePerson(contact)!==displayPerson(contact))n('small',originalNameLabel+': '+displayPerson(contact),detail).className='directory-original-name';
+ const subtitle=n('p',[c.name,contact.title||titles[contact.standard_title]].filter(Boolean).join(' · '),detail);subtitle.className='directory-detail-subtitle';
+ detail.append(body);const linked=linkedFirmBlock(body,state.companies.find(x=>x.id===contact.company_id)||c);refreshLinkedFirm(linked,contact.company_id,()=>!detail.hidden&&detail.contains(linked),company=>{subtitle.textContent=[company.name,contact.title||titles[contact.standard_title]].filter(Boolean).join(' · ')});summary.setAttribute('aria-expanded','true');back.focus({preventScroll:true});detail.scrollIntoView({block:'nearest'});
 }
 function contactRow(contact,c,container){
- const body=rowSection(displayPerson(contact),c.name,contact.title||titles[contact.standard_title]||'', 'person:'+contact.id,container);
- body.classList.add('directory-contact');body.parentElement.parentElement.classList.add('directory-person-line');
+ const body=rowSection(visiblePerson(contact),c.name,contact.title||titles[contact.standard_title]||'', 'person:'+contact.id,container);
+ body.classList.add('directory-contact');body.parentElement.parentElement.classList.add('directory-person-line');body.parentElement.parentElement.dataset.linkedCompanyId=c.id;
  const row=body.parentElement,summary=row.querySelector('summary');row.open=false;summary.setAttribute('aria-expanded','false');summary.setAttribute('aria-controls','directory-person-detail');summary.addEventListener('click',e=>{e.preventDefault();showPersonDetail(body,contact,c,summary)});
- const primary=contact.mobile||contact.phone;if(primary&&/^\+?[0-9 ().-]{3,60}$/.test(primary)){const a=n('a',primary,body.parentElement.parentElement);a.className='directory-list-phone';icon(a,'phone');a.href='tel:'+primary.replace(/[^+0-9]/g,'');a.setAttribute('aria-label',(contact.mobile?L.mobile:L.phone)+': '+primary)}
- const standard=titles[contact.standard_title];if(standard&&norm(standard)!==norm(contact.title))n('p',tr('Standard title','Standart unvan','Standardfunktion','Fonction standard')+': '+standard,body).className='directory-meta';
- if(contact.status==='passive')n('p',L.passive,body).className='directory-meta';
- contactLinks(body,contact);if(contact.notes)itemDetail(body,contact,['notes']);
- if(access().write)btn(body,L.edit,()=>edit('contact',contact));
- if(formats&&transferOpen&&mode==='people'){const label=n('label',null,body.parentElement.parentElement);label.className='directory-export-check';const check=n('input',null,label);check.type='checkbox';check.checked=exportIds.has(contact.id);check.setAttribute('aria-label',tr('Select for export','Dışa aktarım için seç','Für Export auswählen','Sélectionner pour export')+' '+displayPerson(contact));check.onchange=()=>check.checked?exportIds.add(contact.id):exportIds.delete(contact.id);n('span',tr('Select','Seç','Auswählen','Sélectionner'),label)}
+ const primary=contact.mobile||contact.phone;if(primary&&/^\+?[0-9 ().-]{3,60}$/.test(primary)){const a=n('a',primary,body.parentElement.parentElement);a.className='directory-list-phone';icon(a,'phone');a.href='tel:'+primary.replace(/[^+0-9]/g,'');a.setAttribute('aria-label',(contact.mobile?L.mobile:L.personPhone)+': '+primary)}
+ const personal=n('section',null,body);personal.className='directory-person-fields';personal.setAttribute('aria-label',L.personDetails);n('h4',L.personDetails,personal);if(contact.title)n('p',L.titleField+': '+contact.title,personal).className='directory-meta';
+ const standard=titles[contact.standard_title];if(standard&&norm(standard)!==norm(contact.title))n('p',tr('Standard title','Standart unvan','Standardfunktion','Fonction standard')+': '+standard,personal).className='directory-meta';
+ if(contact.status==='passive')n('p',L.passive,personal).className='directory-meta';
+ contactLinks(personal,contact);if(contact.notes)itemDetail(personal,contact,['notes']);
+ if(access().write)btn(personal,L.edit,()=>edit('contact',contact));
+ if(formats&&transferOpen){const label=n('label',null,body.parentElement.parentElement);label.className='directory-export-check';const check=n('input',null,label);check.type='checkbox';check.checked=exportIds.has(contact.id);check.setAttribute('aria-label',tr('Select for export','Dışa aktarım için seç','Für Export auswählen','Sélectionner pour export')+' '+visiblePerson(contact));check.onchange=()=>check.checked?exportIds.add(contact.id):exportIds.delete(contact.id);n('span',tr('Select','Seç','Auswählen','Sélectionner'),label)}
 }
 function render(){
  if(!access().read)return;
@@ -116,7 +140,7 @@ function render(){
   return {company,contacts:own?contacts:hit,own};
  }).filter(x=>x.own||x.contacts.length);
  results.hidden=false;detail.hidden=true;results.replaceChildren();detail.replaceChildren();results.classList.toggle('directory-people-list',mode==='people');
- const entries=mode==='people'?matching.flatMap(x=>x.contacts.map(contact=>({company:x.company,contact,name:displayPerson(contact)}))):matching.map(x=>({...x,name:x.company.name}));
+ const entries=mode==='people'?matching.flatMap(x=>x.contacts.map(contact=>({company:x.company,contact,name:visiblePerson(contact)}))):matching.map(x=>({...x,name:x.company.name}));
  entries.sort((a,b)=>collator.compare(a.name,b.name)||collator.compare(a.company.name,b.company.name));
  if(!entries.length){n('p',L.empty,results);return}
  if(mode==='people'){
@@ -128,12 +152,15 @@ function render(){
   const head=Array.from(entry.name.trim())[0]?.toLocaleUpperCase(listLang)||'#';
   if(head!==letter){letter=head;const h=n('h3',letter,results);h.className='directory-letter'}
   if(mode==='people'){contactRow(entry.contact,entry.company,results);continue}
-  const c=entry.company,body=rowSection(c.name,[L[c.status],sectorLabels[c.sector]||c.sector].filter(Boolean).join(' · '),'','company:'+c.id,results);
+  const c=entry.company,group=n('div',null,results);group.className='directory-firm-group';group.dataset.companyGroupId=c.id;
+  const body=rowSection(c.name,[L[c.status],sectorLabels[c.sector]||L.standardUnknown].filter(Boolean).join(' · '),'','company:'+c.id,group);
   body.classList.add('directory-company');
   window.werkarSupplierResources?.mount(body,c);
   contactLinks(body,c);if(c.notes)itemDetail(body,c,['notes']);
   if(access().write){btn(body,L.edit,()=>edit('company',c));btn(body,L.newContact,()=>edit('contact',{company_id:c.id,status:'active'}));}
-  for(const contact of entry.contacts.sort((a,b)=>collator.compare(displayPerson(a),displayPerson(b))))contactRow(contact,c,body);
+  const people=n('div',null,group);people.className='directory-people-list directory-firm-people';
+  for(const contact of entry.contacts.sort((a,b)=>collator.compare(visiblePerson(a),visiblePerson(b))))contactRow(contact,c,people);
+  if(!entry.contacts.length)n('small',groupEmpty,people).className='directory-group-empty';
  }
 }
 // Existing offline libphonenumber-js 1.13.18 (see management-form-data.LICENSE.txt).
@@ -227,7 +254,8 @@ async function edit(kind,row={}){
  if(!access().write)return;editor.replaceChildren();feedback.textContent='';
  const f=n('form',null,editor),keys=kind==='company'?['name','status','sector','email','phone','fax','website','notes']:['first_name','last_name','title','standard_title','status','email','mobile','phone','notes'];
  const phones={};f.className='directory-editor';n('h3',row.id?L.edit:(kind==='company'?L.newCompany:L.newContact),f);
- for(const k of keys){const wrap=n('label',k==='email'?(kind==='company'?L.companyEmail:L.personEmail):label(k),f),el=n((k==='status'||k==='sector'||k==='standard_title')?'select':k==='notes'?'textarea':'input',null,wrap);el.name=k;el.required=['name','first_name','last_name','status'].includes(k);if(k==='standard_title'){el.add(new Option(L.standardUnknown,''));for(const [key,value] of Object.entries(titles))el.add(new Option(value,key))}else if(k==='sector'){el.add(new Option('—',''));for(const [key,value] of Object.entries(sectorLabels))el.add(new Option(value,key))}else if(k==='status'){for(const status of kind==='company'?['prospect','active','passive']:['active','passive'])el.add(new Option(L[status],status));}else if(k==='email')el.type='email';else if(['mobile','phone','fax'].includes(k))el.type='tel';else if(k==='website')el.inputMode='url';wrap.dataset.field=k;el.value=row[k]??(k==='status'?'prospect':'');if(['mobile','phone','fax'].includes(k))phones[k]=telephone(wrap,el,row[k]);}
+ if(kind==='contact'){const linked=linkedFirmBlock(f,state.companies.find(c=>c.id===row.company_id));refreshLinkedFirm(linked,row.company_id,()=>editor.contains(f))}
+ for(const k of keys){const wrap=n('label',k==='email'?(kind==='company'?L.companyEmail:L.personEmail):k==='phone'&&kind==='contact'?L.personPhone:label(k),f),el=n((k==='status'||k==='sector'||k==='standard_title')?'select':k==='notes'?'textarea':'input',null,wrap);el.name=k;el.required=['name','first_name','last_name','status'].includes(k);if(k==='standard_title'){el.add(new Option(L.standardUnknown,''));for(const [key,value] of Object.entries(titles))el.add(new Option(value,key))}else if(k==='sector'){el.add(new Option(L.standardUnknown,''));for(const [key,value] of Object.entries(sectorLabels))el.add(new Option(value,key))}else if(k==='status'){for(const status of kind==='company'?['prospect','active','passive']:['active','passive'])el.add(new Option(L[status],status));}else if(k==='email')el.type='email';else if(['mobile','phone','fax'].includes(k))el.type='tel';else if(k==='website')el.inputMode='url';wrap.dataset.field=k;el.value=row[k]??(k==='status'?'prospect':'');if(['mobile','phone','fax'].includes(k))phones[k]=telephone(wrap,el,row[k]);}
  if(kind==='contact'){const raw=f.elements.title,standard=f.elements.standard_title;raw.addEventListener('input',()=>{standard.value=window.werkarCardParser?.suggestTitle(raw.value)||''})}
  let duplicateNotice=null;
  if(kind==='contact'){
@@ -439,7 +467,7 @@ function transfer(){
 function open(){
  if(!access().read||importBusy)return;transferVersion++;scanner?.dispose();scanner=null;host.replaceChildren();mode='people';expanded.clear();exportIds.clear();transferOpen=false;n('h2',L.title,host);
  const wrap=n('label',L.search,host);wrap.className='directory-search';icon(wrap,'search');search=n('input',null,wrap);search.type='search';search.placeholder=tr('Search…','Ara…','Suchen…','Rechercher…');search.oninput=()=>{editor.replaceChildren();render()};
- const view=n('div',null,host);view.className='directory-view-switch';viewButtons={people:btn(view,peopleLabel,()=>switchView('people'),'person'),companies:btn(view,firmsLabel,()=>switchView('companies'),'building')};viewButtons.people.id='directory-view-people';viewButtons.companies.id='directory-view-companies';
+ const order=n('small',orderLabel,host);order.className='directory-order-label';const view=n('div',null,host);view.className='directory-view-switch';view.setAttribute('role','group');view.setAttribute('aria-label',orderLabel);viewButtons={people:btn(view,peopleLabel,()=>switchView('people'),'person'),companies:btn(view,firmsLabel,()=>switchView('companies'),'building')};viewButtons.people.id='directory-view-people';viewButtons.companies.id='directory-view-companies';
  sectorFilter=n('select',null,n('label',L.sector,host));sectorFilter.add(new Option(L.allSectors,''));for(const [key,value] of Object.entries(sectorLabels))sectorFilter.add(new Option(value,key));sectorFilter.onchange=render;
  if(access().write){btn(host,L.newCompany,()=>edit('company'));if(window.werkarCardScan){btn(host,L.scanCard,()=>{if(importBusy)return;scanner?.dispose();scanner=window.werkarCardScan.mount(scanHost,saveScannedCard,showConflict,lookupScannedCards,openScannedMatch,qrResourceAccess,prepareQrResource,verifiedScanCount);scanHost.scrollIntoView({block:'nearest'})}).id='directory-scan-card'}}
  if(formats){btn(host,access().write?T.import:T.export,transfer,access().write?'import':'export')}

@@ -324,7 +324,8 @@ window.werkarJobs = {
 };
 
 const records={};
-let activeProjectId="";
+let activeProjectId="",archivedSelectionExplicit=false;
+const archivedProject=project=>project?.status==="archived";
 try{activeProjectId=sessionStorage.getItem("werkar.activeProject")||"";}catch{}
 const projectFields=[
  ["code","Project code","Proje Kodu","Projektcode","Code du projet"],
@@ -375,21 +376,23 @@ function projectRows(resource,items){
  }
 }
 function renderProjectLists(){
- const projects=records.projects||[], selected=activeProject();
+ const projects=records.projects||[], selected=activeProject(),normal=projects.filter(project=>!archivedProject(project));
  const summary=$("project-picker-current");
- summary.textContent=selected?[selected.code,selected.name,selected.status?projectLabel(selected.status):null].filter(Boolean).join(" · "):projectLabel("Choose active project");
+ summary.textContent=selected?[selected.name,selected.code,selected.status?projectLabel(selected.status):null].filter(Boolean).join(" · "):projectLabel("Choose active project");
  summary.title=summary.textContent;
  const search=$("project-search").value.trim().toLocaleLowerCase(lang);
  for(const [id,items,detailed] of [
-   ["project-picker-items",projects,false],
-   ["project-directory-items",projects.filter(p=>(p.code+" "+p.name).toLocaleLowerCase(lang).includes(search)),true]
+   ["project-picker-items",normal,false],
+   ["project-directory-items",($("project-show-archived").checked?projects:normal).filter(p=>(p.code+" "+p.name).toLocaleLowerCase(lang).includes(search)),true]
  ]){
    const container=$(id);
    container.replaceChildren(...items.map(project=>{
      const button=document.createElement("button");
      button.type="button";button.dataset.projectId=project.id;
      button.setAttribute("aria-pressed",String(project.id===activeProjectId));
-     button.textContent=project.code+" · "+project.name;
+     const name=document.createElement("strong");name.className="project-list-name";name.textContent=project.name;name.title=project.name;button.append(name);
+     const code=document.createElement("small");code.className="project-list-code";code.textContent=project.code;code.title=project.code;button.append(code);
+     button.setAttribute("aria-label",[project.name,project.code,project.status?projectLabel(project.status):null].filter(Boolean).join(" · "));
      if(detailed||project.status){
        const detail=document.createElement("small");
        detail.textContent=[detailed?project.city:null,projectLabel(project.status)].filter(Boolean).join(" · ");
@@ -604,8 +607,10 @@ function updateCatalog(){
  if(!capabilities?.read.includes("products"))return;
  window.werkarCatalogUI?.update(records,activeProject(),capabilities.write,()=>showPanelPage("entry-center"));
 }
-function selectActiveProject(id,open=false){
- if(id&&!records.projects?.some(project=>project.id===id))return;
+function selectActiveProject(id,open=false,allowArchived=false){
+ const project=records.projects?.find(project=>project.id===id);if(id&&!project)return;
+ if(archivedProject(project)&&!allowArchived)return;
+ archivedSelectionExplicit=Boolean(archivedProject(project)&&allowArchived);
  if(id!==activeProjectId)$("project_products-form").reset();
  activeProjectId=id;
  try{if(id)sessionStorage.setItem("werkar.activeProject",id);else sessionStorage.removeItem("werkar.activeProject");}catch{}
@@ -652,7 +657,9 @@ function populate(resource,items){
  if(["quotations","quotation_lines","quotation_costs","project_products","products","suppliers"].includes(resource))resetCost();
  if(resource==="projects"||resource==="products")document.dispatchEvent(new CustomEvent("werkar:"+resource,{detail:items}));
  if(resource==="projects"){
-   if(!items.some(project=>project.id===activeProjectId))activeProjectId=items[0]?.id||"";
+   const selected=items.find(project=>project.id===activeProjectId);
+   if(!selected||archivedProject(selected)&&!archivedSelectionExplicit){activeProjectId=items.find(project=>!archivedProject(project))?.id||"";archivedSelectionExplicit=false;try{if(activeProjectId)sessionStorage.setItem("werkar.activeProject",activeProjectId);else sessionStorage.removeItem("werkar.activeProject")}catch{}}
+   else if(!archivedProject(selected))archivedSelectionExplicit=false;
    renderProjectLists();
  }
  renderProjectInformation();
@@ -729,13 +736,15 @@ for(const id of ["project-picker-items","project-directory-items"]){
    const button=event.target.closest("[data-project-id]");
    if(button){
      const projectId=button.dataset.projectId;
-     selectActiveProject(projectId,true);
+     selectActiveProject(projectId,true,id==="project-directory-items"&&$("project-show-archived").checked);
      if(id==='project-picker-items'){$("project-picker-disclosure").open=false;$("project-picker-summary").focus({preventScroll:true})}
      else $(id).querySelector('button[aria-pressed="true"]')?.focus();
    }
  });
 }
 $("project-search").addEventListener("input",renderProjectLists);
+$("project-show-archived-label").textContent=({en:"Show archived projects",tr:"Arşivlenen projeleri göster",de:"Archivierte Projekte anzeigen",fr:"Afficher les projets archivés"})[lang]||"Show archived projects";
+$("project-show-archived").addEventListener("change",()=>{if(!$("project-show-archived").checked&&archivedProject(activeProject()))selectActiveProject((records.projects||[]).find(project=>!archivedProject(project))?.id||"");else renderProjectLists()});
 $("project-create").addEventListener("click",()=>{
  if(!capabilities?.write.includes("projects"))return;
  $("project").reset();
@@ -1141,7 +1150,7 @@ for(const resource of Object.keys(masterFields).filter(r=>$(r+"-form"))){$(resou
  if(variants.length)payload.variants=variants;
 }if(resource==="quotation_costs")payload.included_in_price=Number(payload.included_in_price);if(resource==="shipment_packages")for(const k of ["length_cm","width_cm","height_cm","gross_weight_kg"])payload[k]=Number(payload[k]);if(capabilities?.job_queue&&queuedMasterForms.has(resource)&&payload.operation!=="update"){const job=await queueJob(resource,payload);if(current===session&&token){e.target.reset();if(resource==="suppliers"){supplierCreating=false;supplierEditingId="";renderSupplierWorkspace()}queuedMessage(job.sequence)}return}await api("POST",payload,resource);if(current!==session)return;e.target.reset();if(resource==="suppliers"){supplierCreating=false;supplierEditingId="";renderSupplierWorkspace()}message("Record saved.");try{await loadMaster(resource);if(resource==="products"&&payload.certificate_requirements)await loadMaster("product_compliance");if(resource==="quotation_decisions")await loadMaster("quotations");if(resource==="shipment_events")await loadMaster("shipments")}catch{if(current===session)message("Record saved; list refresh failed.")}}catch(err){if(current===session)message(err.message)}finally{btn.disabled=false}})}
 $("auth").addEventListener("submit",()=>{session++});
-$("logout").addEventListener("click",()=>{session++;window.werkarCatalogUI?.clear();selectedSupplierId="";supplierCreating=false;supplierEditingId="";supplierRoute=false;syncSupplierSidebars();$("supplier-active-sidebar")?.remove();$("supplier-saved-sidebar")?.remove();$("supplier-workspace")?.remove();for(const source of Object.keys(records))delete records[source];selectActiveProject("");for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
+$("logout").addEventListener("click",()=>{session++;window.werkarCatalogUI?.clear();selectedSupplierId="";supplierCreating=false;supplierEditingId="";supplierRoute=false;syncSupplierSidebars();$("supplier-active-sidebar")?.remove();$("supplier-saved-sidebar")?.remove();$("supplier-workspace")?.remove();for(const source of Object.keys(records))delete records[source];$("project-show-archived").checked=false;selectActiveProject("");for(const resource of Object.keys(masterFields)){$(resource+"-rows").replaceChildren();$(resource+"-form")?.reset()}});
 const masterLoadGroups = [
   ["suppliers", "products"],
   ["product_compliance", "project_products", "supplier_products", "quotations"],

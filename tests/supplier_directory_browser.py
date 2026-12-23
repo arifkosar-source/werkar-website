@@ -14,8 +14,8 @@ with sync_playwright() as pw:
  page=browser.new_page(viewport={'width':390,'height':844},accept_downloads=True)
  for lang in ['tr','en','de','fr']:
   for role in ['administrator','project_manager','finance']:
-   companies=[{'id':'a','name':'Example Company','status':'prospect','sector':'glass','fax':'+90 312 123 4567','website':'www.example.com','email':'office@example.com','version':1}]
-   contacts=[{'id':'c','company_id':'a','first_name':'Sample','last_name':'Person','title':'Sales Manager','standard_title':'sales_manager','status':'active','email':'person@example.com','mobile':'+1 555 555 5555','version':1},{'id':'d','company_id':'a','first_name':'Other','last_name':'Contact','status':'active','mobile':'555 1234','version':1}]
+   companies=[{'id':'a','name':'Example Company','status':'prospect','sector':'glass','phone':'+90 312 000 0000','fax':'+90 312 123 4567','website':'www.example.com','email':'office@example.com','version':1},{'id':'solo','name':'ZZZ Solo Firm','status':'prospect','version':1}]
+   contacts=[{'id':'c','company_id':'a','first_name':'Sample','last_name':'Person','title':'Sales Manager','standard_title':'sales_manager','status':'active','email':'person@example.com','mobile':'+1 555 555 5555','phone':'+1 604 555 0101','version':1},{'id':'d','company_id':'a','first_name':'Other','last_name':'Contact','status':'active','mobile':'555 1234','version':1}]
    read=['projects','suppliers']+(['supplier_directory'] if role!='finance' else [])
    write=['supplier_directory'] if role=='administrator' else []
    def mock(route):
@@ -29,7 +29,7 @@ with sync_playwright() as pw:
        assert role=='administrator'
        d=route.request.post_data_json
        if d.get('name')=='New Example':assert d.get('phone')=='+903121234567' and d.get('fax')=='+16045550123'
-       if d.get('id')=='c':assert d.get('mobile')=='+1 555 555 5555' and d.get('title')=='Updated title' and d.get('standard_title')=='other'
+       if d.get('id')=='c':assert 'sector' not in d and 'website' not in d and 'fax' not in d and d.get('mobile')=='+1 555 555 5555' and d.get('title')=='Updated title' and d.get('standard_title')=='other'
        target=companies if d['kind']=='company' else contacts
        if d.get('id'):
         target[:]=[x if x['id']!=d['id'] else d for x in target]
@@ -57,9 +57,11 @@ with sync_playwright() as pw:
     expect(section.locator('#directory-view-people svg[data-icon=person]')).to_be_visible()
     expect(section.locator('#directory-view-companies svg[data-icon=building]')).to_be_visible()
     assert section.locator('svg.werkar-icon').evaluate_all("(nodes)=>nodes.every(x=>x.getAttribute('aria-hidden')==='true'&&x.getAttribute('focusable')==='false')")
-    for width in [320,390,1280]:
+    for width in [320,390,1280,2048]:
      page.set_viewport_size({'width':width,'height':844})
      assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+     if width>=1280:
+      left=page.locator('.project-sidebar').bounding_box()['width'];right=page.locator('#project-directory').bounding_box()['width'];center=section.bounding_box()['width'];assert 215<=left<=265 and 235<=right<=285 and center>left+right,(width,left,right,center)
     page.set_viewport_size({'width':390,'height':844})
     assert section.locator('.directory-row-name').all_text_contents()==['Other Contact','Sample Person']
     expect(section.locator('a.directory-list-phone[href="tel:+15555555555"]')).to_be_visible()
@@ -67,6 +69,11 @@ with sync_playwright() as pw:
     expect(section.locator('#directory-person-detail')).to_be_visible()
     expect(section.locator('.directory-detail-name')).to_have_text('Sample Person')
     expect(section.locator('.directory-detail-subtitle')).to_contain_text('Sales Manager')
+    linked=section.locator('#directory-person-detail .directory-linked-firm');personal=section.locator('#directory-person-detail .directory-person-fields');glass={'tr':'Cam ve cam sistemleri','en':'Glass & glazing','de':'Glas und Verglasung','fr':'Verre et vitrage'}[lang];hardware={'tr':'Donanım ve aksesuar','en':'Hardware','de':'Beschläge','fr':'Quincaillerie'}[lang];unknown={'tr':'Belirtilmemiş','en':'Unspecified','de':'Nicht angegeben','fr':'Non précisée'}[lang]
+    expect(linked.locator('[data-linked-field=sector]')).to_have_text(glass);expect(linked.locator('a[href=\"mailto:office@example.com\"]')).to_be_visible();expect(linked.locator('a[href=\"tel:+903120000000\"]')).to_be_visible();expect(linked.locator('a[href=\"https://www.example.com/\"]')).to_be_visible();expect(linked).to_contain_text('+90 312 123 4567');expect(personal.locator('a[href=\"mailto:person@example.com\"]')).to_be_visible();expect(personal.locator('a[href=\"tel:+16045550101\"]')).to_be_visible();expect(personal.locator('a[href=\"mailto:office@example.com\"]')).to_have_count(0)
+    for width in [320,390,1280]:
+     page.set_viewport_size({'width':width,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.set_viewport_size({'width':390,'height':844})
     expect(section.get_by_role('link',name='WhatsApp')).to_have_count(1)
     expect(section.get_by_role('link',name='WhatsApp').locator('svg[data-icon=chat]')).to_be_visible()
     expect(section.locator('.directory-back svg[data-icon=back]')).to_be_visible()
@@ -76,8 +83,15 @@ with sync_playwright() as pw:
     expect(section.locator('.directory-row-detail a[href="tel:+15555555555"]')).to_be_visible()
     expect(section.locator('a[href="mailto:person@example.com"]')).to_have_text('person@example.com')
     section.locator('.directory-back').click()
+    # Firm changed in the shared directory after list load; opening person again fetches latest inherited sector.
+    for changed,expected in [('hardware',hardware),('',unknown),('glass',glass)]:
+     companies[0]['sector']=changed;section.locator('summary').filter(has_text='Sample Person').click();expect(section.locator('#directory-person-detail .directory-linked-firm [data-linked-field=sector]')).to_have_text(expected);section.locator('.directory-back').click()
     expect(section.locator('.directory-row-name').first).to_have_text('Other Contact')
     section.locator('#directory-view-companies').click()
+    expect(section.locator('#directory-view-companies')).to_have_text({'tr':'Firmaya göre','en':'By company','de':'Nach Firma','fr':'Par entreprise'}[lang]);expect(section.locator('#directory-view-people')).to_have_text({'tr':'Kişiye göre','en':'By person','de':'Nach Person','fr':'Par personne'}[lang]);expect(section.locator('.directory-firm-group .directory-firm-people .directory-row-name')).to_have_count(2);expect(section.locator('.directory-firm-group').filter(has_text='ZZZ Solo Firm')).to_be_visible()
+    for width in [320,390,1280,2048]:
+     page.set_viewport_size({'width':width,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.set_viewport_size({'width':390,'height':844})
     expect(section.locator('.directory-row-name').first).to_have_text('Example Company')
     section.locator('summary').filter(has_text='Example Company').first.click()
     expect(section.locator('a[href="https://www.example.com/"]')).to_be_visible()
@@ -144,8 +158,9 @@ with sync_playwright() as pw:
      page.set_viewport_size({'width':1280,'height':900})
      summary=section.locator('summary').filter(has_text='Sample Person');parent=summary.locator('..')
      if parent.get_attribute('open') is None:summary.click()
-     section.locator('#directory-person-detail .directory-contact button').click()
+     companies[0]['sector']='hardware';section.locator('#directory-person-detail .directory-contact button').click()
      form=section.locator('form')
+     expect(form.locator('.directory-linked-firm [data-linked-field=sector]')).to_have_text(hardware);expect(form.locator('[name=sector]')).to_have_count(0);expect(form.locator('.directory-linked-firm input,.directory-linked-firm select')).to_have_count(0)
      mobile=form.locator('label[data-field=mobile]')
      expect(mobile.locator('select')).to_have_value('')
      expect(mobile.locator('input')).to_have_value('+1 555 555 5555')
@@ -157,7 +172,7 @@ with sync_playwright() as pw:
      expect(form.locator('[name=standard_title]')).to_have_value('')
      form.locator('[name=standard_title]').select_option('other')
      form.locator('[type=submit]').click()
-     expect(section.locator('form')).to_have_count(0)
+     expect(section.locator('form')).to_have_count(0);assert companies[0]['sector']=='hardware'
      page.set_viewport_size({'width':390,'height':844})
      expect(section.locator('.directory-export-check')).to_have_count(0)
      section.locator(':scope > button').last.click()
