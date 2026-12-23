@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {templateRows,templateCsv,previewSupplierPrices,PRICE_COLUMNS} from '../worker/supplier-price-list.js';
+import {templateRows,templateCsv,previewSupplierPrices,previewParsedPriceWorkbook,PRICE_COLUMNS} from '../worker/supplier-price-list.js';
 const source=readFileSync(new URL('../js/project-catalog-data.js',import.meta.url),'utf8'),catalogue=JSON.parse(source.slice(source.indexOf('['),source.lastIndexOf(']')+1));
 const p=catalogue.find(x=>x.id==='peksan-22');
 const link={supplier_id:'s1',product_id:'p1',sku:p.sku,supplier_reference:'R-45',confirmed_variant_size:'900x2100 mm; plain'};
@@ -22,4 +22,17 @@ test('unlinked supplier, repeated rows and ambiguous reference cannot auto-match
  assert.ok(run([good,good]).every(x=>x.reasons.includes('DUPLICATE_PRICE_ROW')));
  assert.ok(run([good],[link,{...link,sku:'OTHER'}])[0].reasons.includes('AMBIGUOUS_SUPPLIER_REFERENCE'));
  assert.ok(run([good],[{...link,confirmed_variant_size:undefined}])[0].reasons.includes('VARIANT_SCOPE_UNCONFIRMED'));
+});
+
+test('numeric price outside canonical workbook parser is review, never treated as blank',()=>{
+ assert.equal(run([{...good,net_unit_price:123.45}])[0].status,'review');
+});
+test('trusted workbook envelope preserves hash and row, typed issues and duplicates block match',()=>{
+ const parsed={schema:'werkar-price-workbook-v1',sha256:'a'.repeat(64),rows:[{sheet_row:8,data:good,issues:[]}]};
+ const invoke=parsed=>previewParsedPriceWorkbook({supplierId:'s1',catalogue,authorizedLinks:[link],parsed,asOf:'2026-12-24'});
+ const out=invoke(parsed);assert.equal(out.source_sha256,parsed.sha256);assert.equal(out.rows[0].sheet_row,8);assert.equal(out.rows[0].status,'matched_preview');
+ const bad={...parsed,rows:[{...parsed.rows[0],issues:[{field:'supplier_reference',reason:'TEXT_IDENTITY_REQUIRED'}]}]};
+ assert.equal(invoke(bad).rows[0].status,'review');assert.equal(invoke(bad).rows[0].price,null);assert.equal(invoke(bad).rows[0].productId,null);
+ const dup={...parsed,rows:[parsed.rows[0],{...bad.rows[0],sheet_row:9}]};assert.ok(invoke(dup).rows.every(r=>r.status==='review'&&r.reasons.includes('DUPLICATE_PRICE_ROW')));
+ assert.throws(()=>invoke({...parsed,sha256:'invalid'}));assert.throws(()=>invoke({...parsed,rows:[parsed.rows[0],parsed.rows[0]]}));
 });

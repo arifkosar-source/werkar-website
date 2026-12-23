@@ -14,7 +14,7 @@ const currencies=new Set(Intl.supportedValuesOf("currency"));
 const terms=new Set(["EXW","FCA","FAS","FOB","CFR","CIF","CPT","CIP","DAP","DPU","DDP"]);
 const units=new Set(["pcs","m","m2","kg","set"]);
 const inclusion=new Set(["yes","no","not_applicable"]);
-const emptyPrice=row=>!text(row.net_unit_price);
+const emptyPrice=row=>row.net_unit_price==null||(typeof row.net_unit_price==="string"&&!text(row.net_unit_price));
 // Template is only a request for prices, not an assertion that the manufacturer supplies each configuration.
 export function templateRows(catalogue,brand){
  return catalogue.filter(p=>p.brand===brand).map(p=>Object.fromEntries(PRICE_COLUMNS.map(k=>[k,({
@@ -62,4 +62,20 @@ export function previewSupplierPrices({supplierId,catalogue,authorizedLinks,rows
   if(Object.values(r).some(v=>v.length>1000))reasons.push("CELL_TOO_LONG");
   return {index,sku:s,status:reasons.length?"review":"matched_preview",reasons,productId:!reasons.length?link.product_id:null,price:!reasons.length?r.net_unit_price:null,currency:!reasons.length?r.currency:null};
  });
+}
+
+// The parsed envelope must come from a trusted, value-only XLSX parser, never
+// from the browser or the uploaded workbook's own metadata. No database writes.
+export function previewParsedPriceWorkbook({supplierId,catalogue,authorizedLinks,parsed,asOf}){
+ if(!parsed||parsed.schema!=="werkar-price-workbook-v1"||typeof parsed.sha256!=="string"||!(/^[a-f0-9]{64}$/).test(parsed.sha256)||!Array.isArray(parsed.rows)||parsed.rows.length>2000)throw Error("Invalid workbook envelope");
+ let previous=7;
+ for(const row of parsed.rows){
+  if(!row||!Number.isSafeInteger(row.sheet_row)||row.sheet_row<=previous||row.sheet_row>2007||!row.data||Object.keys(row.data).length!==PRICE_COLUMNS.length||!PRICE_COLUMNS.every(k=>typeof row.data[k]==="string")||!Array.isArray(row.issues)||row.issues.some(i=>!i||!PRICE_COLUMNS.includes(i.field)||typeof i.reason!=="string"||i.reason.length>80))throw Error("Invalid workbook row");
+  previous=row.sheet_row;
+ }
+ const results=previewSupplierPrices({supplierId,catalogue,authorizedLinks,asOf,rows:parsed.rows.map(r=>r.data)});
+ return {source_sha256:parsed.sha256,supplier_id:supplierId,as_of:asOf,rows:results.map((r,i)=>{
+  const parsedRow=parsed.rows[i],typed=parsedRow.issues.map(x=>({field:x.field,reason:x.reason}));
+  return {...r,sheet_row:parsedRow.sheet_row,cell_issues:typed,...(typed.length?{status:"review",reasons:[...r.reasons,"WORKBOOK_CELL_REVIEW"],price:null,currency:null,productId:null}:{})};
+ })};
 }
