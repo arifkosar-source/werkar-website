@@ -657,6 +657,25 @@ function populate(resource,items){
 }
 const masterFields={fx_rates:["rate_date","source_currency","target_currency","rate_decimal","source_name"],cost_entries:["project_id","transaction_date","cost_type","amount_decimal","currency","cost_basis","reference"],cost_conversions:["cost_id","target_currency","fx_rate_id"],shipment_events:["shipment_id","event_type","event_date","notes","actor_id"],shipments:["reference","purchase_order_id","destination_place","transport_mode","status"],shipment_packages:["shipment_id","package_reference","length_cm","width_cm","height_cm","gross_weight_kg","volume_m3"],shipment_documents:["shipment_id","document_type","document_reference","status"],quotation_decisions:["quotation_id","previous_status","new_status","actor_id","reason"],purchase_orders:["order_number","quotation_id","status","created_at"],quotation_lines:["quotation_id","product_id","quantity_decimal","unit","unit_price_decimal"],quotation_costs:["quotation_id","cost_type","amount_decimal","currency","included_in_price"],quotations:["reference","project_id","supplier_id","currency","incoterm","status"],product_compliance:["product_id","market_country","requirement","status"],project_products:["project_id","product_id","quantity","unit"],supplier_products:["supplier_id","product_id","supplier_reference"],suppliers:["name","country_code","city","contact_name"],products:["sku","name","category","model"]};
 const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")];
+// Match visual, keyboard and DOM order at mobile sizes. Reuse the existing capability-gated button.
+const mobileWorkspace=window.matchMedia('(max-width: 760px)');
+const managementMenu=$("management-nav"),projectPicker=$("project-picker");
+const directoryNav=panelPages.find(button=>button.dataset.panelPage==='supplier-directory-center');
+managementMenu.setAttribute('aria-label',({en:'Management navigation',tr:'Yönetim menüsü',de:'Verwaltungsmenü',fr:'Menu de gestion'})[lang]||'Management navigation');
+function arrangeWorkspaceNavigation(){
+ const row=directoryNav.closest('.help-menu-row')||directoryNav;
+ row.classList.toggle('directory-priority-nav',mobileWorkspace.matches);
+ if(mobileWorkspace.matches){
+   if(managementMenu.nextElementSibling!==projectPicker)projectPicker.before(managementMenu);
+   if(managementMenu.firstElementChild!==row)managementMenu.prepend(row);
+ }else{
+   if(projectPicker.nextElementSibling!==managementMenu)managementMenu.before(projectPicker);
+   if(managementMenu.lastElementChild!==row)managementMenu.append(row);
+ }
+}
+arrangeWorkspaceNavigation();
+if(mobileWorkspace.addEventListener)mobileWorkspace.addEventListener('change',arrangeWorkspaceNavigation);
+else mobileWorkspace.addListener?.(arrangeWorkspaceNavigation);
 const operationalLinks=[...document.querySelectorAll("[data-operational-link]")];
 const operationalSections=[...document.querySelectorAll("[data-operational-page]")];
 const routeSections={
@@ -714,7 +733,13 @@ $("project-create").addEventListener("click",()=>{
  $("project").reset();
  operationalLinks.find(link=>link.dataset.operationalLink==="new-project")?.click();
 });
-for (const button of panelPages) button.addEventListener("click",()=>showPanelPage(button.dataset.panelPage));
+for (const button of panelPages) button.addEventListener("click",()=>{
+ showPanelPage(button.dataset.panelPage);
+ if(mobileWorkspace.matches&&button===directoryNav&&!button.hidden){
+   const target=$("supplier-directory-center");const heading=target.querySelector('h2');
+   if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}target.scrollIntoView({block:'start'});
+ }
+});
 for(const link of operationalLinks) link.addEventListener("click",()=>{
  const operation=link.dataset.operationalLink;
  showPanelPage("entry-center",operation);

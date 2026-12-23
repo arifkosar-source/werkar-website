@@ -165,3 +165,19 @@ main > h1 { font-size:21px; margin:0 0 12px; }
 .catalogue-grid h4 { margin: 0 0 .75rem; }
 .catalogue-grid a { display: inline-block; margin-right: 1rem; }
 .catalogue-grid ul { padding-left: 1rem; max-height: 12rem; overflow: auto; }
+
+/* Mobile management menu before the active-project chooser; no changes to capability gates. */
+@media(max-width:760px){
+ #management-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:6px;margin:0 0 13px}
+ #management-nav>button,#management-nav>.help-menu-row{min-width:0;width:100%}
+ #management-nav button:not(.help-icon){min-height:44px;width:100%;font-size:14px;line-height:1.25;padding:9px 10px;background:#fff;border:1px solid #d4dae0;color:#172b39;overflow-wrap:anywhere}
+ #management-nav button[aria-current="page"]{background:#fce9eb;color:#a80d24;border:1px solid #e6abb3;border-inline-start:3px solid #c8102e}
+ #management-nav>.directory-priority-nav{grid-column:1/-1}
+ #management-nav button[data-panel-page="supplier-directory-center"]{min-height:48px;font-size:16px;font-weight:750;background:#a80d24;color:#fff;border:1px solid #a80d24;text-align:left}
+ #management-nav button[data-panel-page="supplier-directory-center"][aria-current="page"]{background:#7f0b1b;color:#fff;border-color:#7f0b1b;box-shadow:inset 4px 0 0 #fff}
+ #management-nav .help-menu-row{grid-template-columns:minmax(0,1fr) auto;gap:3px}
+ #management-nav .help-menu-row>.help-menu-anchor{min-width:0}
+ #panel:has(#supplier-directory-center:not([hidden])) #project-picker{display:none}
+ #supplier-directory-center{scroll-margin-top:12px}
+ #supplier-directory-center h2[tabindex="-1"]:focus{outline:2px solid #a80d24;outline-offset:4px}
+}
