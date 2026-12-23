@@ -8,7 +8,7 @@ export function packagePanel(root,assets){
   copyFileSync(join(root,'project-catalog.css'),join(assets,'project-catalog.css'));
   const catalogDir=join('images','project-catalog');
   mkdirSync(join(assets,catalogDir),{recursive:true});
-  const cards=JSON.parse(readFileSync(join(root,'js','project-catalog-data.js'),'utf8').trim().replace(/^window\.werkarCatalog=/,'').replace(/;$/,''));
+  const cards=JSON.parse(readFileSync(join(root,'js','project-catalog-data.js'),'utf8').trim().replace(/^(?:window|globalThis)\.werkarCatalog=/,'').replace(/;$/,''));
   for(const {id} of cards){
     if(!/^[a-z]+-\d+$/.test(id))throw Error('Invalid catalog image id');
     const photo=join(catalogDir,id+'.jpg');
@@ -16,7 +16,7 @@ export function packagePanel(root,assets){
   }
   const panelAssets = [
     'project-catalog.js','project-catalog-data.js','project-variants.js','order-costing.js','shipment-board.js','project-results.js',
-    'management.js', 'field-survey.js', 'management-field-survey.js', 'management-field-survey.css', 'management-icons.js','business-card-parser.js','business-card-qr.js','management-card-scan.js','management-card-scan.css','werkar-contact-formats.js','management-supplier-resources.js','management-supplier-directory.js', 'management-supplier-directory.css', 'management-help.js', 'management-help-data.js', 'management-cockpit.js', 'management-brand.js', 'management-export-expenses.js', 'management-export-costs.json', 'management-forms.js', 'management-forms.css',
+    'management.js', 'field-survey.js', 'management-field-survey.js', 'management-field-survey.css', 'management-icons.js','business-card-parser.js','business-card-qr.js','management-card-scan.js','management-card-scan.css','werkar-contact-formats.js','management-supplier-resources.js','management-supplier-price-preview.js','management-supplier-price-preview.css','management-supplier-directory.js', 'management-supplier-directory.css', 'management-help.js', 'management-help-data.js', 'management-cockpit.js', 'management-brand.js', 'management-export-expenses.js', 'management-export-costs.json', 'management-forms.js', 'management-forms.css',
     'management-form-data.js', 'management-form-certifications.json', 'management-form-phone.js', 'management-form-data.LICENSE.txt',
     'language-picker.js', 'language-picker.css',
   ];

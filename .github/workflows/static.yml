@@ -61,6 +61,9 @@ jobs:
           test ! -e _site/js/management-card-scan.css
           test ! -e _site/js/management-icons.js
           test ! -e _site/js/werkar-contact-formats.js
+          rm -f _site/js/management-supplier-price-preview.js _site/js/management-supplier-price-preview.css
+          test ! -e _site/js/management-supplier-price-preview.js
+          test ! -e _site/js/management-supplier-price-preview.css
           test ! -e _site/js/management-supplier-resources.js
           test ! -e _site/js/management-supplier-directory.js
           test ! -e _site/js/management-supplier-directory.css

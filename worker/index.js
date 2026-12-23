@@ -1,5 +1,6 @@
 import {fieldRfqApi} from "./field-rfq-api.js";
 import {fieldSurveyApi} from "./field-survey-api.js";
+import {supplierPricePreviewApi} from "./supplier-price-preview-api.js";
 import {supplierResourcesApi} from "./supplier-resources-api.js";
 import {supplierDirectoryApi} from "./supplier-directory-api.js";
 import {supplierComplianceApi} from "./supplier-compliance-api.js";
@@ -175,9 +176,11 @@ async function adminApi(request, env, pathname, ctx) {
       return json({items:result.results||[],limit:200});
     }
     if(resource==="session"&&request.method==="GET"){
-      const resources=["field_rfq","field_survey","supplier_directory","supplier_resources","projects","suppliers","products","product_compliance","supplier_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","purchase_order_preview","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
+      const resources=["supplier_price_preview","field_rfq","field_survey","supplier_directory","supplier_resources","projects","suppliers","products","product_compliance","supplier_compliance","project_products","supplier_products","quotations","quotation_totals","quotation_lines","quotation_costs","quotation_decisions","purchase_orders","purchase_order_preview","shipments","shipment_packages","shipment_documents","shipment_summary","shipment_events","fx_rates","fx_lookup","cost_entries","cost_conversions","cost_report","dashboard"];
       return json({name:user.display_name,roles:user.roles,job_queue:await queueEnabled(env),auth_provider:env.AUTH_PROVIDER==="google"?"google":"cloudflare_access",read:resources.filter(r=>permits(user,r,"GET")),write:resources.filter(r=>permits(user,r,"POST"))});
     }
+    // Price preview does not persist uploaded prices, nor write an access-event row.
+    if(resource==="supplier_price_preview")return supplierPricePreviewApi(request,env,user);
     const allowed=permits(user,resource,request.method);
     if(request.method!=="GET" && request.headers.get("origin")!==new URL(request.url).origin)return json({error:"Invalid origin"},403);
     await env.DB.prepare("INSERT INTO management_access_events(id,user_id,action,resource,outcome) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),user.id,request.method,resource.slice(0,200),allowed?"allowed":"denied").run();

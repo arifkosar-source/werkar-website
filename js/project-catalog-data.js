@@ -1,4 +1,4 @@
-window.werkarCatalog=[
+globalThis.werkarCatalog=[
   {
     "id": "peksan-1",
     "brand": "PEKSAN",

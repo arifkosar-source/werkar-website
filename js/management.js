@@ -841,6 +841,7 @@ window.werkarCockpit = {
    target.querySelector("input:not([hidden]),select:not([hidden]),button")?.focus({preventScroll:true});
  }
 };
+window.werkarSupplierPriceAccess=()=>!!token&&!!capabilities?.read.includes("supplier_price_preview")&&!!capabilities?.write.includes("supplier_price_preview");
 window.werkarSupplierResourceAccess=()=>({read:!!token&&!!capabilities?.read.includes("supplier_resources"),write:!!token&&!!capabilities?.write.includes("supplier_resources")});
 window.werkarSupplierDirectoryAccess=()=>({read:!!token&&!!capabilities?.read.includes("supplier_directory"),write:!!token&&!!capabilities?.write.includes("supplier_directory")});
 function applyCapabilities(){
@@ -871,7 +872,7 @@ function applyCapabilities(){
  const el=$(id);if(el)el.closest("section").hidden=!canRead(resource);
  }
  for(const link of operationalLinks)link.hidden=$(routeSections[link.dataset.operationalLink]).closest("section").hidden;
- refreshWorkspaceGroups();openPanelRoute();
+ refreshWorkspaceGroups();openPanelRoute();document.dispatchEvent(new Event("werkar:price-preview-access"));
 }
 async function loadMaster(resource){if(!token||!capabilities?.read.includes(resource))return;const current=session;const data=await api("GET",undefined,resource);if(current!==session||!token)return;populate(resource,data.items);refreshProjectRows();}
 const updateTracking=window.werkarTracking.mount(lang);

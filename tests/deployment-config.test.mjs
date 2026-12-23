@@ -41,7 +41,7 @@ test("Public Pages workflow never publishes private management entry points or s
   assert.ok(workflow.includes("_site/js/management-form*"));
   for(const path of ["management.html","image-manager.html","inquiries.html"])
     assert.match(workflow,new RegExp("! -name '"+path.replace(".","\\.")+"'"));
-  for(const path of ["management.html","image-manager.html","inquiries.html","js/management.js","js/inquiries-admin.js"])
+  for(const path of ["management.html","image-manager.html","inquiries.html","js/management.js","js/inquiries-admin.js","js/management-supplier-price-preview.js","js/management-supplier-price-preview.css"])
     assert.ok(workflow.includes("test ! -e _site/"+path),path);
 });
 
@@ -52,7 +52,7 @@ test("Staging deploy script always selects the isolated staging Wrangler config"
   for(const path of ["management-forms.js","management-forms.css","management-form-data.js","management-form-phone.js","management-form-data.LICENSE.txt"])
     assert.ok(deploy.includes(path),path);
   assert.doesNotMatch(deploy,/readFileSync\(join\(root, 'wrangler\.jsonc'/);
-  for(const file of ["project-catalog.js","project-catalog-data.js","project-catalog.css","management.js","language-picker.js","language-picker.css","canada.svg","france.svg","germany.svg","turkey.svg"])
+  for(const file of ["project-catalog.js","project-catalog-data.js","project-catalog.css","management.js","language-picker.js","language-picker.css","management-supplier-price-preview.js","management-supplier-price-preview.css","canada.svg","france.svg","germany.svg","turkey.svg"])
     assert.ok(deploy.includes(file),file);
 });
 
