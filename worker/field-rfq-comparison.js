@@ -1,5 +1,5 @@
 /* Pure comparison preview for frozen RFQs. No storage, network, supplier contact or order creation. */
-const rateScale=10n**8n, priceScale=10n**4n;
+const rateScale=10n**8n, priceScale=10n**6n;
 const flags=['glassSupply','factoryGlazing','siteInstallation','freight','tax'];
 const modes=['supply','installed'];
 const inclusion=['include','exclude'];
@@ -39,7 +39,7 @@ export function compareRfq({snapshot,sha256},replies,options){
      const expected=basisMap.get(k),l=lineMap.get(k+'/'+expected.mode);const result={pos:row.pos,requestedQty:row.qty,mode:expected.mode,quotedQty:null,originalAmount:null,normalizedAmount:null,reason:null};
      if(!l){result.reason=lineMap.has(k+'/'+(expected.mode==='supply'?'installed':'supply'))?'different-mode':'not-quoted';return result}
      quoted++;if(!Number.isInteger(l.qty)||l.qty<1||l.qty>999)throw Error('replyQuantity');result.quotedQty=l.qty;
-     let p;try{p=decimal(l.unitPrice,4)}catch{result.reason='invalid-price';return result} result.originalAmount=money(p*BigInt(l.qty),priceScale);
+     let p;try{p=decimal(l.unitPrice,6)}catch{result.reason='invalid-price';return result} result.originalAmount=money(p*BigInt(l.qty),priceScale);
      if(l.qty!==row.qty){result.reason='quantity-mismatch';return result}
      qtyCovered+=row.qty;
      if(!sameScope(l,expected)){result.reason='scope-mismatch-or-unknown';return result}
