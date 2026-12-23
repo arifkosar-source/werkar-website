@@ -17,7 +17,8 @@ window.werkarCatalog=[
     "code": "URB DV 1001",
     "page": 2,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/2.jpg",
-    "sku": "WK-KENT-53"
+    "sku": "WK-KENT-53",
+    "catalogueFeatureSet": "kent-urban-weather"
   },
   {
     "id": "peksan-22",
@@ -37,7 +38,8 @@ window.werkarCatalog=[
     "code": "URB LN 1001",
     "page": 10,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/10.jpg",
-    "sku": "WK-KENT-57"
+    "sku": "WK-KENT-57",
+    "catalogueFeatureSet": "kent-urban-weather"
   },
   {
     "id": "peksan-11",
@@ -77,7 +79,8 @@ window.werkarCatalog=[
     "code": "URB SM 1001",
     "page": 14,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/14.jpg",
-    "sku": "WK-KENT-59"
+    "sku": "WK-KENT-59",
+    "catalogueFeatureSet": "kent-urban-weather"
   },
   {
     "id": "peksan-2",
@@ -557,7 +560,8 @@ window.werkarCatalog=[
     "code": "URB DK 1005",
     "page": 5,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/5.jpg",
-    "sku": "WK-KENT-54"
+    "sku": "WK-KENT-54",
+    "catalogueFeatureSet": "kent-urban-weather"
   },
   {
     "id": "kent-55",
@@ -567,7 +571,8 @@ window.werkarCatalog=[
     "code": "URB DS 1001",
     "page": 6,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/6.jpg",
-    "sku": "WK-KENT-55"
+    "sku": "WK-KENT-55",
+    "catalogueFeatureSet": "kent-urban-weather"
   },
   {
     "id": "kent-56",
@@ -577,7 +582,8 @@ window.werkarCatalog=[
     "code": "URB EL 1001",
     "page": 9,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/9.jpg",
-    "sku": "WK-KENT-56"
+    "sku": "WK-KENT-56",
+    "catalogueFeatureSet": "kent-urban-weather"
   },
   {
     "id": "kent-58",
@@ -587,7 +593,8 @@ window.werkarCatalog=[
     "code": "URB ER 1005",
     "page": 13,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kent-kapi-urban/13.jpg",
-    "sku": "WK-KENT-58"
+    "sku": "WK-KENT-58",
+    "catalogueFeatureSet": "kent-urban-weather"
   },
   {
     "id": "catalog-60",
@@ -635,7 +642,13 @@ window.werkarCatalog=[
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/6.jpg",
     "info": "80 mm kasa · 6 odacık · Görsel seriyi temsil eder.",
     "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/54.jpg",
-    "sku": "WK-CATALOG-63"
+    "sku": "WK-CATALOG-63",
+    "specs": {
+      "frameDepth": "80 mm",
+      "chambers": "6"
+    },
+    "representativeImage": true,
+    "technicalPage": 54
   },
   {
     "id": "catalog-64",
@@ -647,7 +660,13 @@ window.werkarCatalog=[
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/6.jpg",
     "info": "80 mm kasa · 6 odacık · Görsel seriyi temsil eder.",
     "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/54.jpg",
-    "sku": "WK-CATALOG-64"
+    "sku": "WK-CATALOG-64",
+    "specs": {
+      "frameDepth": "80 mm",
+      "chambers": "6"
+    },
+    "representativeImage": true,
+    "technicalPage": 54
   },
   {
     "id": "catalog-65",
@@ -659,7 +678,13 @@ window.werkarCatalog=[
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/12.jpg",
     "info": "70 mm kasa · 5 odacık · Görsel seriyi temsil eder.",
     "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/54.jpg",
-    "sku": "WK-CATALOG-65"
+    "sku": "WK-CATALOG-65",
+    "specs": {
+      "frameDepth": "70 mm",
+      "chambers": "5"
+    },
+    "representativeImage": true,
+    "technicalPage": 54
   },
   {
     "id": "catalog-66",
@@ -671,7 +696,13 @@ window.werkarCatalog=[
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/12.jpg",
     "info": "70 mm kasa · 5 odacık · Görsel seriyi temsil eder.",
     "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/54.jpg",
-    "sku": "WK-CATALOG-66"
+    "sku": "WK-CATALOG-66",
+    "specs": {
+      "frameDepth": "70 mm",
+      "chambers": "5"
+    },
+    "representativeImage": true,
+    "technicalPage": 54
   },
   {
     "id": "catalog-67",
@@ -683,7 +714,13 @@ window.werkarCatalog=[
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/12.jpg",
     "info": "70 mm kasa · 5 odacık · Görsel seriyi temsil eder.",
     "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/enderpen/WERKAR_Enderpen_2027-mobile/54.jpg",
-    "sku": "WK-CATALOG-67"
+    "sku": "WK-CATALOG-67",
+    "specs": {
+      "frameDepth": "70 mm",
+      "chambers": "5"
+    },
+    "representativeImage": true,
+    "technicalPage": 54
   },
   {
     "id": "catalog-68",
@@ -694,8 +731,14 @@ window.werkarCatalog=[
     "page": 10,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/10.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-68"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/11.webp",
+    "sku": "WK-CATALOG-68",
+    "specs": {
+      "frameDepth": "90 mm",
+      "sashDepth": "62 mm",
+      "maxGlass": "52 mm"
+    },
+    "technicalPage": 11
   },
   {
     "id": "catalog-69",
@@ -706,8 +749,10 @@ window.werkarCatalog=[
     "page": 12,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/12.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-69"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/13.webp",
+    "sku": "WK-CATALOG-69",
+    "technicalPage": 13,
+    "catalogueConflict": true
   },
   {
     "id": "catalog-70",
@@ -718,8 +763,14 @@ window.werkarCatalog=[
     "page": 14,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/14.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-70"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/15.webp",
+    "sku": "WK-CATALOG-70",
+    "specs": {
+      "frameDepth": "84 mm",
+      "sashDepth": "93 mm",
+      "maxGlass": "60 mm"
+    },
+    "technicalPage": 15
   },
   {
     "id": "catalog-71",
@@ -730,8 +781,12 @@ window.werkarCatalog=[
     "page": 16,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/16.webp",
     "info": "",
-    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Icon_75_D-mobile.html?lang=tr",
-    "sku": "WK-CATALOG-71"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/17.webp",
+    "sku": "WK-CATALOG-71",
+    "specs": {
+      "maxGlass": "26–43 mm"
+    },
+    "technicalPage": 17
   },
   {
     "id": "catalog-72",
@@ -742,8 +797,14 @@ window.werkarCatalog=[
     "page": 18,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/18.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-72"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/19.webp",
+    "sku": "WK-CATALOG-72",
+    "specs": {
+      "frameDepth": "70 mm",
+      "sashDepth": "79 mm",
+      "maxGlass": "60 mm"
+    },
+    "technicalPage": 19
   },
   {
     "id": "catalog-73",
@@ -754,8 +815,14 @@ window.werkarCatalog=[
     "page": 20,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/20.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-73"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/21.webp",
+    "sku": "WK-CATALOG-73",
+    "specs": {
+      "frameDepth": "70 mm",
+      "sashDepth": "79 mm",
+      "maxGlass": "40 mm"
+    },
+    "technicalPage": 21
   },
   {
     "id": "catalog-74",
@@ -766,8 +833,14 @@ window.werkarCatalog=[
     "page": 22,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/22.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-74"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/23.webp",
+    "sku": "WK-CATALOG-74",
+    "specs": {
+      "frameDepth": "70 mm",
+      "sashDepth": "70 mm",
+      "maxGlass": "52 mm"
+    },
+    "technicalPage": 23
   },
   {
     "id": "catalog-75",
@@ -778,8 +851,14 @@ window.werkarCatalog=[
     "page": 24,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/24.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-75"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/25.webp",
+    "sku": "WK-CATALOG-75",
+    "specs": {
+      "frameDepth": "60 mm",
+      "sashDepth": "69 mm",
+      "maxGlass": "50 mm"
+    },
+    "technicalPage": 25
   },
   {
     "id": "catalog-76",
@@ -790,8 +869,14 @@ window.werkarCatalog=[
     "page": 26,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/26.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-76"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/27.webp",
+    "sku": "WK-CATALOG-76",
+    "specs": {
+      "frameDepth": "56 mm",
+      "sashDepth": "65 mm",
+      "maxGlass": "46 mm"
+    },
+    "technicalPage": 27
   },
   {
     "id": "catalog-77",
@@ -802,8 +887,14 @@ window.werkarCatalog=[
     "page": 28,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/28.webp",
     "info": "",
-    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Panorama-mobile.html?lang=tr",
-    "sku": "WK-CATALOG-77"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/29.webp",
+    "sku": "WK-CATALOG-77",
+    "specs": {
+      "frameDepth": "77 mm",
+      "sashDepth": "77 mm",
+      "maxGlass": "16–52 mm"
+    },
+    "technicalPage": 29
   },
   {
     "id": "catalog-78",
@@ -814,8 +905,14 @@ window.werkarCatalog=[
     "page": 31,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/31.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-78"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/32.webp",
+    "sku": "WK-CATALOG-78",
+    "specs": {
+      "sashDepth": "80 mm",
+      "glass": "46 mm",
+      "maxWeight": "200–400 kg"
+    },
+    "technicalPage": 32
   },
   {
     "id": "catalog-79",
@@ -826,8 +923,15 @@ window.werkarCatalog=[
     "page": 33,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/33.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-79"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/34.webp",
+    "sku": "WK-CATALOG-79",
+    "specs": {
+      "frameDepth": "155 mm",
+      "sashDepth": "72 mm",
+      "glass": "52 mm",
+      "maxWeight": "200 kg"
+    },
+    "technicalPage": 34
   },
   {
     "id": "catalog-80",
@@ -838,8 +942,15 @@ window.werkarCatalog=[
     "page": 35,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/35.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-80"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/36.webp",
+    "sku": "WK-CATALOG-80",
+    "specs": {
+      "sashDepth": "56 mm",
+      "glass": "42 mm",
+      "maxHeight": "3500 mm",
+      "maxWeight": "300–400 kg"
+    },
+    "technicalPage": 36
   },
   {
     "id": "catalog-81",
@@ -850,8 +961,15 @@ window.werkarCatalog=[
     "page": 37,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/37.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-81"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/38.webp",
+    "sku": "WK-CATALOG-81",
+    "specs": {
+      "sashDepth": "56 mm",
+      "glass": "42 mm",
+      "maxHeight": "3500 mm",
+      "maxWeight": "300–400 kg"
+    },
+    "technicalPage": 38
   },
   {
     "id": "catalog-82",
@@ -862,8 +980,15 @@ window.werkarCatalog=[
     "page": 39,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/39.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-82"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/40.webp",
+    "sku": "WK-CATALOG-82",
+    "specs": {
+      "sashDepth": "56 mm",
+      "glass": "42 mm",
+      "maxHeight": "3500 mm",
+      "maxWeight": "300–400 kg"
+    },
+    "technicalPage": 40
   },
   {
     "id": "catalog-83",
@@ -874,8 +999,15 @@ window.werkarCatalog=[
     "page": 41,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/41.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-83"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/42.webp",
+    "sku": "WK-CATALOG-83",
+    "specs": {
+      "sashDepth": "56 mm",
+      "glass": "36 mm",
+      "maxHeight": "3200–3500 mm",
+      "maxWeight": "300–400 kg"
+    },
+    "technicalPage": 42
   },
   {
     "id": "catalog-84",
@@ -886,8 +1018,15 @@ window.werkarCatalog=[
     "page": 43,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/43.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-84"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/44.webp",
+    "sku": "WK-CATALOG-84",
+    "specs": {
+      "sashDepth": "50 mm",
+      "glass": "30 mm",
+      "maxHeight": "4000 mm",
+      "maxWeight": "700 kg"
+    },
+    "technicalPage": 44
   },
   {
     "id": "catalog-85",
@@ -898,8 +1037,15 @@ window.werkarCatalog=[
     "page": 45,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/45.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-85"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/46.webp",
+    "sku": "WK-CATALOG-85",
+    "specs": {
+      "sashDepth": "38 mm",
+      "glass": "28 mm",
+      "maxHeight": "2700 mm",
+      "maxWeight": "200–400 kg"
+    },
+    "technicalPage": 46
   },
   {
     "id": "catalog-86",
@@ -910,8 +1056,15 @@ window.werkarCatalog=[
     "page": 47,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/47.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-86"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/48.webp",
+    "sku": "WK-CATALOG-86",
+    "specs": {
+      "sashDepth": "38 mm",
+      "glass": "28 mm",
+      "maxHeight": "2700 mm",
+      "maxWeight": "150 kg"
+    },
+    "technicalPage": 48
   },
   {
     "id": "catalog-87",
@@ -922,8 +1075,15 @@ window.werkarCatalog=[
     "page": 49,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/49.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-87"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/50.webp",
+    "sku": "WK-CATALOG-87",
+    "specs": {
+      "sashDepth": "38 mm",
+      "glass": "28 mm",
+      "maxHeight": "2700 mm",
+      "maxWeight": "150 kg"
+    },
+    "technicalPage": 50
   },
   {
     "id": "catalog-88",
@@ -934,8 +1094,15 @@ window.werkarCatalog=[
     "page": 51,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/51.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-88"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/52.webp",
+    "sku": "WK-CATALOG-88",
+    "specs": {
+      "sashDepth": "38 mm",
+      "glass": "28 mm",
+      "maxHeight": "2600 mm",
+      "maxWeight": "150 kg"
+    },
+    "technicalPage": 52
   },
   {
     "id": "catalog-89",
@@ -946,8 +1113,13 @@ window.werkarCatalog=[
     "page": 54,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/54.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-89"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/55.webp",
+    "sku": "WK-CATALOG-89",
+    "specs": {
+      "visibleFrame": "83 mm",
+      "glass": "29.52–30 mm"
+    },
+    "technicalPage": 55
   },
   {
     "id": "catalog-90",
@@ -958,8 +1130,14 @@ window.werkarCatalog=[
     "page": 56,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/56.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-90"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/57.webp",
+    "sku": "WK-CATALOG-90",
+    "specs": {
+      "visibleFrame": "60 mm",
+      "glass": "6–42 mm",
+      "maxWeight": "180 kg"
+    },
+    "technicalPage": 57
   },
   {
     "id": "catalog-91",
@@ -970,8 +1148,13 @@ window.werkarCatalog=[
     "page": 58,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/58.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-91"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/59.webp",
+    "sku": "WK-CATALOG-91",
+    "specs": {
+      "visibleFrame": "60 mm",
+      "glass": "6–42 mm"
+    },
+    "technicalPage": 59
   },
   {
     "id": "catalog-92",
@@ -982,8 +1165,14 @@ window.werkarCatalog=[
     "page": 60,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/60.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-92"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/61.webp",
+    "sku": "WK-CATALOG-92",
+    "specs": {
+      "visibleFrame": "50 mm",
+      "glass": "6–42 mm",
+      "maxWeight": "180 kg"
+    },
+    "technicalPage": 61
   },
   {
     "id": "catalog-93",
@@ -994,7 +1183,12 @@ window.werkarCatalog=[
     "page": 62,
     "source": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/62.webp",
     "info": "",
-    "extra": null,
-    "sku": "WK-CATALOG-93"
+    "extra": "https://arifkosar-source.github.io/werkar-website/catalogs/turkey/kleidco/WERKAR_Kleidco_2026-mobile/63.webp",
+    "sku": "WK-CATALOG-93",
+    "specs": {
+      "visibleFrame": "52–90 mm",
+      "glass": "34–36 mm"
+    },
+    "technicalPage": 63
   }
 ];

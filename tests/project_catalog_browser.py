@@ -1,9 +1,10 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+import os
 from urllib.parse import urlparse
 with sync_playwright() as w:
- for engine in [w.webkit,w.chromium]:
-  b=engine.launch(**({'executable_path':'/usr/bin/chromium'} if engine==w.chromium else {}))
+ for engine in ([w.chromium] if os.environ.get("WERKAR_TEST_ENGINE")=="chromium" else [w.webkit,w.chromium]):
+  b=engine.launch(**({'executable_path':os.environ.get('WERKAR_CHROMIUM','/usr/bin/chromium')} if engine==w.chromium else {}))
   for admin in [True,False]:
    page=b.new_page(viewport={'width':390,'height':844},is_mobile=True)
    page.set_default_timeout(2500)
@@ -66,12 +67,14 @@ with sync_playwright() as w:
     values('2')
     assert not comparison.count()
     page.locator('#wk-grid button').first.click()
-    assert page.locator('#wk-detail button').count()==1
-    page.click('#wk-detail button')
+    assert not page.locator('#wk-detail .wk-primary').count()
+    page.click('#wk-detail .wk-dialog-close')
     page.locator('#wk-grid button').nth(1).click()
     page.locator('#wk-detail button').last.click()
     print(page.input_value('#products-form [name=category]'))
     assert page.input_value('#products-form [name=category]').startswith('08')
+    assert page.is_visible('#wk-product-entry .wk-entry-photo img')
+    page.click('#wk-product-entry .wk-dialog-close')
     page.evaluate("document.querySelector('[data-panel-page=orders-center]').click()")
     page.select_option('#order-preview-form [name=quotation_id]','q')
     page.click('#order-preview-status + button')
@@ -89,6 +92,6 @@ with sync_playwright() as w:
     page.evaluate("document.querySelector('#brand-print').close()")
     page.evaluate("window.werkarActiveProject.select('A')")
     assert page.inner_text('#wk-estimate')==''
-   else:assert page.locator('#wk-detail button').count()==1
+   else:assert not page.locator('#wk-detail .wk-primary').count()
    page.close()
   b.close()

@@ -832,6 +832,7 @@ window.werkarCockpit = {
      }
    };
    choose("project_id",projectId);choose("certificate_project_id",projectId);choose("product_id",productId);choose("quotation_id",quotationId);
+   if(formId==="products-form"){window.werkarCatalogUI?.openProductForm();return;}
    if(formId==="project"){
      const row=[...$("rows").rows].find(item=>item.dataset.projectId===projectId);
      (row||$("rows")).scrollIntoView({block:"center"});return;
