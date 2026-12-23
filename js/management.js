@@ -197,6 +197,7 @@ Object.assign(uiTranslations,{
 });
 Object.assign(uiTranslations,{
  "Project information":["Proje Bilgileri","Projektinformationen","Informations sur le projet"],
+ "Active project":["Aktif Proje","Aktives Projekt","Projet actif"],
  "Choose active project":["Aktif Proje Seç","Aktives Projekt wählen","Choisir le projet actif"],
  "Choose a project to see its details.":["Bilgilerini görmek için bir proje seçin.","Wählen Sie ein Projekt aus.","Sélectionnez un projet."],
  "+ Create new project":["+ Yeni Proje Oluştur","+ Neues Projekt erstellen","+ Créer un projet"],
@@ -374,7 +375,10 @@ function projectRows(resource,items){
  }
 }
 function renderProjectLists(){
- const projects=records.projects||[];
+ const projects=records.projects||[], selected=activeProject();
+ const summary=$("project-picker-current");
+ summary.textContent=selected?[selected.code,selected.name,selected.status?projectLabel(selected.status):null].filter(Boolean).join(" · "):projectLabel("Choose active project");
+ summary.title=summary.textContent;
  const search=$("project-search").value.trim().toLocaleLowerCase(lang);
  for(const [id,items,detailed] of [
    ["project-picker-items",projects,false],
@@ -386,9 +390,9 @@ function renderProjectLists(){
      button.type="button";button.dataset.projectId=project.id;
      button.setAttribute("aria-pressed",String(project.id===activeProjectId));
      button.textContent=project.code+" · "+project.name;
-     if(detailed){
+     if(detailed||project.status){
        const detail=document.createElement("small");
-       detail.textContent=[project.city,projectLabel(project.status)].filter(Boolean).join(" · ");
+       detail.textContent=[detailed?project.city:null,projectLabel(project.status)].filter(Boolean).join(" · ");
        button.append(detail);
      }
      return button;
@@ -659,14 +663,20 @@ const masterFields={fx_rates:["rate_date","source_currency","target_currency","r
 const panelPages = [...$("management-nav").querySelectorAll("[data-panel-page]")];
 // Match visual, keyboard and DOM order on mobile and desktop. Reuse the capability-gated button.
 const mobileWorkspace=window.matchMedia('(max-width: 760px)');
-const managementMenu=$("management-nav"),projectPicker=$("project-picker");
+const managementMenu=$("management-nav"),projectPicker=$("project-picker"),menuToggle=$("management-menu-toggle");
+$("management-menu-label").textContent=({en:"Management menu",tr:"Yönetim menüsü",de:"Verwaltungsmenü",fr:"Menu de gestion"})[lang]||"Management menu";
+function setMobileMenu(open){const expanded=Boolean(open&&mobileWorkspace.matches&&token);if(expanded)$("project-picker-disclosure").open=false;managementMenu.classList.toggle("mobile-menu-open",expanded);menuToggle.setAttribute("aria-expanded",String(expanded));}
+$("project-picker-disclosure").addEventListener("toggle",event=>{if(event.target.open&&mobileWorkspace.matches)setMobileMenu(false)});
+menuToggle.addEventListener("click",()=>setMobileMenu(menuToggle.getAttribute("aria-expanded")!=="true"));
+managementMenu.addEventListener("keydown",event=>{if(event.key==="Escape"&&mobileWorkspace.matches&&managementMenu.classList.contains("mobile-menu-open")){event.preventDefault();setMobileMenu(false);menuToggle.focus()}});
 const directoryNav=panelPages.find(button=>button.dataset.panelPage==='supplier-directory-center');
 managementMenu.setAttribute('aria-label',({en:'Management navigation',tr:'Yönetim menüsü',de:'Verwaltungsmenü',fr:'Menu de gestion'})[lang]||'Management navigation');
 function arrangeWorkspaceNavigation(){
  const row=directoryNav.closest('.help-menu-row')||directoryNav;
  row.classList.toggle('directory-priority-nav',mobileWorkspace.matches);
- if(managementMenu.nextElementSibling!==projectPicker)projectPicker.before(managementMenu);
+ if(projectPicker.nextElementSibling!==managementMenu)managementMenu.before(projectPicker);
  if(managementMenu.firstElementChild!==row)managementMenu.prepend(row);
+ setMobileMenu(false);
 }
 arrangeWorkspaceNavigation();
 if(mobileWorkspace.addEventListener)mobileWorkspace.addEventListener('change',arrangeWorkspaceNavigation);
@@ -692,6 +702,8 @@ for(const link of operationalLinks){
 }
 function showPanelPage(page,operation="",writeUrl=true) {
  if (!panelPages.some(button => button.dataset.panelPage === page && !button.hidden)) return;
+ $("project-picker-disclosure").open=false;
+ setMobileMenu(false);
  for (const button of panelPages) {
    const active = button.dataset.panelPage === page;
    $(button.dataset.panelPage).hidden = !active;
@@ -718,7 +730,8 @@ for(const id of ["project-picker-items","project-directory-items"]){
    if(button){
      const projectId=button.dataset.projectId;
      selectActiveProject(projectId,true);
-     $(id).querySelector('button[aria-pressed="true"]')?.focus();
+     if(id==='project-picker-items'){$("project-picker-disclosure").open=false;$("project-picker-summary").focus({preventScroll:true})}
+     else $(id).querySelector('button[aria-pressed="true"]')?.focus();
    }
  });
 }
@@ -730,9 +743,9 @@ $("project-create").addEventListener("click",()=>{
 });
 for (const button of panelPages) button.addEventListener("click",()=>{
  showPanelPage(button.dataset.panelPage);
- if(mobileWorkspace.matches&&button===directoryNav&&!button.hidden){
-   const target=$("supplier-directory-center");const heading=target.querySelector('h2');
-   if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}target.scrollIntoView({block:'start'});
+ if(mobileWorkspace.matches&&!button.hidden){
+   const target=$(button.dataset.panelPage),heading=target.querySelector('h2');
+   if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}else menuToggle.focus({preventScroll:true});target.scrollIntoView({block:'start'});
  }
 });
 for(const link of operationalLinks) link.addEventListener("click",()=>{
@@ -792,6 +805,7 @@ window.werkarCockpit = {
 window.werkarSupplierResourceAccess=()=>({read:!!token&&!!capabilities?.read.includes("supplier_resources"),write:!!token&&!!capabilities?.write.includes("supplier_resources")});
 window.werkarSupplierDirectoryAccess=()=>({read:!!token&&!!capabilities?.read.includes("supplier_directory"),write:!!token&&!!capabilities?.write.includes("supplier_directory")});
 function applyCapabilities(){
+ menuToggle.hidden=false;setMobileMenu(false);
  panelPages.find(button=>button.dataset.panelPage==="supplier-directory-center").hidden=!capabilities.read.includes("supplier_directory");
  $("project-picker").hidden=$("project-directory").hidden=!capabilities.read.includes("projects");
  $("project-create-card").hidden=!capabilities.write.includes("projects");
@@ -833,10 +847,10 @@ function syncSupplierSidebars(){
  const allowed=Boolean(capabilities?.read.includes("suppliers")), active=supplierRoute&&allowed;
  const picker=$("project-picker"), directory=$("project-directory");
  for(const [id,host] of [["supplier-active-sidebar",picker],["supplier-saved-sidebar",directory]]){
-   let el=$(id);if(!el){el=document.createElement("section");el.id=id;el.hidden=true;if(host===directory)host.append(el);else host.after(el)}
+   let el=$(id);if(!el){el=document.createElement("section");el.id=id;el.hidden=true;if(host===directory)host.append(el);else $("management-nav").after(el)}
    el.hidden=!active;
  }
- picker.hidden=active||!capabilities?.read.includes("projects");
+ picker.hidden=!capabilities?.read.includes("projects");
  directory.hidden=!active&&!capabilities?.read.includes("projects");
  for(const child of directory.children)if(child.id!=="supplier-saved-sidebar"){
    if(active){if(!child.hasAttribute("data-supplier-original-hidden"))child.setAttribute("data-supplier-original-hidden",String(child.hidden));child.hidden=true}
@@ -1394,7 +1408,7 @@ $("logout").addEventListener("click",()=>{
  clearOrderPreview();
  orderForm.reset();
  showPanelPage("entry-center");
- for (const button of panelPages) if(button.dataset.panelPage!=="entry-center")button.hidden=true;
+ for (const button of panelPages) if(button.dataset.panelPage!=="entry-center")button.hidden=true;menuToggle.hidden=true;setMobileMenu(false);
 });
 
 async function loadUsers(){

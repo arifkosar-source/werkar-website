@@ -3,6 +3,12 @@ from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright,expect
 root=Path.cwd()
+def open_mobile_menu(page):
+ expect(page.locator('#panel')).to_be_visible()
+ toggle=page.locator('#management-menu-toggle')
+ if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':toggle.click()
+
+
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox','--single-process'])
  page=b.new_page(viewport={'width':390,'height':844})
@@ -32,7 +38,7 @@ with sync_playwright() as pw:
    r.abort()
   page.route('**/*',mock)
   page.goto('https://example.test/management.html?lang='+lang)
-  page.locator('#auth button').click();page.locator('[data-panel-page="supplier-directory-center"]').click()
+  page.locator('#auth button').click();open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click()
   sec=page.locator('#supplier-directory-center');sec.locator('#directory-view-companies').click()
   sec.locator('summary').filter(has_text='Example Company').click()
   sec.locator('.directory-company > button').nth(1).click()

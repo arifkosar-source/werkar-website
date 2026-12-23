@@ -33,6 +33,12 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler);Thread(target=server.serve_forever,daemon=True).start();base='http://127.0.0.1:'+str(server.server_port)
 catalog=framed('WERKAR-CATALOG:maker/collection-2027','New Person','NEW FIRM LTD','catalog.png')
+def open_mobile_menu(page):
+ expect(page.locator('#panel')).to_be_visible()
+ toggle=page.locator('#management-menu-toggle')
+ if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':toggle.click()
+
+
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox','--single-process'])
     page=b.new_page(viewport={'width':390,'height':844});page.set_default_timeout(110000)
@@ -63,7 +69,7 @@ with sync_playwright() as pw:
     page.context.route('**/*',route)
     labels={'tr':('Seçilen kartları oku','QR kaynağını firmaya eklemek için incele','Bu firma için kaynağı hazırla'),'en':('Read selected cards','Review QR as a company resource','Prepare resource for this company'),'de':('Ausgewählte Karten lesen','QR als Firmenressource prüfen','Ressource für diese Firma vorbereiten'),'fr':('Lire les cartes choisies','Vérifier le QR comme ressource entreprise','Préparer la ressource pour cette entreprise')}
     def start(language):
-        page.goto(base+'/management.html?lang='+language);page.click('#auth button');page.locator('[data-panel-page="supplier-directory-center"]').click()
+        page.goto(base+'/management.html?lang='+language);page.click('#auth button');open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click()
         if role!='administrator':return
         page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng')
     def read(path,language):

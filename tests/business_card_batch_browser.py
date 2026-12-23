@@ -29,6 +29,12 @@ blank=root/'unreadable.png';Image.new('RGB',(650,350),'#fafafa').save(blank)
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler);Thread(target=server.serve_forever,daemon=True).start();base='http://127.0.0.1:'+str(server.server_port)
+def open_mobile_menu(page):
+ expect(page.locator('#panel')).to_be_visible()
+ toggle=page.locator('#management-menu-toggle')
+ if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':toggle.click()
+
+
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox','--single-process'])
     page=browser.new_page(viewport={'width':390,'height':844});page.set_default_timeout(110000)
@@ -53,7 +59,7 @@ with sync_playwright() as pw:
         r.continue_()
     page.context.route('**/*',route)
     def start(lang='tr'):
-        page.goto(base+'/management.html?lang='+lang);page.click('#auth button');page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click()
+        page.goto(base+'/management.html?lang='+lang);page.click('#auth button');open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click()
         expect(page.locator('.scan-camera-label svg[data-icon=camera]')).to_be_visible()
         expect(page.locator('.scan-file-label svg[data-icon=folder]')).to_be_visible()
         assert page.locator('.scan-camera-label input').get_attribute('capture')=='environment'

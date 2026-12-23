@@ -4,6 +4,10 @@ from playwright.sync_api import sync_playwright,expect
 from PIL import Image
 import tempfile
 root=Path.cwd()
+def open_mobile_menu(page):
+ expect(page.locator('#panel')).to_be_visible()
+ toggle=page.locator('#management-menu-toggle')
+ if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':toggle.click()
 with tempfile.TemporaryDirectory(prefix='werkar-picker-') as temp:
  files=[]
  for name in ('synthetic-one.png','synthetic-two.png'):
@@ -29,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix='werkar-picker-') as temp:
   page.route('**/*',mock)
   labels={'tr':('Kamerayı aç','Dosyadan seç'),'en':('Open camera','Choose file'),'de':('Kamera öffnen','Datei wählen'),'fr':('Ouvrir la caméra','Choisir un fichier')}
   for language,(camera_name,file_name) in labels.items():
-   page.goto('https://example.test/management.html?lang='+language);page.locator('#auth button').click();page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click()
+   page.goto('https://example.test/management.html?lang='+language);page.locator('#auth button').click();open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click()
    camera=page.locator('.scan-camera-label');gallery=page.locator('.scan-file-label')
    expect(camera).to_contain_text(camera_name);expect(gallery).to_contain_text(file_name)
    expect(camera.locator('svg[data-icon=camera]')).to_be_visible();expect(gallery.locator('svg[data-icon=folder]')).to_be_visible()

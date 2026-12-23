@@ -18,6 +18,12 @@ class Handler(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 Thread(target=server.serve_forever,daemon=True).start()
 base='http://127.0.0.1:'+str(server.server_port)
+def open_mobile_menu(page):
+ expect(page.locator('#panel')).to_be_visible()
+ toggle=page.locator('#management-menu-toggle')
+ if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':toggle.click()
+
+
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox','--single-process'])
  page=b.new_page(viewport={'width':390,'height':844})
@@ -47,7 +53,7 @@ with sync_playwright() as pw:
  def dismiss_notice():
   if page.locator('.scan-result-dialog[open]').count():page.locator('.scan-notice-dismiss').click()
  page.goto(base+'/management.html?lang=tr')
- page.click('#auth button');page.locator('[data-panel-page="supplier-directory-center"]').click()
+ page.click('#auth button');open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click()
  expect(page.get_by_role('button',name='Kartvizit tara / aktar').locator('svg')).to_be_visible()
  page.get_by_role('button',name='Kartvizit tara / aktar').click()
  expect(page.locator('.card-scan svg[data-icon=folder]')).to_be_visible()

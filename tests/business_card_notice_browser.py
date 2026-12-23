@@ -13,6 +13,12 @@ im=Image.new('RGB',(2000,1300),'#596778');im.paste(tile,(230,230));file=root/'fi
 class Handler(SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler);Thread(target=server.serve_forever,daemon=True).start();base='http://127.0.0.1:'+str(server.server_port)
+def open_mobile_menu(page):
+ expect(page.locator('#panel')).to_be_visible()
+ toggle=page.locator('#management-menu-toggle')
+ if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':toggle.click()
+
+
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox','--single-process'])
  page=browser.new_page(viewport={'width':390,'height':844});page.set_default_timeout(110000)
@@ -46,7 +52,7 @@ with sync_playwright() as pw:
  page.context.route('**/*',route)
  labels={'tr':('Seçilen kartları oku','Kontrol edilen kartı kaydet','Kayıt başarılıdır','Mükerrer kayıt, kaydedilmedi'),'en':('Read selected cards','Save this reviewed card','Contact saved','Duplicate record — not saved'),'de':('Ausgewählte Karten lesen','Geprüfte Karte speichern','Kontakt gespeichert','Doppelter Eintrag – nicht gespeichert'),'fr':('Lire les cartes choisies','Enregistrer la carte vérifiée','Contact enregistré','Doublon — non enregistré')}
  for lang,(scan,save,saved,duplicate) in labels.items():
-  companies.clear();contacts.clear();posts.clear();page.goto(base+'/management.html?lang='+lang);page.click('#auth button');page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng')
+  companies.clear();contacts.clear();posts.clear();page.goto(base+'/management.html?lang='+lang);page.click('#auth button');open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng')
   def read():
    page.locator('.scan-file-label input').set_input_files(str(file));page.get_by_role('button',name=scan).click();expect(page.locator('.scan-card .scan-review input')).to_be_enabled(timeout=110000)
   def dismiss(kind,title):
@@ -70,7 +76,7 @@ with sync_playwright() as pw:
   expect(page.locator('.scan-result-dialog[open]')).to_have_count(0);expect(page.locator('.scan-duplicate-terminal .scan-duplicate-view')).to_be_visible()
   assert not external and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
  # A duplicate appears after initial OCR check; fresh save guard refuses, and popup is still explicit.
- companies.clear();contacts.clear();posts.clear();page.goto(base+'/management.html?lang=tr');page.click('#auth button');page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng')
+ companies.clear();contacts.clear();posts.clear();page.goto(base+'/management.html?lang=tr');page.click('#auth button');open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng')
  page.locator('.scan-file-label input').set_input_files(str(file));page.get_by_role('button',name='Seçilen kartları oku').click();expect(page.locator('.scan-card .scan-review input')).to_be_enabled(timeout=110000)
  companies.append({'id':'late-company','name':'FICTION LTD','status':'prospect','version':1});contacts.append({'id':'late-person','company_id':'late-company','first_name':'Sample','last_name':'Person','email':'sample.person@example.invalid','status':'active','version':1})
  page.locator('.scan-card .scan-review input').check();page.get_by_role('button',name='Kontrol edilen kartı kaydet').click()
@@ -83,7 +89,7 @@ with sync_playwright() as pw:
  page.locator('.scan-card .scan-review input').check();page.get_by_role('button',name='Kontrol edilen kartı kaydet').click();expect(page.locator('dialog.scan-result-dialog[open]')).to_contain_text('Bu adla birden fazla firma eşleşiyor.',timeout=110000);assert not posts;page.locator('.scan-notice-dismiss').click();expect(page.locator('.scan-result-dialog[open]')).to_have_count(0)
  companies.clear();companies.append({'id':'late-company','name':'FICTION LTD','status':'prospect','version':1});contacts.append({'id':'late-person','company_id':'late-company','first_name':'Sample','last_name':'Person','email':'sample.person@example.invalid','status':'active','version':1})
  # Blocked/suspended audio still shows duplicate dialog and no exception.
- page.goto(base+'/management.html?lang=tr');page.click('#auth button');page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng');page.evaluate('testAudio.blocked=true')
+ page.goto(base+'/management.html?lang=tr');page.click('#auth button');open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng');page.evaluate('testAudio.blocked=true')
  read=lambda:None
  page.locator('.scan-file-label input').set_input_files(str(file));page.get_by_role('button',name='Seçilen kartları oku').click();expect(page.locator('dialog.scan-result-dialog[open]')).to_have_attribute('data-notice-kind','duplicate',timeout=110000)
  assert page.evaluate('testAudio.starts')==0 and not errors and len(contacts)==1
@@ -95,7 +101,7 @@ with sync_playwright() as pw:
  page.locator('.scan-file-label input').set_input_files(str(partial));page.get_by_role('button',name='Seçilen kartları oku').click();expect(page.locator('.scan-review-hint')).to_contain_text('Zorunlu bilgiler eksik: Firma',timeout=110000);expect(page.locator('.scan-card .scan-review input')).to_be_enabled();expect(page.locator('.scan-result-dialog[open]')).to_have_count(0);page.locator('.scan-card input[name=company]').fill('FICTION LTD');expect(page.locator('.scan-card form')).to_be_visible();expect(page.get_by_role('button',name='Kontrol edilen kartı kaydet')).to_be_enabled();page.locator('.scan-card .scan-review input').check();page.get_by_role('button',name='Kontrol edilen kartı kaydet').click();expect(page.locator('dialog.scan-result-dialog[open] h3')).to_have_text('Kayıt başarılıdır');expect(page.locator('dialog.scan-result-dialog[open]')).to_have_attribute('data-scan-build','R27');page.locator('.scan-notice-dismiss').click();expect(page.locator('.scan-result-dialog[open]')).to_have_count(0)
  blank=root/'blank.png';Image.new('RGB',(600,350),'white').save(blank);page.locator('.scan-file-label input').set_input_files(str(blank));page.get_by_role('button',name='Seçilen kartları oku').click();expect(page.locator('dialog.scan-result-dialog[open] h3')).to_have_text('Kart okunamadı, kaydedilmedi',timeout=110000);page.locator('.scan-notice-dismiss').click();expect(page.locator('.scan-card form')).to_be_visible()
  # Simulate OCR drift: first reviewed card deliberately corrects OCR identity fields.
- companies.clear();contacts.clear();posts.clear();page.goto(base+'/management.html?lang=tr');page.click('#auth button');page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng')
+ companies.clear();contacts.clear();posts.clear();page.goto(base+'/management.html?lang=tr');page.click('#auth button');open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng')
  page.locator('.scan-file-label input').set_input_files(str(file));page.get_by_role('button',name='Seçilen kartları oku').click();expect(page.locator('.scan-card .scan-review input')).to_be_enabled(timeout=110000)
  for key,val in {'company':'CORRECTED LTD','first_name':'Corrected','last_name':'Identity','email':'corrected@example.invalid'}.items():page.locator('.scan-card input[name='+key+']').fill(val)
  expect(page.get_by_role('button',name='Kontrol edilen kartı kaydet')).to_be_enabled();page.locator('.scan-card .scan-review input').check();page.get_by_role('button',name='Kontrol edilen kartı kaydet').click();expect(page.locator('dialog.scan-result-dialog[open] h3')).to_have_text('Kayıt başarılıdır');page.locator('.scan-notice-dismiss').click()
@@ -103,7 +109,7 @@ with sync_playwright() as pw:
  page.evaluate("document.dispatchEvent(new CustomEvent('werkar:active-project',{detail:'different-synthetic-project'}))");page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng');page.locator('.scan-file-label input').set_input_files(str(file));page.get_by_role('button',name='Seçilen kartları oku').click();expect(page.locator('.scan-card .scan-review input')).to_be_enabled(timeout=110000);expect(page.locator('.scan-result-dialog[open]')).to_have_count(0);assert len(contacts)==1 and len(posts)==2 and not external
  # A misleading 201 returns an existing ID instead of creating a new person: never green, no retry.
  fake_existing_id=True;companies.clear();contacts.clear();posts.clear();companies.append({'id':'old-firm','name':'OLD LTD','status':'prospect','version':1});contacts.append({'id':'old-contact','company_id':'old-firm','first_name':'Different','last_name':'Person','email':'other@example.invalid','status':'active','version':1})
- page.goto(base+'/management.html?lang=tr');page.click('#auth button');page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng');page.locator('.scan-file-label input').set_input_files(str(file));page.get_by_role('button',name='Seçilen kartları oku').click();expect(page.locator('.scan-card .scan-review input')).to_be_enabled(timeout=110000)
+ page.goto(base+'/management.html?lang=tr');page.click('#auth button');open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng');page.locator('.scan-file-label input').set_input_files(str(file));page.get_by_role('button',name='Seçilen kartları oku').click();expect(page.locator('.scan-card .scan-review input')).to_be_enabled(timeout=110000)
  page.locator('.scan-card .scan-review input').check();page.get_by_role('button',name='Kontrol edilen kartı kaydet').click();expect(page.locator('dialog.scan-result-dialog[open]')).to_have_attribute('data-notice-kind','error');expect(page.locator('dialog.scan-result-dialog[open]')).to_contain_text('Bu oturumda doğrulanan yeni kişi kaydı: 0');page.locator('.scan-notice-dismiss').click();expect(page.get_by_role('button',name='Kontrol edilen kartı kaydet')).to_be_disabled();assert len(contacts)==1
  print('4 locales: first saved then same card popup, duplicate no extra contact, focus/dismiss, local chime invoked, mute, blocked audio fallback, no external')
  browser.close()

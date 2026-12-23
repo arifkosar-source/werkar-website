@@ -3,6 +3,12 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright,expect
 import json
 root=Path.cwd()
+def open_mobile_menu(page):
+ expect(page.locator('#panel')).to_be_visible()
+ toggle=page.locator('#management-menu-toggle')
+ if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':toggle.click()
+
+
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox','--single-process'])
  page=browser.new_page(viewport={'width':390,'height':844},accept_downloads=True)
@@ -39,7 +45,7 @@ with sync_playwright() as pw:
    page.goto('https://example.test/management.html?lang='+lang)
    page.locator('#auth button').click()
    expect(page.locator('#panel')).to_be_visible()
-   nav=page.locator('[data-panel-page="supplier-directory-center"]')
+   open_mobile_menu(page);nav=page.locator('[data-panel-page="supplier-directory-center"]')
    if role=='finance':
     expect(nav).to_be_hidden()
    else:

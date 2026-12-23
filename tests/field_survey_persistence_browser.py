@@ -4,6 +4,12 @@ from pathlib import Path
 from urllib.parse import urlparse,parse_qs
 import json
 root=Path.cwd()
+def open_mobile_menu(page):
+ expect(page.locator('#panel')).to_be_visible()
+ toggle=page.locator('#management-menu-toggle')
+ if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':toggle.click()
+
+
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox','--single-process'])
  page=b.new_page(viewport={'width':390,'height':844},accept_downloads=True)
@@ -50,11 +56,11 @@ with sync_playwright() as pw:
   page.route('**/*',route)
   page.goto('https://example.test/management.html?lang='+lang,wait_until='domcontentloaded')
   page.click('#auth button');expect(page.locator('#panel')).to_be_visible()
-  nav=page.locator('[data-panel-page="supplier-directory-center"]');expect(nav).to_be_visible();nav.click()
+  nav=page.locator('[data-panel-page="supplier-directory-center"]');open_mobile_menu(page);expect(nav).to_be_visible();nav.click()
   page.locator('#directory-view-companies').click()
   expect(page.locator('#supplier-directory-center')).to_contain_text('Private synthetic company')
   page.evaluate("window.werkarActiveProject.select('A')")
-  page.locator('[data-panel-page="entry-center"]').click()
+  open_mobile_menu(page);page.locator('[data-panel-page="entry-center"]').click()
   launch=page.locator('#field-survey-launch');launch.click()
   dlg=page.locator('#field-survey-dialog')
   save=page.locator('#field-survey-save-revision');latest=page.locator('#field-survey-load-latest');history=page.locator('#field-survey-history')

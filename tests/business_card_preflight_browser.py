@@ -16,6 +16,12 @@ shared=card(['FICTION LTD','Different Person','Sales Manager','Tel: +90 312 555 
 class Handler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler);Thread(target=server.serve_forever,daemon=True).start();base='http://127.0.0.1:'+str(server.server_port)
+def open_mobile_menu(page):
+ expect(page.locator('#panel')).to_be_visible()
+ toggle=page.locator('#management-menu-toggle')
+ if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':toggle.click()
+
+
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox','--single-process'])
  page=b.new_page(viewport={'width':390,'height':844});page.set_default_timeout(110000)
@@ -37,7 +43,7 @@ with sync_playwright() as pw:
  page.context.route('**/*',route)
  labels={'tr':('Seçilen kartları oku','Mevcut kişi eşleşen bilgilerle doğrulandı','Olası mevcut kişi','Mevcut kişiyi incele'),'en':('Read selected cards','Existing person confirmed','Possible existing person','Review existing contact'),'de':('Ausgewählte Karten lesen','Vorhandener Kontakt anhand','Möglicher bestehender Kontakt','Bestehenden Kontakt prüfen'),'fr':('Lire les cartes choisies','Contact existant confirmé','Contact existant possible','Vérifier le contact existant')}
  for lang,(scan,confirmed,possible,review) in labels.items():
-  page.goto(base+'/management.html?lang='+lang);page.click('#auth button');page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng')
+  page.goto(base+'/management.html?lang='+lang);page.click('#auth button');open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click();page.locator('#directory-scan-card').click();page.locator('.card-scan select').first.select_option('eng')
   def dismiss():
    if page.locator('.scan-result-dialog[open]').count():page.locator('.scan-notice-dismiss').click()
   def read(path):

@@ -32,6 +32,12 @@ distinct=Image.new('RGB',(3400,1500),'#596778');distinct.paste(tile(vcard),(100,
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler);Thread(target=server.serve_forever,daemon=True).start();base='http://127.0.0.1:'+str(server.server_port)
+def open_mobile_menu(page):
+ expect(page.locator('#panel')).to_be_visible()
+ toggle=page.locator('#management-menu-toggle')
+ if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':toggle.click()
+
+
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox','--single-process'])
     page=b.new_page(viewport={'width':390,'height':844});page.set_default_timeout(110000)
@@ -51,7 +57,7 @@ with sync_playwright() as pw:
     page.on('dialog',lambda d:d.accept())
     labels={'tr':('Kartvizit tara / aktar','Seçilen kartları oku'),'en':('Scan / import business cards','Read selected cards'),'de':('Visitenkarten scannen / importieren','Ausgewählte Karten lesen'),'fr':('Scanner / importer des cartes','Lire les cartes choisies')}
     def start(language):
-        page.goto(base+'/management.html?lang='+language);page.click('#auth button');page.locator('[data-panel-page="supplier-directory-center"]').click()
+        page.goto(base+'/management.html?lang='+language);page.click('#auth button');open_mobile_menu(page);page.locator('[data-panel-page="supplier-directory-center"]').click()
         # identify stable scan button by SVG business-card icon / dedicated label
         cardbutton=page.locator('#directory-scan-card')
         cardbutton.click();page.locator('.card-scan select').first.select_option('eng')
