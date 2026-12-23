@@ -106,6 +106,13 @@ with sync_playwright() as pw:
     posts.clear();failCompany=None;read(files);page.locator('[data-batch-review]').check();page.locator('[data-batch-save]').click()
     expect(page.locator('.scan-batch-report')).to_contain_text('Kaydedilen: 1 · Doğrulanmış mükerrer: 0 · Okunamayan / bulanık: 0 · Ayrı inceleme: 2',timeout=110000)
     assert len([p for p in posts if p['kind']=='contact'])==1 and not dialogs
+    # Individual save within a multi-card scan must report the rest, not a misleading lone green success.
+    companies.clear();contacts.clear();posts.clear();read(files+[missing]);first=page.locator('.scan-card').first;first.locator('.scan-review input').check();first.get_by_role('button',name='Kontrol edilen kartı kaydet').click();expect(page.locator('.scan-result-dialog[open] h3')).to_have_text('Tek kart işlem sonucu — fotoğraf özeti');expect(page.locator('.scan-result-dialog[open]')).to_have_attribute('data-notice-kind','mixed');expect(page.locator('.scan-result-dialog[open]')).to_contain_text('Toplam kart: 4');expect(page.locator('.scan-batch-report')).to_contain_text('Kaydedilen: 1');expect(page.locator('.scan-batch-report li')).to_have_count(3);assert len(contacts)==1;dismiss_notice()
+    # A later incomplete card can be corrected and confirmed without redoing the first save or other cards.
+    incomplete=page.locator('.scan-card').nth(3)
+    for key,value in {'company':'FICTA LTD','first_name':'Sample','last_name':'Unknown','email':'sample.unknown@example.invalid'}.items():incomplete.locator('[name='+key+']').fill(value)
+    incomplete.locator('.scan-review input').check();incomplete.get_by_role('button',name='Kontrol edilen kartı kaydet').click()
+    expect(page.locator('.scan-result-dialog[open]')).to_contain_text('Toplam kart: 4');expect(page.locator('.scan-batch-report')).to_contain_text('Kaydedilen: 2');assert len(contacts)==2 and len(companies)==2;dismiss_notice()
     # One photo with eight cards, three already in the directory: exactly five writes for people.
     companies.clear();contacts.clear();posts.clear();failCompany=None
     for i,name in enumerate(names[:3]):

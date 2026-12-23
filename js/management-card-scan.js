@@ -85,9 +85,11 @@ const L={
  splitHint:t('Separate cards detected; review each crop individually.','Ayrı kartlar algılandı; her kırpımı ayrı inceleyin.','Einzelne Karten erkannt; jeden Ausschnitt prüfen.','Cartes distinctes détectées ; vérifier chaque recadrage.'),
  cropUncertain:t('Card borders uncertain; full image used. Check that only one card is visible.','Kart sınırları belirsiz; tam görüntü kullanıldı. Tek kart bulunduğunu kontrol edin.','Kartenrand unklar; Vollbild verwendet. Prüfen, ob nur eine Karte sichtbar ist.','Bords incertains ; image entière utilisée. Vérifier qu’une seule carte est visible.'),
  assisted:t('Select card area and read again','Kartı kadrajla ve yeniden oku','Karte markieren und erneut lesen','Cadrer la carte et relire'),
- cropGuide:t('Drag from one corner of one card to the opposite corner, or adjust the four edges below. Only the selected area will be read.','Tek kartın bir köşesinden karşı köşesine sürükleyin veya aşağıdaki dört kenarı ayarlayın. Yalnız seçilen alan okunur.','Ziehen Sie von einer Kartenecke zur gegenüberliegenden oder verstellen Sie die vier Kanten. Nur der gewählte Bereich wird gelesen.','Glisser d’un coin de la carte à l’autre ou ajuster les quatre bords. Seule la zone choisie sera lue.'),
+ cropGuide:t('Tap a detected card to select it. Drag the four corner handles to resize, drag inside to move, or draw a new rectangle outside. Only the selected area is read.','Algılanan kartın üzerine dokunun. Dört köşe tutamacını sürükleyerek büyütün, içinden sürükleyerek taşıyın veya dışından yeni bir dikdörtgen çizin. Yalnız seçili alan okunur.','Erkannte Karte antippen. Vier Eckgriffe zum Vergrößern, innen zum Verschieben ziehen oder außerhalb neu markieren. Nur der gewählte Bereich wird gelesen.','Touchez une carte détectée. Glissez les quatre poignées pour agrandir, l’intérieur pour déplacer, ou dessinez un nouveau cadre à l’extérieur. Seule la zone choisie est lue.'),
+ cropPreview:t('Selected area — enlarged preview','Seçili alan — büyütülmüş önizleme','Gewählter Bereich — vergrößerte Vorschau','Zone choisie — aperçu agrandi'),cropFine:t('Fine adjustment (%)','Hassas ayar (%)','Feineinstellung (%)','Réglage fin (%)'),cropManual:t('Card outline not confirmed. Adjust the corners before reading.','Kart sınırı doğrulanamadı. Okumadan önce köşeleri ayarlayın.','Kartenrand nicht bestätigt. Ecken vor dem Lesen anpassen.','Contour non confirmé. Ajustez les coins avant la lecture.'),cropFound:t('Detected card selected; review the enlarged area.','Algılanan kart seçildi; büyütülmüş alanı kontrol edin.','Erkannte Karte gewählt; vergrößerten Bereich prüfen.','Carte détectée choisie ; vérifier la zone agrandie.'),
  applyCrop:t('Read selected area','Seçili kadrajı oku','Gewählten Bereich lesen','Lire la zone choisie'),
  addCrop:t('Add another card from this photo','Bu fotoğraftan ayrı kart ekle','Weitere Karte aus diesem Foto','Ajouter une autre carte de cette photo'),
+ cropOverlap:t('This selected area overlaps another detected card. Adjust the corners or use that card’s own review.','Seçili alan başka algılanan kartla çakışıyor. Köşeleri düzeltin veya o kartın kendi incelemesini kullanın.','Der gewählte Bereich überschneidet eine andere Karte. Ecken anpassen oder deren eigene Prüfung verwenden.','La zone choisie chevauche une autre carte. Ajustez les coins ou utilisez sa propre vérification.'),
  cropBad:t('Select a larger valid rectangle around one card.','Tek kartın çevresinde daha büyük ve geçerli bir dikdörtgen seçin.','Größeren gültigen Rahmen um eine Karte auswählen.','Sélectionner un rectangle valable plus grand autour d’une carte.'),
  cropMode:t('Manually selected crop','Elle seçilen kadraj','Manuell gewählter Ausschnitt','Recadrage manuel'),
  processed:t('Actual image sent to local OCR','Yerel OCR motoruna verilen gerçek görüntü','Tatsächlich lokal gelesenes Bild','Image réellement lue localement'),
@@ -199,16 +201,38 @@ async function locateCards(file){
  }
  const mask=new Uint8Array(w*h);for(let p=0;p<mask.length;p++){const i=p*4;if(distance(pixels[i],pixels[i+1],pixels[i+2])>=threshold)mask[p]=1}
  let {found,potential,joined}=variation<=30?components(mask):{found:[],potential:0,joined:false};
- // Second detector when first failed; any joined-shape evidence still prevents full-frame OCR.
- // Multiple thresholds on local luminance; keep only rectangular components with strong edges.
- if(!found.length&&!joined){
+ // Run strong-edge luminance alternatives for partial multi-card detections too. Dark
+ // cards may be below the background threshold even when several bright cards were found.
+ if(!joined&&(!found.length||found.length>1||potential>found.length)){
   const alternate=[];for(const [cut,bright] of [[quantile(.70),true],[quantile(.86),true],[quantile(.30),false],[quantile(.14),false]]){
    if(cut<8||cut>247)continue;const m=new Uint8Array(w*h);for(let i=0;i<m.length;i++)if(bright?luma[i]>=cut:luma[i]<=cut)m[i]=1;
-   for(const x of components(m,true).found){if(!alternate.some(y=>Math.abs(x.cx-y.cx)<Math.min(x.w,y.w)*.28&&Math.abs(x.cy-y.cy)<Math.min(x.h,y.h)*.28))alternate.push(x)}
+   for(const x of components(m,true).found){const same=alternate.find(y=>Math.abs(x.cx-y.cx)<Math.min(x.w,y.w)*.28&&Math.abs(x.cy-y.cy)<Math.min(x.h,y.h)*.28);if(same)same.votes++;else alternate.push({...x,votes:1})}
   }
-  // Overlapping alternatives likely represent backgrounds/nested markings; require manual selection.
-  const overlap=alternate.some((a,i)=>alternate.slice(i+1).some(b=>Math.abs(a.cx-b.cx)<(a.w+b.w)*.35&&Math.abs(a.cy-b.cy)<(a.h+b.h)*.35));
-  if(!overlap){found=alternate;potential=Math.max(potential,found.length)}else potential=2;
+  const overlap=(a,b)=>Math.abs(a.cx-b.cx)<(a.w+b.w)*.35&&Math.abs(a.cy-b.cy)<(a.h+b.h)*.35;
+  if(!found.length){if(!alternate.some((a,i)=>alternate.slice(i+1).some(b=>overlap(a,b)))){found=alternate;potential=Math.max(potential,found.length)}else potential=2}
+  else{
+   const areas=found.map(c=>c.w*c.h).sort((a,b)=>a-b),median=areas[Math.floor(areas.length/2)];
+   const extra=alternate.filter(x=>x.w*x.h>=median*.38&&x.w*x.h<=median*2.6&&!found.some(y=>overlap(x,y)));
+   // Any competing extra boxes remain manual. Accept only isolated strong-edge candidates
+   // with a card-sized footprint; existing crops are never replaced by weaker alternatives.
+   for(const x of extra){if(extra.some(y=>y!==x&&overlap(x,y)))continue;found.push(x)}potential=Math.max(potential,found.length);
+  }
+ }
+
+ // Textured wood and similar backgrounds can merge the global mask. Independently
+ // detect bright card surfaces using intermediate luminance thresholds and closing
+ // small text/texture gaps. Multiple isolated card-shaped components are stronger
+ // evidence than a single scene-wide alternative. No brand-specific coordinates.
+ if(!joined&&found.length<2){
+  const bright=[];const low=quantile(.70),high=quantile(.86);
+  if(high-low>=28){for(const cut of [Math.round(low+(high-low)*.70),Math.round(low+(high-low)*.88)]){
+   let m=new Uint8Array(w*h);for(let i=0;i<m.length;i++)if(luma[i]>=cut)m[i]=1;
+   // Separable 5px morphological closing bridges tiny typography gaps without joining spaced cards.
+   for(const dilate of [true,false]){for(const stride of [1,w]){const pass=new Uint8Array(w*h);for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){const p=y*w+x;let value=dilate?0:1;for(let j=-2;j<=2;j++)value=dilate?value|m[p+j*stride]:value&m[p+j*stride];pass[p]=value}m=pass}}
+   for(const x of components(m,true).found){const same=bright.find(y=>Math.abs(x.cx-y.cx)<Math.min(x.w,y.w)*.25&&Math.abs(x.cy-y.cy)<Math.min(x.h,y.h)*.25);if(same){same.votes++;if(x.w*x.h>same.w*same.h)Object.assign(same,x,{votes:same.votes})}else bright.push({...x,votes:1})}
+  }}
+  const repeated=bright.filter(x=>x.votes>=2),separate=repeated.length>=2&&repeated.every((a,i)=>repeated.slice(i+1).every(b=>Math.abs(a.cx-b.cx)>(a.w+b.w)*.43||Math.abs(a.cy-b.cy)>(a.h+b.h)*.43));
+  if(separate){found=repeated.map(x=>({...x,h:Math.min(x.h*1.16,1),brightCore:true}));potential=Math.max(potential,found.length)}
  }
 
  // Edge-profile fallback for a shadowed, nearly axis-aligned card on a similar-colour textured surface.
@@ -230,19 +254,19 @@ async function locateCards(file){
   }
   if(best){delete best.score;found=[best];potential=Math.max(2,potential)}
  }
- return {boxes:found.sort((a,b)=>a.cy-b.cy||a.cx-b.cx),preview,uncertain:potential>found.length||!found.length||variation>30,potential,sourceWidth:w0,sourceHeight:h0};
+ return {boxes:found.sort((a,b)=>a.cy-b.cy||a.cx-b.cx),preview,joined,uncertain:potential>found.length||!found.length||variation>30,potential,sourceWidth:w0,sourceHeight:h0};
 }
 async function pixels(file,rotation=0,enhance=false,crop=null,high=false){
  const bitmap=await decode(file);
  const w=bitmap.width||bitmap.naturalWidth,h=bitmap.height||bitmap.naturalHeight;
  const cw=crop?crop.w*w:w,ch=crop?crop.h*h:h;
- const scale=Math.min(crop?4:2,3000/Math.max(cw,ch),Math.max(1,(high?2600:1800)/Math.max(cw,ch)));
+ const scale=Math.min(high==='tight'?3:crop?4:2,3000/Math.max(cw,ch),Math.max(1,(high?2600:1800)/Math.max(cw,ch)));
  const sw=Math.round(cw*scale),sh=Math.round(ch*scale),quarter=rotation%180!==0;
  const canvas=document.createElement('canvas');canvas.width=quarter?sh:sw;canvas.height=quarter?sw:sh;
  const ctx=canvas.getContext('2d',{willReadFrequently:enhance});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate((rotation-(crop?.angle||0))*Math.PI/180);
  ctx.drawImage(bitmap,-(crop?.cx??.5)*w*scale,-(crop?.cy??.5)*h*scale,w*scale,h*scale);bitmap.close?.();
  if(enhance){const data=ctx.getImageData(0,0,canvas.width,canvas.height),pixels=data.data,hist=new Uint32Array(256);for(let i=0;i<pixels.length;i+=4){const v=Math.round(.299*pixels[i]+.587*pixels[i+1]+.114*pixels[i+2]);hist[v]++}
-  let lo=0,hi=255,acc=0;const tail=canvas.width*canvas.height*.02;
+  let lo=0,hi=255,acc=0;const tail=canvas.width*canvas.height*(high==='tight'?.0001:.02);
   while(lo<255&&(acc+=hist[lo])<tail)lo++;acc=0;while(hi>0&&(acc+=hist[hi])<tail)hi--;
   if(hi-lo>20){for(let i=0;i<pixels.length;i+=4){const v=Math.max(0,Math.min(255,Math.round((.299*pixels[i]+.587*pixels[i+1]+.114*pixels[i+2]-lo)*255/(hi-lo))));pixels[i]=pixels[i+1]=pixels[i+2]=v}ctx.putImageData(data,0,0)}
  }
@@ -257,7 +281,7 @@ window.werkarCardScan={
   let queue=[],stopped=false,worker=null,running=false,batchSaving=false,epoch=0,batchResult='',batchReport=null,matchGeneration=0,matchTimer=null,audioContext=null,soundEnabled=true,notice=null,noticeFocus=null,noticeDoneCallback=null;
   try{soundEnabled=localStorage.getItem('werkar.scan.sound')!=='off'}catch{}
   host.replaceChildren();host.className='card-scan';
-  element('h3',L.title,host);const build=element('small','Kartvizit / Card scan · R27',host);build.className='scan-build';build.dataset.scanBuild='R27';element('p',L.subtitle,host);element('p',L.limit,host);element('small',L.photoHint,host);
+  element('h3',L.title,host);const build=element('small','Kartvizit / Card scan · R35',host);build.className='scan-build';build.dataset.scanBuild='R35';element('p',L.subtitle,host);element('p',L.limit,host);element('small',L.photoHint,host);
   const inputs=element('div',null,host);inputs.className='scan-inputs scan-picker-inputs';
   const cameraLabel=element('label',null,inputs);cameraLabel.className='scan-camera-label';
   const cameraCaption=element('span',null,cameraLabel);cameraCaption.className='scan-camera-caption';
@@ -296,10 +320,10 @@ window.werkarCardScan={
    if(stopped||!host.isConnected)return;
    if(notice?.dataset.noticeKind==='duplicate'&&kind!=='duplicate')return;
    dismissNotice(false);noticeFocus=document.activeElement;noticeDoneCallback=onDismiss;
-   const dialog=element('dialog',null,host);notice=dialog;dialog.className='scan-result-dialog scan-notice-'+kind;dialog.dataset.noticeKind=kind;dialog.dataset.scanBuild='R27';dialog.setAttribute('role','alertdialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','scan-result-title');dialog.setAttribute('aria-describedby','scan-result-description');
+   const dialog=element('dialog',null,host);notice=dialog;dialog.className='scan-result-dialog scan-notice-'+kind;dialog.dataset.noticeKind=kind;dialog.dataset.scanBuild='R35';dialog.setAttribute('role','alertdialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','scan-result-title');dialog.setAttribute('aria-describedby','scan-result-description');
    const heading=element('h3',null,dialog);heading.id='scan-result-title';
    const symbol=document.createElementNS('http://www.w3.org/2000/svg','svg');symbol.setAttribute('viewBox','0 0 24 24');symbol.setAttribute('aria-hidden','true');symbol.setAttribute('focusable','false');symbol.setAttribute('class','scan-result-icon');symbol.setAttribute('fill','none');symbol.setAttribute('stroke','currentColor');symbol.setAttribute('stroke-width','2.5');symbol.setAttribute('stroke-linecap','round');symbol.setAttribute('stroke-linejoin','round');
-   const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',kind==='success'?'M5 12l5 5L20 7':kind==='mixed'?'M4 7h16M4 12h16M4 17h16':'M6 6l12 12M18 6L6 18');symbol.append(path);heading.append(symbol,document.createTextNode(title));const text=element('p',body,dialog);text.id='scan-result-description';element('small','R27',dialog).className='scan-build';const done=button(dialog,L.closeNotice,()=>dismissNotice());done.className='scan-notice-dismiss';
+   const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',kind==='success'?'M5 12l5 5L20 7':kind==='mixed'?'M4 7h16M4 12h16M4 17h16':'M6 6l12 12M18 6L6 18');symbol.append(path);heading.append(symbol,document.createTextNode(title));const text=element('p',body,dialog);text.id='scan-result-description';element('small','R35',dialog).className='scan-build';const done=button(dialog,L.closeNotice,()=>dismissNotice());done.className='scan-notice-dismiss';
    dialog.addEventListener('cancel',e=>{e.preventDefault();dismissNotice()});
    try{if(typeof dialog.showModal==='function')dialog.showModal();else{dialog.classList.add('scan-notice-fallback');dialog.setAttribute('open','')}}catch{dialog.classList.add('scan-notice-fallback');dialog.setAttribute('open','')}
    try{done.focus({preventScroll:true})}catch{}playNotice(kind);
@@ -323,9 +347,9 @@ window.werkarCardScan={
   function announceBatch(){
    if(!batchReport||batchReport.noticeDone)return;batchReport.noticeDone=true;
    const counts={};for(const entry of batchReport.entries)counts[entry.status]=(counts[entry.status]||0)+1;
-   const values=[[L.batchConfirmed,counts.duplicate],[L.reportUnreadable,counts.unreadable],[L.batchManual,counts.review],[L.reportExcluded,counts.excluded],[L.reportError,counts.error],[L.reportNotAttempted,counts.notAttempted]];
+   const values=[[L.batchConfirmed,counts.duplicate],[L.reportUnreadable,counts.unreadable],[L.batchManual,counts.review],[L.reportExcluded,counts.excluded],[L.reportError,counts.error],[L.reportNotAttempted,counts.notAttempted],[L.reportAlready,counts.already]];
    const text=[t('Total cards','Toplam kart','Karten gesamt','Total cartes')+': '+batchReport.entries.length,L.reportSelected+': '+batchReport.selected,L.batchSaved+': '+(counts.saved||0),...values.filter(([,count])=>count>0).map(([label,count])=>label+': '+count)].join(' · ');
-   const mixed=counts.saved>0&&counts.saved<batchReport.entries.length;announce(mixed?'mixed':counts.error||counts.notAttempted?'error':counts.saved?'success':counts.duplicate?'duplicate':'review',L.noticeBatch,text+'\n'+L.noticeBatchBody);
+   const mixed=counts.saved>0&&counts.saved<batchReport.entries.length;announce(mixed?'mixed':counts.error||counts.notAttempted?'error':counts.saved?'success':counts.duplicate?'duplicate':'review',batchReport.single?t('Individual card result — photo summary','Tek kart işlem sonucu — fotoğraf özeti','Einzelkartenergebnis — Fotoübersicht','Résultat individuel — aperçu photo'):L.noticeBatch,text+'\n'+L.noticeBatchBody);
    if(mixed&&notice){const description=notice.querySelector('#scan-result-description');description.replaceChildren();element('span',t('Total cards','Toplam kart','Karten gesamt','Total cartes')+': '+batchReport.entries.length+' · '+L.reportSelected+': '+batchReport.selected+' · ',description);element('strong',L.batchSaved+': '+counts.saved,description).className='scan-count-saved';for(const [label,count] of values.filter(([,count])=>count>0)){element('span',' · ',description);element('strong',label+': '+count,description).className='scan-count-skipped'}element('span','\n'+L.noticeBatchBody,description)}
   }
 
@@ -347,10 +371,10 @@ window.werkarCardScan={
       if(stopped||id!==epoch)return;
       if(item.state!=='pending'||item.located){located.push(item);continue}
       let detection={boxes:[],uncertain:true,potential:0};try{detection=await locateCards(item.file)}catch{}
-      const {boxes,preview,uncertain,potential,sourceWidth,sourceHeight}=detection;
+      const {boxes,preview,uncertain,potential,joined,sourceWidth,sourceHeight}=detection;
       // The digest is eligible only for one confidently separated, unmodified original photo.
       let photoKey=null;if(queue.length===1&&boxes.length===1&&!uncertain&&potential<=1&&globalThis.crypto?.subtle){try{const digest=await crypto.subtle.digest('SHA-256',await item.file.arrayBuffer());photoKey=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')}catch{}}if(stopped||id!==epoch)return;
-      if(boxes.length>1){for(const [i,crop] of boxes.entries())located.push({...item,name:item.name+' ('+(i+1)+'/'+boxes.length+')',crop,sourceWidth,sourceHeight,located:true,multiple:true,detectedCount:boxes.length,uncertain,original:preview})}
+      if(boxes.length>1){for(const [i,crop] of boxes.entries())located.push({...item,name:item.name+' ('+(i+1)+'/'+boxes.length+')',crop,sourceWidth,sourceHeight,located:true,multiple:true,detectedCount:boxes.length,photoUncertain:uncertain,uncertain:Boolean(joined||boxes.some(other=>other!==crop&&Math.abs(other.cx-crop.cx)<Math.min(other.w,crop.w)*.5&&Math.abs(other.cy-crop.cy)<Math.min(other.h,crop.h)*.5)),original:preview})}
       else if(!boxes.length&&potential>1){located.push({...item,state:'error',sourceWidth,sourceHeight,low:true,located:true,uncertain:true,multiple:true,original:preview,detectedCount:0})}
       else located.push({...item,photoKey,crop:boxes[0]||null,sourceWidth,sourceHeight,located:true,detectedCount:boxes.length,uncertain,original:preview,multiple:potential>1});
      }
@@ -364,9 +388,10 @@ window.werkarCardScan={
      if(stopped||id!==epoch){await worker.terminate();return}
      for(const item of queue){if(stopped||id!==epoch)break;if(item.state!=='pending')continue;
        try{
+        const nameReads=[],corroboratedReads=[],emailReads=[],companyReads=[];
         async function pass(rotation,crop,enhance,psm,high=false){
          const img=await pixels(item.file,rotation,enhance,crop,high);
-         try{await worker.setParameters({tessedit_pageseg_mode:String(psm),user_defined_dpi:'300'});const result=candidate(await worker.recognize(img));return {...result,thumbnail:thumbnail(img,760),processedWidth:img.width,processedHeight:img.height,rotation,crop}}finally{img.width=img.height=1}
+         try{await worker.setParameters({tessedit_pageseg_mode:String(psm),user_defined_dpi:'300'});const result=candidate(await worker.recognize(img));companyReads.push(result.data);nameReads.push(result.data.nameCandidates||[]);emailReads.push(...(result.data.emailCandidates||[]));if(result.data.corroboratedName)corroboratedReads.push(result.data.corroboratedName);return {...result,thumbnail:thumbnail(img,760),processedWidth:img.width,processedHeight:img.height,rotation,crop}}finally{img.width=img.height=1}
         }
         const base=item.rotation||0;
         let best=await pass(base,item.crop,false,11);
@@ -374,7 +399,7 @@ window.werkarCardScan={
         if(stopped||id!==epoch)break;
         if(weak()){const other=await pass((base+180)%360,item.crop,false,11);if(other.score>best.score)best=other}
         if(stopped||id!==epoch)break;
-        if(weak()&&(!item.crop||item.manualCrop)){for(const turn of [90,270]){const other=await pass((base+turn)%360,item.crop||null,false,11);if(other.score>best.score)best=other;if(!weak()||stopped||id!==epoch)break}}
+        if(weak()){for(const turn of [90,270]){const other=await pass((base+turn)%360,item.crop||null,false,11);if(other.score>best.score)best=other;if(!weak()||stopped||id!==epoch)break}}
         if(stopped||id!==epoch)break;
         if(weak()){const other=await pass(best.rotation,item.crop,false,6);if(other.score>best.score)best=other}
         if(stopped||id!==epoch)break;
@@ -384,12 +409,16 @@ window.werkarCardScan={
          try{
           await worker.reinitialize('tur+eng',1);
           let recovered=await pass(best.rotation,item.crop,true,6,true),alternate=null;
+          const sparse=weak()?await pass(best.rotation,item.crop,true,11,true):null;
+          const sparseOriginal=weak()?await pass(best.rotation,item.crop,false,11,true):null;
+          const tight=item.crop?.brightCore&&!item.manualCrop&&weak()&&Math.abs(item.crop.angle||0)<12?await pass(0,{...item.crop,angle:0,w:item.crop.w*.93,h:item.crop.h*.82},true,11,'tight'):null;
           const digits=v=>String(v||'').replace(/\D/g,'');
           const conflict=best.data.fax&&recovered.data.fax&&digits(best.data.fax)!==digits(recovered.data.fax);
           if(!recovered.data.emailCandidates?.length||conflict||(!best.data.fax&&!recovered.data.fax&&recovered.data.phoneCandidates?.length>1)){
            alternate=await pass(best.rotation,item.crop,false,3,true);
           }
-          const reads=[best,recovered,...(alternate?[alternate]:[])];
+          const reads=[best,recovered,...(sparse?[sparse]:[]),...(sparseOriginal?[sparseOriginal]:[]),...(tight?[tight]:[]),...(alternate?[alternate]:[])];
+          for(const s of [sparse,sparseOriginal,tight].filter(Boolean))if(s.score>recovered.score||(!recovered.identity&&s.identity))recovered=s;
           const exactFax=reads.map(x=>x.data.fax).filter(Boolean);
           const faxCounts=new Map();for(const value of exactFax){const d=digits(value);faxCounts.set(d,(faxCounts.get(d)||0)+1)}
           const acceptedFax=exactFax.find(value=>faxCounts.get(digits(value))>=2);
@@ -412,7 +441,11 @@ window.werkarCardScan={
         
         if(stopped||id!==epoch)break;
         item.thumbnail=best.thumbnail;item.processedWidth=best.processedWidth;item.processedHeight=best.processedHeight;item.autoCrop=Boolean(best.crop);item.autoRotation=best.rotation!==base||Math.abs(best.crop?.angle||0)>3;item.rotation=best.rotation;
-        item.raw=best.raw;item.data=best.data;item.confidence=best.confidence;item.low=best.confidence<65||!best.identity;item.state='review'
+        item.raw=best.raw;item.data=best.data;item.confidence=best.confidence;item.low=best.confidence<65||!best.identity;
+        {const votes=new Map();for(const reads of nameReads){const seen=new Set();for(const n of reads){const key=(n.first_name+' '+n.last_name).normalize('NFKC').toLocaleLowerCase('tr');if(seen.has(key))continue;seen.add(key);const old=votes.get(key);votes.set(key,{name:n,count:(old?.count||0)+1})}}const repeated=[...votes.values()].filter(x=>x.count>=2);const strong=new Map(corroboratedReads.map(n=>[(n.first_name+' '+n.last_name).normalize('NFKC').toLocaleLowerCase('tr'),n]));const selected=strong.size===1?[...strong.values()][0]:strong.size===0&&repeated.length===1?repeated[0].name:null;if(selected){const n=selected,existing=(best.data.first_name+' '+best.data.last_name).normalize('NFKC').toLocaleLowerCase('tr'),next=(n.first_name+' '+n.last_name).normalize('NFKC').toLocaleLowerCase('tr');if(existing!==next){item.data={...item.data,...n,emailCandidates:[...new Set([...(item.data.emailCandidates||[]),...emailReads])]};item.data={...item.data,...core.assignEmails(item.data)};item.low=true}}}
+        const reviewedBrand=core.reviewBrand(item.data,companyReads,{low:item.low,confidence:item.confidence});item.data=reviewedBrand.data;item.low=reviewedBrand.requiresReview;
+        if(item.low)item.data=core.verifiedContacts(item.data,companyReads);
+        item.state='review'
        }catch{item.state='error';item.engineFailed=true;item.low=true}render();
      }
      await refreshMatches();
@@ -423,26 +456,37 @@ window.werkarCardScan={
   async function cropEditor(item,host){
    if(running||batchSaving||queue.some(x=>x.resourceReviewActive)||!item.file)return;
    host.replaceChildren();element('p',L.cropGuide,host);
-   const canvas=element('canvas',null,host),controls=element('div',null,host);canvas.className='scan-crop-canvas';controls.className='scan-crop-controls';
+   const canvas=element('canvas',null,host);canvas.className='scan-crop-canvas';canvas.setAttribute('aria-label',L.cropGuide);const chosenStatus=element('p','',host);chosenStatus.setAttribute('role','status');element('h5',L.cropPreview,host);const zoom=element('canvas',null,host);zoom.className='scan-crop-preview';zoom.setAttribute('aria-label',L.cropPreview);const fine=element('details',null,host);fine.className='scan-crop-fine';element('summary',L.cropFine,fine);const controls=element('div',null,fine);controls.className='scan-crop-controls';
    const current=epoch;let bitmap;
    try{bitmap=await decode(item.file)}catch{if(host.isConnected)element('p',L.decodeError,host);return}
    if(current!==epoch||!host.isConnected||stopped){bitmap.close?.();return}
-   const w=bitmap.width||bitmap.naturalWidth,h=bitmap.height||bitmap.naturalHeight,scale=Math.min(1,900/Math.max(w,h));canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+   const w=bitmap.width||bitmap.naturalWidth,h=bitmap.height||bitmap.naturalHeight,scale=Math.min(1,1800/Math.max(w,h));canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
    const bg=document.createElement('canvas');bg.width=canvas.width;bg.height=canvas.height;const base=bg.getContext('2d');base.fillStyle='#fff';base.fillRect(0,0,bg.width,bg.height);base.drawImage(bitmap,0,0,bg.width,bg.height);bitmap.close?.();
-   let region=item.crop&&!item.crop.angle?{left:Math.max(0,(item.crop.cx-item.crop.w/2)*100),top:Math.max(0,(item.crop.cy-item.crop.h/2)*100),right:Math.min(100,(item.crop.cx+item.crop.w/2)*100),bottom:Math.min(100,(item.crop.cy+item.crop.h/2)*100)}:{left:15,top:20,right:85,bottom:80};
+   const clamp=(v,min=0,max=100)=>Math.max(min,Math.min(max,v));
+   function bounds(crop){const a=(crop.angle||0)*Math.PI/180,rx=(Math.abs(Math.cos(a))*crop.w*w+Math.abs(Math.sin(a))*crop.h*h)/w*50,ry=(Math.abs(Math.sin(a))*crop.w*w+Math.abs(Math.cos(a))*crop.h*h)/h*50;return {left:clamp(crop.cx*100-rx),top:clamp(crop.cy*100-ry),right:clamp(crop.cx*100+rx),bottom:clamp(crop.cy*100+ry)}}
+   let chosen=item.crop||null,region=chosen?bounds(chosen):{left:15,top:20,right:85,bottom:80};
+   const candidates=queue.filter(x=>x.file===item.file&&x.crop).map(x=>x.crop);
    const edgeLabels={left:t('Left','Sol','Links','Gauche'),top:t('Top','Üst','Oben','Haut'),right:t('Right','Sağ','Rechts','Droite'),bottom:t('Bottom','Alt','Unten','Bas')};const fields={};
-   const ctx=canvas.getContext('2d');function draw(){ctx.drawImage(bg,0,0);const {left,top,right,bottom}=region,x=left/100*canvas.width,y=top/100*canvas.height,r=right/100*canvas.width,b=bottom/100*canvas.height;ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(0,0,canvas.width,y);ctx.fillRect(0,b,canvas.width,canvas.height-b);ctx.fillRect(0,y,x,b-y);ctx.fillRect(r,y,canvas.width-r,b-y);ctx.strokeStyle='#31d47a';ctx.lineWidth=Math.max(2,canvas.width/280);ctx.strokeRect(x,y,r-x,b-y);for(const k of Object.keys(fields))fields[k].value=String(Math.round(region[k]));}
-   for(const [key,label] of Object.entries(edgeLabels)){const input=element('input',null,element('label',label+' (%)',controls));input.type='number';input.min='0';input.max='100';input.step='1';input.dataset.cropEdge=key;fields[key]=input;input.addEventListener('change',()=>{let v=Math.max(0,Math.min(100,Number(input.value)||0));if(key==='left')v=Math.min(v,region.right-3);if(key==='right')v=Math.max(v,region.left+3);if(key==='top')v=Math.min(v,region.bottom-3);if(key==='bottom')v=Math.max(v,region.top+3);region[key]=v;draw()})}
-   const point=e=>{const r=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),y:Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))}};
-   let anchor=null;canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();anchor=point(e);canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!anchor)return;const p=point(e);region={left:Math.min(anchor.x,p.x),right:Math.max(anchor.x,p.x),top:Math.min(anchor.y,p.y),bottom:Math.max(anchor.y,p.y)};draw()});canvas.addEventListener('pointerup',()=>{anchor=null});canvas.addEventListener('pointercancel',()=>{anchor=null});
+   function actualCrop(){return chosen||{cx:(region.left+region.right)/200,cy:(region.top+region.bottom)/200,w:(region.right-region.left)/100,h:(region.bottom-region.top)/100,angle:0}}
+   const ctx=canvas.getContext('2d');function draw(){ctx.drawImage(bg,0,0);const {left,top,right,bottom}=region,x=left/100*canvas.width,y=top/100*canvas.height,r=right/100*canvas.width,b=bottom/100*canvas.height;ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(0,0,canvas.width,y);ctx.fillRect(0,b,canvas.width,canvas.height-b);ctx.fillRect(0,y,x,b-y);ctx.fillRect(r,y,canvas.width-r,b-y);ctx.strokeStyle='#31d47a';ctx.lineWidth=Math.max(2,canvas.width/280);ctx.strokeRect(x,y,r-x,b-y);const display=canvas.getBoundingClientRect(),radius=display.width?9*canvas.width/display.width:canvas.width/40;for(const [px,py] of [[x,y],[r,y],[x,b],[r,b]]){ctx.beginPath();ctx.arc(px,py,radius,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#146338';ctx.lineWidth=Math.max(2,radius/3);ctx.stroke()}
+    for(const k of Object.keys(fields))fields[k].value=String(Math.round(region[k]));const crop=actualCrop(),cw=Math.max(1,crop.w*bg.width),ch=Math.max(1,crop.h*bg.height),z=Math.min(1,1000/Math.max(cw,ch));zoom.width=Math.max(1,Math.round(cw*z));zoom.height=Math.max(1,Math.round(ch*z));const zctx=zoom.getContext('2d');zctx.fillStyle='#fff';zctx.fillRect(0,0,zoom.width,zoom.height);zctx.translate(zoom.width/2,zoom.height/2);zctx.rotate(-(crop.angle||0)*Math.PI/180);zctx.drawImage(bg,-crop.cx*bg.width*z,-crop.cy*bg.height*z,bg.width*z,bg.height*z);chosenStatus.textContent=chosen?L.cropFound:L.cropManual;
+   }
+   for(const [key,label] of Object.entries(edgeLabels)){const input=element('input',null,element('label',label+' (%)',controls));input.type='number';input.min='0';input.max='100';input.step='1';input.dataset.cropEdge=key;fields[key]=input;input.addEventListener('change',()=>{let v=clamp(Number(input.value)||0);if(key==='left')v=Math.min(v,region.right-3);if(key==='right')v=Math.max(v,region.left+3);if(key==='top')v=Math.min(v,region.bottom-3);if(key==='bottom')v=Math.max(v,region.top+3);region[key]=v;chosen=null;draw()})}
+   const point=e=>{const r=canvas.getBoundingClientRect();return {x:clamp((e.clientX-r.left)/r.width*100),y:clamp((e.clientY-r.top)/r.height*100)}};
+   let drag=null;canvas.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;e.preventDefault();const p=point(e),box=canvas.getBoundingClientRect(),dx=2200/box.width,dy=2200/box.height,nearX=k=>Math.abs(p.x-region[k])<=dx,nearY=k=>Math.abs(p.y-region[k])<=dy;const x=nearX('left')?'left':nearX('right')?'right':null,y=nearY('top')?'top':nearY('bottom')?'bottom':null;const inside=p.x>=region.left&&p.x<=region.right&&p.y>=region.top&&p.y<=region.bottom;drag={id:e.pointerId,p,start:{...region},chosen,mode:x&&y?'resize':inside?'move':'new',x,y,moved:false};try{canvas.setPointerCapture(e.pointerId)}catch{}});
+   canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const p=point(e),dx=p.x-drag.p.x,dy=p.y-drag.p.y,box=canvas.getBoundingClientRect();if(!drag.moved&&Math.hypot(dx*box.width/100,dy*box.height/100)<5)return;drag.moved=true;chosen=null;const s=drag.start;
+    if(drag.mode==='resize'){region={...s};region[drag.x]=drag.x==='left'?clamp(s.left+dx,0,s.right-3):clamp(s.right+dx,s.left+3,100);region[drag.y]=drag.y==='top'?clamp(s.top+dy,0,s.bottom-3):clamp(s.bottom+dy,s.top+3,100)}else if(drag.mode==='move'){const x=clamp(dx,-s.left,100-s.right),y=clamp(dy,-s.top,100-s.bottom);region={left:s.left+x,right:s.right+x,top:s.top+y,bottom:s.bottom+y}}else region={left:Math.min(drag.p.x,p.x),right:Math.max(drag.p.x,p.x),top:Math.min(drag.p.y,p.y),bottom:Math.max(drag.p.y,p.y)};draw()});
+   canvas.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;if(!drag.moved){const p=point(e),hits=candidates.filter(c=>{const b=bounds(c);return p.x>=b.left&&p.x<=b.right&&p.y>=b.top&&p.y<=b.bottom});if(hits.length===1){chosen=hits[0];region=bounds(chosen)}else if(!hits.length){chosen=null;const width=region.right-region.left,height=region.bottom-region.top,left=clamp(p.x-width/2,0,100-width),top=clamp(p.y-height/2,0,100-height);region={left,top,right:left+width,bottom:top+height}}draw()}drag=null});canvas.addEventListener('pointercancel',()=>{if(drag){region=drag.start;chosen=drag.chosen;drag=null;draw()}});
    const notice=element('p','',host);notice.setAttribute('role','status');
    function apply(add){
     if(running||batchSaving||stopped||current!==epoch)return;const {left,top,right,bottom}=region;
     if(right-left<3||bottom-top<3){notice.textContent=L.cropBad;return}
     if(add&&queue.length>=10){notice.textContent=L.tooMany;return}
-    if(!add&&item.data&&Object.values(item.data).some(Boolean)&&!window.confirm(L.rotateConfirm))return;
-    const next=add?{...item,name:item.name+' +',raw:'',data:{},state:'pending'}:item;
-    next.crop={cx:(left+right)/200,cy:(top+bottom)/200,w:(right-left)/100,h:(bottom-top)/100,angle:0};next.manualCrop=true;next.photoKey=null;next.located=true;next.multiple=Boolean(item.multiple||add);next.uncertain=false;next.rotation=0;next.raw='';next.data={};next.thumbnail=null;next.recoveredRaw=null;next.recovered=false;next.noticeKind=null;next.preflight=null;next.preflightPending=false;next.qr=null;next.qrChecked=false;next.qrFailed=false;next.autoCrop=false;next.autoRotation=false;next.state='pending';next.low=false;next.engineFailed=false;next.sourceWidth=w;next.sourceHeight=h;
+    const target=!add&&chosen?queue.find(other=>other.file===item.file&&other.crop===chosen)||item:item;
+    const overlap=queue.some(other=>other.file===item.file&&other.crop&&(other!==target||add)&&(()=>{const b=bounds(other.crop);const area=Math.max(0,Math.min(right,b.right)-Math.max(left,b.left))*Math.max(0,Math.min(bottom,b.bottom)-Math.max(top,b.top));return area>Math.min((right-left)*(bottom-top),(b.right-b.left)*(b.bottom-b.top))*.3})());if(overlap){notice.textContent=L.cropOverlap;return}
+    if(!add&&target.data&&Object.values(target.data).some(Boolean)&&!window.confirm(L.rotateConfirm))return;
+    const next=add?{file:item.file,name:item.file.name+' +',original:item.original,detectedCount:item.detectedCount,raw:'',data:{},state:'pending'}:target;
+    next.crop=actualCrop();next.manualCrop=true;next.photoKey=null;next.located=true;next.multiple=Boolean(item.multiple||add);next.uncertain=false;next.rotation=0;next.raw='';next.data={};next.thumbnail=null;next.recoveredRaw=null;next.recovered=false;next.noticeKind=null;next.preflight=null;next.preflightPending=false;next.qr=null;next.qrChecked=false;next.qrFailed=false;next.autoCrop=false;next.autoRotation=false;next.state='pending';next.low=false;next.engineFailed=false;next.sourceWidth=w;next.sourceHeight=h;
     if(add)queue.push(next);render();start();
    }
    button(host,L.applyCrop,()=>apply(false));button(host,L.addCrop,()=>apply(true));button(host,L.closeCrop,()=>host.replaceChildren());draw();
@@ -499,7 +543,7 @@ window.werkarCardScan={
   function preflightLabel(item){
    if(item.duplicateLabel)return item.duplicateLabel;
    const found=item.preflight?.matches?.find(x=>x.confirmed)||item.preflight?.matches?.[0];
-   return found?[item.name,[found.first_name,found.last_name,found.company].filter(Boolean).join(' · ')].filter(Boolean).join(' — '):item.name;
+   return found?[item.name,[found.first_name,found.last_name,found.company].filter(Boolean).join(' · ')].filter(Boolean).join(' — '):[item.name,item.data?.company&&(item.low?t('Company candidate','Firma adayı','Firmenkandidat','Entreprise candidate')+': '+item.data.company:item.data.company)].filter(Boolean).join(' — ');
   }
   function renderReport(){
    if(!batchReport)return;
@@ -509,7 +553,7 @@ window.werkarCardScan={
    const total=element('p',[t('Total cards','Toplam kart','Karten gesamt','Total cartes')+': '+entries.length,L.reportSelected+': '+selected,...Object.keys(labels).map(k=>labels[k]+': '+(counts[k]||0))].join(' · '),report);total.setAttribute('role','status');
    const skipped=entries.filter(x=>x.status!=='saved'),details=element('details',null,report);details.open=Boolean(skipped.length);element('summary',L.reportTitle+' ('+skipped.length+')',details);
    const list=element('ul',null,details);
-   for(const entry of skipped){const row=element('li',null,list);element('strong',entry.name,row);element('span',' — '+labels[entry.status]+(entry.reason?' · '+entry.reason:''),row)}
+   for(const entry of skipped){const row=element('li',null,list);element('strong',entry.name,row);element('span',' — '+labels[entry.status]+(entry.reason?' · '+entry.reason:''),row);const i=entries.indexOf(entry),item=queue[i];if(item&&item.file&&['unreadable','review','excluded'].includes(entry.status)){if(item.thumbnail){const img=element('img',null,row);img.src=item.thumbnail;img.alt=L.processed;img.className='scan-report-thumbnail'}const retry=button(row,L.assisted,()=>{const crop=item.cardNode?.querySelector('.scan-assisted-button');if(crop&&!crop.disabled){crop.scrollIntoView({block:'center'});crop.click()}});retry.className='scan-report-retry'}}
   }
   function renderBatch(){
    batchHost.replaceChildren();batchHost.hidden=queue.length<2||running;if(batchHost.hidden)return;
@@ -538,7 +582,7 @@ window.werkarCardScan={
    const reportEntries=new Map(queue.map(item=>{
     const d=batchDraft(item),name=items.includes(item)&&!item.low?[item.name,[d.first_name,d.last_name,d.company].filter(Boolean).join(' · ')].filter(Boolean).join(' — '):preflightLabel(item);
     let status='notAttempted',reason='';
-    if(!items.includes(item)){reason=batchReason(item);status=item.preflight?.status==='confirmed'||item.state==='duplicate-confirmed'?'duplicate':item.state==='saved'||item.batchAttempted?'already':!reason?'excluded':item.preflight?.status==='possible'?'review':item.low||item.uncertain||item.engineFailed||item.state==='error'?'unreadable':'review'}
+    if(!items.includes(item)){reason=batchReason(item);status=item.preflight?.status==='confirmed'||item.state==='duplicate-confirmed'?'duplicate':item.state==='saved'||item.batchAttempted?'already':!reason?'excluded':item.preflight?.status==='possible'?'review':item.low||item.engineFailed||item.state==='error'?'unreadable':'review'}
     return [item,{name,status,reason:status==='excluded'?'':reason}];
    }));
    batchReport={selected:items.length,entries:[...reportEntries.values()]};
@@ -588,6 +632,9 @@ window.werkarCardScan={
    if(queue.length===1)element('p',L.noticeNext,card);
    const target=element('div',null,card);target.className='scan-qr-resource-host';resourceAction(item,card,target);
   }
+  function singlePhotoResult(item){
+   batchResult='';batchReport={selected:1,single:true,entries:queue.map(other=>{const d=batchDraft(other);if(other===item)return {name:[other.name,[d.first_name,d.last_name,d.company].filter(Boolean).join(' · ')].filter(Boolean).join(' — '),status:'saved',reason:''};const reason=batchReason(other);return {name:preflightLabel(other),status:other.state==='saved'?'already':other.preflight?.status==='confirmed'||other.state==='duplicate-confirmed'?'duplicate':other.state==='batch-error'?'error':other.low||other.engineFailed||other.state==='error'?'unreadable':other.batchOptOut||!reason?'excluded':'review',reason:other.state==='saved'?'':reason}})};
+  }
   function clearSaved(item){if(['https','catalog'].includes(item.qr?.type)&&item.qr.reference&&!item.qrRepeated)item.resourceReference={type:item.qr.type,reference:item.qr.reference};item.resourceReviewActive=false;item.state='saved';item.raw='';item.data={};item.file=null;item.thumbnail=null;item.original=null;item.recoveredRaw=null;item.qr=null;item.preflight=null;item.preflightPending=false}
   function resourceAction(item,actions,target){
    const ref=item.resourceReference||(!item.qrRepeated&&['https','catalog'].includes(item.qr?.type)&&item.qr.reference?{type:item.qr.type,reference:item.qr.reference}:null);
@@ -613,7 +660,7 @@ window.werkarCardScan={
     if(item.state==='error'&&item.engineFailed)element('p',L.engineError,card);
     if(item.multiple&&item.crop)element('small',L.splitHint,card);
     if(typeof item.detectedCount==='number'&&item.original){element('small',L.detected+' '+item.detectedCount,card).className='scan-detected-count';const source=element('details',null,card);element('summary',L.original,source);const img=element('img',null,source);img.src=item.original;img.alt=L.original;img.className='scan-thumbnail'}
-    if(item.uncertain)element('p',L.possibleMiss,card).className='scan-quality-warning';
+    if(item.uncertain||item.photoUncertain)element('p',L.possibleMiss,card).className='scan-quality-warning';
     if(item.autoCrop)element('small',item.manualCrop?L.cropMode:L.autoCrop,card).className='scan-auto-crop';else if(item.multiple&&!item.crop)element('p',L.skippedMulti,card).className='scan-quality-warning';else if(item.located&&item.state!=='error'&&!item.multiple)element('small',L.cropUncertain,card);
     if(item.autoRotation)element('small',L.autoDirection,card).className='scan-auto-direction';
     if(item.thumbnail){element('small',L.processed+(item.processedWidth?' · '+item.processedWidth+' × '+item.processedHeight+' px':''),card).className='scan-processed-label';const image=element('img',null,card);image.className='scan-thumbnail scan-processed';image.src=item.thumbnail;image.alt=L.processed;const zoom=button(card,L.enlarge,()=>{const larger=image.classList.toggle('scan-zoomed');zoom.textContent=larger?L.reduce:L.enlarge});zoom.className='scan-zoom'}
@@ -649,6 +696,8 @@ window.werkarCardScan={
      if(parsed.warnings.length)element('p',L.qrWarnings,qr);
      if(parsed.raw){const raw=element('details',null,qr);element('summary',L.qrRaw,raw);const value=element('pre',parsed.raw,raw);value.setAttribute('aria-label',L.qrRaw)}
     }else if(item.qrFailed){element('p',L.qrReadFail,card)}else if(!item.crop){element('small',L.qrSkipped,card)}
+    if(item.data.companyCandidates?.length){const wrap=form.elements.company.parentElement,choices=element('select',null,wrap);choices.setAttribute('aria-label',t('Printed brand or company candidate','Basılı marka veya firma adayı','Gedruckter Marken- oder Firmenkandidat','Marque ou entreprise candidate imprimée'));choices.add(new Option(t('Choose the printed company name','Basılı firma adını seçin','Gedruckten Firmennamen wählen','Choisir le nom imprimé'),''));for(const company of item.data.companyCandidates)choices.add(new Option(company,company));choices.value=item.data.company||'';choices.onchange=()=>{if(!choices.value)return;form.elements.company.value=choices.value;item.data.company=choices.value;scheduleMatches(item);renderBatch()};element('small',t('Brand is not a verified legal company name. Review before saving.','Marka, doğrulanmış ticari unvan değildir. Kaydetmeden önce kontrol edin.','Marke ist kein bestätigter juristischer Firmenname. Vor dem Speichern prüfen.','La marque n’est pas une raison sociale vérifiée. Vérifiez avant d’enregistrer.'),wrap)}
+    if(item.low&&item.data.websiteCandidates?.length){const wrap=form.elements.website.parentElement,choices=element('select',null,wrap);choices.setAttribute('aria-label',L.fields.website);choices.add(new Option(L.unknown,''));for(const value of item.data.websiteCandidates)choices.add(new Option(value,value));choices.value=item.data.website||'';choices.onchange=()=>{form.elements.website.value=choices.value;item.data.website=choices.value;renderBatch()};element('small',t('Review differing website readings','Farklı web sitesi okumalarını kontrol edin','Abweichende Website-Lesungen prüfen','Vérifier les lectures de site différentes'),wrap)}
     if(item.data.emailCandidates?.length){
      const mailReview=element('div',null,form);mailReview.className='scan-email-review';form.elements.email.parentElement.before(mailReview);
      element('p',L.emailChoices,mailReview);
@@ -660,15 +709,16 @@ window.werkarCardScan={
      }
      for(const email of item.data.emailCandidates){const row=element('div',null,mailReview);row.className='scan-email-option';element('strong',email,row);const actions=element('div',null,row);button(actions,L.emailToPerson,()=>assign('email',email));button(actions,L.emailToFirm,()=>assign('company_email',email));}
     }else if(item.state==='review'){const note=element('p',L.noEmail,form);note.className='scan-email-review';form.elements.email.parentElement.before(note)}
-    if(item.data.phoneCandidates?.length&&(item.recovered||item.data.phoneCandidates.length>1)){
+    if(item.data.phoneCandidates?.length&&(item.low||item.recovered||item.data.phoneCandidates.length>1)){
      element('small',L.phoneChoices,form);
-     for(const key of ['phone','mobile','fax']){const wrap=form.elements[key].parentElement,choices=element('select',null,wrap);choices.setAttribute('aria-label',L.fields[key]);choices.add(new Option(L.unknown,''));for(const number of item.data.phoneCandidates)choices.add(new Option(number,number));choices.onchange=()=>{form.elements[key].value=choices.value;item.data[key]=choices.value;if(identityFields.has(key))scheduleMatches(item);renderBatch()}}
+     for(const key of ['phone','mobile','fax']){const wrap=form.elements[key].parentElement,choices=element('select',null,wrap);choices.setAttribute('aria-label',L.fields[key]);choices.add(new Option(L.unknown,''));for(const number of item.data.phoneCandidates)choices.add(new Option(number,number));choices.value=item.data[key]||'';choices.onchange=()=>{form.elements[key].value=choices.value;item.data[key]=choices.value;if(identityFields.has(key))scheduleMatches(item);renderBatch()}}
     }
     for(const key of ['mobile','fax','website'])if(!item.data[key])element('small',L.unreadField,form.elements[key].parentElement);
     if(item.data.extensionCandidates?.length){const hint=element('small',L.extensionLabel,form);for(const extension of item.data.extensionCandidates)button(hint,extension,()=>{const note=form.elements.notes;const token=t('Extension','Dahili','Durchwahl','Poste')+': '+extension;if(!note.value.split(' · ').includes(token))note.value=[note.value,token].filter(Boolean).join(' · ');item.data.notes=note.value;renderBatch()})}
     const group=element('label',t('Standard title (suggestion; review)','Standart unvan (öneri; kontrol edin)','Standardfunktion (Vorschlag; prüfen)','Fonction standard (suggestion ; vérifier)'),form);
     const standard=element('select',null,group);standard.name='standard_title';standard.add(new Option(L.unknown,''));for(const [id,display] of Object.entries(core.titleLabels(lang)))standard.add(new Option(display,id));standard.value=item.data.standard_title||'';form.elements.title.parentElement.after(group);standard.onchange=()=>item.data.standard_title=standard.value;
     form.elements.title.addEventListener('input',()=>{standard.value=core.suggestTitle(form.elements.title.value);item.data.standard_title=standard.value});
+    if(item.low&&item.data.titleCandidates?.length){const wrap=form.elements.title.parentElement,choices=element('select',null,wrap);choices.setAttribute('aria-label',L.fields.title);choices.add(new Option(L.unknown,''));for(const value of item.data.titleCandidates)choices.add(new Option(value,value));choices.value=item.data.title||'';choices.onchange=()=>{form.elements.title.value=choices.value;form.elements.title.dispatchEvent(new Event('input'));renderBatch()};}
     const sector=element('select',null,element('label',L.sector,form));sector.name='sector';sector.add(new Option(L.unknown,''));for(const [id,display] of Object.entries(sectorLabels))sector.add(new Option(display,id));sector.value=item.data.sector||'';sector.onchange=()=>item.data.sector=sector.value;
     if(item.data.sectorEvidence)element('small',item.data.sectorEvidence==='multiple'?L.multiple:L.sector+': '+item.data.sectorEvidence,card);
     const rawPanel=element('details',null,card);rawPanel.className='scan-raw';if(item.low&&item.raw.trim())rawPanel.open=true;element('summary',L.text,rawPanel);
@@ -680,7 +730,7 @@ window.werkarCardScan={
     const save=element('button',L.use,form);save.type='submit';item.saveNode=save;save.disabled=running||batchSaving;if(item.state==='duplicate-confirmed'){save.disabled=true;save.dataset.blocked='true'}if(item.state==='conflict'||item.state==='batch-error'){save.disabled=true;save.dataset.blocked='true';if(showConflict)showConflict(item.conflict,feedback)}
     form.addEventListener('change',()=>{if(!batchSaving)renderBatch()});
     if(running||batchSaving)for(const control of form.elements)control.disabled=true;
-    form.onsubmit=async e=>{e.preventDefault();if(stopped||running||batchSaving||item.saving||matchBlocked(item)||save.dataset.blocked==='true')return;item.saving=true;armSound();save.disabled=true;try{const result=await saveCard(Object.fromEntries(new FormData(form)),{photoKey:item.photoKey||null,scanner:true,evidence:evidence(item)});if(result==='duplicate'){feedback.textContent=L.duplicate;item.noticeKind='duplicate';save.dataset.blocked='true';announce('duplicate',L.noticeDuplicate,countBody(L.noticeDuplicateBody),()=>finishDuplicate(item,true));refreshMatches().catch(()=>{});return}if(result==='review'||result==='review-firm'||result==='review-person'){const reason=result==='review-firm'?L.noticeFirmMatch:result==='review-person'?L.preflightPossible:L.noticeSaveBlocked;feedback.textContent=reason;save.dataset.blocked='true';announce('review',L.noticeReview,reason);refreshMatches().catch(()=>{});return}if(result!=='saved'){feedback.textContent=L.noticeErrorBody;save.dataset.blocked='true';item.state='batch-error';item.batchMessage=L.noticeErrorBody;announce('error',L.noticeError,countBody(L.noticeErrorBody));return}clearSaved(item);render();announce('success',L.noticeSaved,countBody(L.noticeSavedBody))}catch(error){if(!stopped&&feedback.isConnected){const handled=showConflict?await showConflict(error,feedback):false;if(handled){save.dataset.blocked='true';item.state='conflict';item.conflict=error}else {feedback.textContent=L.noticeErrorBody;save.dataset.blocked='true';item.state='batch-error';item.batchMessage=L.noticeErrorBody}const personDuplicate=error?.code==='directory-person-duplicate'&&!error?.createdCompanyId;if(personDuplicate&&error.existingId)item.duplicateMatches=[{id:error.existingId}];announce(personDuplicate?'duplicate':'error',personDuplicate?L.noticeDuplicate:L.noticeError,countBody(personDuplicate?L.noticeDuplicateBody:error?.createdCompanyId?L.noticeCompanyPartial:L.noticeErrorBody),personDuplicate?()=>finishDuplicate(item,true):null)}}finally{item.saving=false;save.disabled=matchBlocked(item)||save.dataset.blocked==='true'}};
+    form.onsubmit=async e=>{e.preventDefault();if(stopped||running||batchSaving||item.saving||matchBlocked(item)||save.dataset.blocked==='true')return;item.saving=true;armSound();save.disabled=true;try{const result=await saveCard(Object.fromEntries(new FormData(form)),{photoKey:item.photoKey||null,scanner:true,evidence:evidence(item)});if(result==='duplicate'){feedback.textContent=L.duplicate;item.noticeKind='duplicate';save.dataset.blocked='true';announce('duplicate',L.noticeDuplicate,countBody(L.noticeDuplicateBody),()=>finishDuplicate(item,true));refreshMatches().catch(()=>{});return}if(result==='review'||result==='review-firm'||result==='review-person'){const reason=result==='review-firm'?L.noticeFirmMatch:result==='review-person'?L.preflightPossible:L.noticeSaveBlocked;feedback.textContent=reason;save.dataset.blocked='true';announce('review',L.noticeReview,reason);refreshMatches().catch(()=>{});return}if(result!=='saved'){feedback.textContent=L.noticeErrorBody;save.dataset.blocked='true';item.state='batch-error';item.batchMessage=L.noticeErrorBody;announce('error',L.noticeError,countBody(L.noticeErrorBody));return}if(queue.length>1){singlePhotoResult(item);clearSaved(item);render();announceBatch()}else{clearSaved(item);render();announce('success',L.noticeSaved,countBody(L.noticeSavedBody))}}catch(error){if(!stopped&&feedback.isConnected){const handled=showConflict?await showConflict(error,feedback):false;if(handled){save.dataset.blocked='true';item.state='conflict';item.conflict=error}else {feedback.textContent=L.noticeErrorBody;save.dataset.blocked='true';item.state='batch-error';item.batchMessage=L.noticeErrorBody}const personDuplicate=error?.code==='directory-person-duplicate'&&!error?.createdCompanyId;if(personDuplicate&&error.existingId)item.duplicateMatches=[{id:error.existingId}];announce(personDuplicate?'duplicate':'error',personDuplicate?L.noticeDuplicate:L.noticeError,countBody(personDuplicate?L.noticeDuplicateBody:error?.createdCompanyId?L.noticeCompanyPartial:L.noticeErrorBody),personDuplicate?()=>finishDuplicate(item,true):null)}}finally{item.saving=false;save.disabled=matchBlocked(item)||save.dataset.blocked==='true'}};
     matchNotice(item);
    });readyState();
   }

@@ -72,3 +72,7 @@
 .scan-result-dialog .scan-notice-dismiss:focus-visible{outline:3px solid #172d39;outline-offset:3px}
 .scan-result-dialog .scan-build{font-size:13px;color:#465361}
 @media(max-width:360px){.scan-result-dialog h3{font-size:21px;gap:8px;padding:17px 14px}.scan-result-dialog .scan-result-icon{width:26px;height:26px;flex-basis:26px}}
+
+.scan-crop-canvas{cursor:crosshair;box-sizing:border-box}.scan-crop-preview{display:block;width:100%;height:auto;max-height:400px;object-fit:contain;border:1px solid #526c7b;border-radius:5px;background:#fff}.scan-crop-fine summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}.scan-crop-controls input{min-height:44px;font-size:16px;box-sizing:border-box}.scan-assisted-host>button{min-height:44px;max-width:100%;white-space:normal}.scan-assisted-host h5{margin:.3rem 0;font-size:15px}
+
+.scan-report-thumbnail{display:block;max-width:100%;width:126px;max-height:90px;object-fit:contain;margin:5px 0}.scan-report-retry{display:block;min-height:44px;max-width:100%;white-space:normal;margin:5px 0}

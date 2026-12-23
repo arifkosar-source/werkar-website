@@ -61,7 +61,7 @@ with sync_playwright() as pw:
      page.set_viewport_size({'width':width,'height':844})
      assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
      if width>=1280:
-      left=page.locator('.project-sidebar').bounding_box()['width'];right=page.locator('#project-directory').bounding_box()['width'];center=section.bounding_box()['width'];assert 215<=left<=265 and 235<=right<=285 and center>left+right,(width,left,right,center)
+      page.evaluate('window.scrollTo(0,0)');top=page.locator('.project-sidebar').bounding_box();saved=page.locator('#project-directory').bounding_box();center=section.bounding_box();assert abs(top['width']-center['width'])<=2 and saved['y']>=top['y'] and saved['y']+saved['height']<=top['y']+top['height']+2 and center['y']>=top['y']+top['height'],(width,top,saved,center)
     page.set_viewport_size({'width':390,'height':844})
     assert section.locator('.directory-row-name').all_text_contents()==['Other Contact','Sample Person']
     expect(section.locator('a.directory-list-phone[href="tel:+15555555555"]')).to_be_visible()

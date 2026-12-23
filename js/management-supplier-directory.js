@@ -95,9 +95,16 @@ const groupEmpty=tr('No contacts recorded for this company','Bu firmaya henüz k
 const displayPerson=c=>[c.first_name,c.last_name].filter(Boolean).join(' ');
 // Imported labels explicitly confirmed by the user; presentation only, no nationality inference or identity changes.
 const visiblePerson=c=>[String(c.first_name||'').replace(/^(?:🇹🇷|🇨🇳)\uFE0F?\s*|^(?:TR|CN)\s+(?=\S)/u,''),c.last_name].filter(Boolean).join(' ');
+// Group by the same locale used for sort; keep Turkish letters distinct.
+const headingFor=name=>{const first=Array.from(String(name||'').trim().normalize('NFC'))[0];if(!first||!/^\p{L}$/u.test(first))return '#';const upper=first.toLocaleUpperCase(listLang);if(listLang==='tr'&&/^[ÇĞİÖŞÜ]$/.test(upper))return upper;return Array.from(upper.normalize('NFD').replace(/\p{M}/gu,''))[0]||'#'};
+const nameOrder=(a,b)=>{const x=headingFor(a),y=headingFor(b);return collator.compare(x,y)||(x===y?0:x.localeCompare(y,listLang,{sensitivity:'variant'}))||collator.compare(a,b)};
 const originalNameLabel=tr('Original imported name','Orijinal aktarım adı','Ursprünglicher Importname','Nom importé original');
-let mode='people',viewButtons={},expanded=new Set(),exportIds=new Set(),transferHost=null,transferOpen=false,importBusy=false,transferVersion=0;
+let mode='people',viewButtons={},presentation='cards',layoutButtons={},columnControls=null,swipeHint=null,expanded=new Set(),exportIds=new Set(),transferHost=null,transferOpen=false,importBusy=false,transferVersion=0;
 const formats=window.werkarContactFormats;
+const presentationPreference='werkar.directoryPresentation.v1';
+try{if(localStorage.getItem(presentationPreference)==='columns')presentation='columns'}catch{}
+function selectPresentation(next){if(importBusy||!['cards','columns'].includes(next))return;presentation=next;try{localStorage.setItem(presentationPreference,next)}catch{}render()}
+
 // Only anonymous layout dimensions are saved; contact data and search remain untouched.
 const columnKeys=['name','company','title','phone'],columnMin=[140,170,150,132],columnMax=[600,700,650,360],columnWeight=[.26,.32,.25,.17],columnPreference='werkar.directoryColumnWidths.v1';
 const desktopColumns=window.matchMedia('(min-width:761px)');
@@ -105,18 +112,19 @@ const resizeLabel=tr('Resize column','Sütunu genişlet/daralt','Spaltenbreite �
 const resetColumnsLabel=tr('Reset column widths','Sütunları sıfırla','Spalten zurücksetzen','Réinitialiser les colonnes');
 const columnHelp=tr('Drag a header divider, or focus it and use arrow keys.','Başlık ayırıcısını sürükleyin veya odaklayıp yön tuşlarını kullanın.','Kopftrenner ziehen oder fokussieren und Pfeiltasten nutzen.','Glisser le séparateur ou utiliser les flèches après mise au point.');
 const clampColumn=(i,value)=>Math.max(columnMin[i],Math.min(columnMax[i],Math.round(value)));
-let customColumns=null,effectiveColumns=columnMin.slice(),columnObserver=null,columnReset=null;
+let customColumns=null,effectiveColumns=columnMin.slice(),columnObserver=null,columnReset=null,columnInputs=[];
 try{const saved=JSON.parse(localStorage.getItem(columnPreference)||'null');if(Array.isArray(saved)&&saved.length===4&&saved.every((v,i)=>Number.isInteger(v)&&v>=columnMin[i]&&v<=columnMax[i]))customColumns=saved}catch{}
 function saveColumnWidths(){try{if(customColumns)localStorage.setItem(columnPreference,JSON.stringify(customColumns));else localStorage.removeItem(columnPreference)}catch{/* Layout works without saved preferences. */}}
 function defaultColumnWidths(available){const minTotal=columnMin.reduce((a,b)=>a+b,0),extra=Math.max(0,Math.floor(available)-minTotal);return columnMin.map((v,i)=>clampColumn(i,v+extra*columnWeight[i]));}
 function applyColumnWidths(){
- if(!results||!results.isConnected||results.hidden)return;
- effectiveColumns=desktopColumns.matches?(customColumns?customColumns.slice():defaultColumnWidths(results.clientWidth)):columnMin.slice();
+ if(!results||!results.isConnected||results.hidden||presentation!=='columns')return;
+ effectiveColumns=customColumns?customColumns.slice():desktopColumns.matches?defaultColumnWidths(results.clientWidth):columnMin.slice();
+ for(const [i,input] of columnInputs.entries())if(document.activeElement!==input)input.value=String(effectiveColumns[i]);
  columnKeys.forEach((key,i)=>host.style.setProperty('--directory-col-'+key,effectiveColumns[i]+'px'));
  for(const handle of results.querySelectorAll('[data-column-resize]'))handle.setAttribute('aria-valuenow',String(effectiveColumns[Number(handle.dataset.columnResize)]));
  if(columnReset)columnReset.disabled=!customColumns;
 }
-function resizeColumn(index,value,persist=false){if(!desktopColumns.matches)return;if(!customColumns)customColumns=effectiveColumns.slice();customColumns[index]=clampColumn(index,value);applyColumnWidths();if(persist)saveColumnWidths()}
+function resizeColumn(index,value,persist=false){if(!Number.isFinite(value))return;if(!customColumns)customColumns=effectiveColumns.slice();customColumns[index]=clampColumn(index,value);applyColumnWidths();if(persist)saveColumnWidths()}
 function renderColumnHead(container){
  const headings=n('div',null,container);headings.className='directory-column-head';
  for(const [index,column] of [tr('Name','Ad Soyad','Name','Nom'),L.company,L.titleField,tr('Phone','Telefon','Telefon','Téléphone')].entries()){
@@ -168,6 +176,10 @@ function render(){
  if(!access().read)return;
  const q=norm(search.value);
  for(const [k,button] of Object.entries(viewButtons))button.setAttribute('aria-pressed',String(k===mode));
+ for(const [k,button] of Object.entries(layoutButtons))button.setAttribute('aria-pressed',String(k===presentation));
+ const cards=presentation==='cards';columnControls.hidden=cards;swipeHint.hidden=cards;
+ results.classList.toggle('directory-card-list',cards);
+ results.classList.toggle('directory-company-cards',cards&&mode==='companies');
  const matching=state.companies.filter(company=>!sectorFilter?.value||company.sector===sectorFilter.value).map(company=>{
   const contacts=state.contacts.filter(c=>c.company_id===company.id),hit=contacts.filter(c=>matches({...c,company:company.name,sector:company.sector},q,['company','sector','first_name','last_name','title','standard_title','email','mobile','phone']));
   const own=matches(company,q,['name','sector','phone','fax','website','email']);
@@ -175,22 +187,22 @@ function render(){
  }).filter(x=>x.own||x.contacts.length);
  results.hidden=false;detail.hidden=true;results.replaceChildren();detail.replaceChildren();results.classList.add('directory-people-list');
  const entries=mode==='people'?matching.flatMap(x=>x.contacts.map(contact=>({company:x.company,contact,name:visiblePerson(contact)}))):matching.map(x=>({...x,name:x.company.name}));
- entries.sort((a,b)=>collator.compare(a.name,b.name)||collator.compare(a.company.name,b.company.name));
+ entries.sort((a,b)=>nameOrder(a.name,b.name)||nameOrder(a.company.name,b.company.name));
  if(!entries.length){n('p',L.empty,results);applyColumnWidths();return}
- renderColumnHead(results);
- let letter='';
+ if(!cards)renderColumnHead(results);
+ let letter='',container=results;
  for(const entry of entries){
-  const head=Array.from(entry.name.trim())[0]?.toLocaleUpperCase(listLang)||'#';
-  if(head!==letter){letter=head;const h=n('h3',letter,results);h.className='directory-letter'}
-  if(mode==='people'){contactRow(entry.contact,entry.company,results);continue}
-  const c=entry.company,group=n('div',null,results);group.className='directory-firm-group';group.dataset.companyGroupId=c.id;
+  const head=headingFor(entry.name);
+  if(head!==letter){letter=head;const h=n('h3',letter,results);h.className='directory-letter';if(cards){container=n('div',null,results);container.className='directory-letter-cards';container.setAttribute('aria-label',letter)}}
+  if(mode==='people'){contactRow(entry.contact,entry.company,container);continue}
+  const c=entry.company,group=n('div',null,container);group.className='directory-firm-group';group.dataset.companyGroupId=c.id;
   const body=rowSection(c.name,[L[c.status],sectorLabels[c.sector]||L.standardUnknown].filter(Boolean).join(' · '),'','company:'+c.id,group);
   body.classList.add('directory-company');
   window.werkarSupplierResources?.mount(body,c);
   contactLinks(body,c);if(c.notes)itemDetail(body,c,['notes']);
   if(access().write){btn(body,L.edit,()=>edit('company',c));btn(body,L.newContact,()=>edit('contact',{company_id:c.id,status:'active'}));}
   const people=n('div',null,group);people.className='directory-firm-people';
-  for(const contact of entry.contacts.sort((a,b)=>collator.compare(visiblePerson(a),visiblePerson(b))))contactRow(contact,c,people);
+  for(const contact of entry.contacts.sort((a,b)=>nameOrder(visiblePerson(a),visiblePerson(b))))contactRow(contact,c,people);
   if(!entry.contacts.length)n('small',groupEmpty,people).className='directory-group-empty';
  }
  applyColumnWidths();
@@ -499,7 +511,7 @@ function transfer(){
 function open(){
  if(!access().read||importBusy)return;transferVersion++;scanner?.dispose();scanner=null;host.replaceChildren();mode='people';expanded.clear();exportIds.clear();transferOpen=false;n('h2',L.title,host);
  const wrap=n('label',L.search,host);wrap.className='directory-search';icon(wrap,'search');search=n('input',null,wrap);search.type='search';search.placeholder=tr('Search…','Ara…','Suchen…','Rechercher…');search.oninput=()=>{editor.replaceChildren();render()};
- const order=n('small',orderLabel,host);order.className='directory-order-label';const view=n('div',null,host);view.className='directory-view-switch';view.setAttribute('role','group');view.setAttribute('aria-label',orderLabel);viewButtons={people:btn(view,peopleLabel,()=>switchView('people'),'person'),companies:btn(view,firmsLabel,()=>switchView('companies'),'building')};viewButtons.people.id='directory-view-people';viewButtons.companies.id='directory-view-companies';columnReset=btn(view,resetColumnsLabel,()=>{customColumns=null;saveColumnWidths();applyColumnWidths()});columnReset.className='directory-column-reset';columnReset.title=columnHelp;columnReset.disabled=!customColumns;
+ const order=n('small',orderLabel,host);order.className='directory-order-label';const view=n('div',null,host);view.className='directory-view-switch';view.setAttribute('role','group');view.setAttribute('aria-label',orderLabel);viewButtons={people:btn(view,peopleLabel,()=>switchView('people'),'person'),companies:btn(view,firmsLabel,()=>switchView('companies'),'building')};viewButtons.people.id='directory-view-people';viewButtons.companies.id='directory-view-companies';const format=n('div',null,host);format.className='directory-view-switch directory-presentation-switch';format.setAttribute('role','group');format.setAttribute('aria-label',tr('Directory layout','Rehber görünümü','Verzeichnisansicht','Présentation de l’annuaire'));layoutButtons={cards:btn(format,tr('Alphabetical cards','Alfabetik kartlar','Alphabetische Karten','Fiches alphabétiques'),()=>selectPresentation('cards')),columns:btn(format,tr('Excel-style columns','Excel tipi sütunlar','Excel-Spalten','Colonnes type Excel'),()=>selectPresentation('columns'))};layoutButtons.cards.id='directory-layout-cards';layoutButtons.columns.id='directory-layout-columns';const widths=n('details',null,host);columnControls=widths;widths.className='directory-column-controls';widths.hidden=presentation==='cards';n('summary',tr('Column widths · adjust','Sütun genişliği · ayarla','Spaltenbreite · ändern','Largeur des colonnes · régler'),widths);n('small',columnHelp,widths);const widthGrid=n('div',null,widths);widthGrid.className='directory-column-control-grid';columnInputs=[];for(const [index,label] of [tr('Name','Ad Soyad','Name','Nom'),L.company,L.titleField,tr('Phone','Telefon','Telefon','Téléphone')].entries()){const field=n('label',label,widthGrid);const input=n('input',null,field);input.type='number';input.min=String(columnMin[index]);input.max=String(columnMax[index]);input.step='1';input.value=String(effectiveColumns[index]);input.setAttribute('aria-label',resizeLabel+': '+label);input.addEventListener('change',()=>{const value=input.value.trim()?Number(input.value):NaN;resizeColumn(index,value,true);input.value=String(effectiveColumns[index])});columnInputs.push(input)}columnReset=btn(widthGrid,resetColumnsLabel,()=>{customColumns=null;saveColumnWidths();applyColumnWidths()});columnReset.className='directory-column-reset';columnReset.disabled=!customColumns;
  sectorFilter=n('select',null,n('label',L.sector,host));sectorFilter.add(new Option(L.allSectors,''));for(const [key,value] of Object.entries(sectorLabels))sectorFilter.add(new Option(value,key));sectorFilter.onchange=render;
  if(access().write){btn(host,L.newCompany,()=>edit('company'));if(window.werkarCardScan){btn(host,L.scanCard,()=>{if(importBusy)return;scanner?.dispose();scanner=window.werkarCardScan.mount(scanHost,saveScannedCard,showConflict,lookupScannedCards,openScannedMatch,qrResourceAccess,prepareQrResource,verifiedScanCount);scanHost.scrollIntoView({block:'nearest'})}).id='directory-scan-card'}}
  if(formats){btn(host,access().write?T.import:T.export,transfer,access().write?'import':'export')}
@@ -507,7 +519,7 @@ function open(){
  scanHost=n('div',null,host);
  const hint=n('small',L.hint+' '+L.sender,host);hint.className='directory-hint';
  feedback=n('p','',host);feedback.setAttribute('role','status');editor=n('div',null,host);
- const layout=n('div',null,host);layout.className='directory-layout';const swipe=n('p',tr('Swipe sideways to see every column','Tüm sütunlar için yana kaydırın','Seitlich wischen für alle Spalten','Balayer horizontalement pour toutes les colonnes'),layout);swipe.className='directory-swipe-hint';results=n('div',null,layout);results.id='directory-results';results.tabIndex=0;results.setAttribute('aria-label',L.title);detail=n('div',null,layout);detail.className='directory-person-detail';detail.id='directory-person-detail';detail.hidden=true;columnObserver?.disconnect();if(typeof ResizeObserver!=='undefined'){columnObserver=new ResizeObserver(applyColumnWidths);columnObserver.observe(results)}load();
+ const layout=n('div',null,host);layout.className='directory-layout';const swipe=n('p',tr('Swipe sideways to see every column','Tüm sütunlar için yana kaydırın','Seitlich wischen für alle Spalten','Balayer horizontalement pour toutes les colonnes'),layout);swipe.className='directory-swipe-hint';swipeHint=swipe;swipe.hidden=presentation==='cards';results=n('div',null,layout);results.id='directory-results';results.tabIndex=0;results.setAttribute('aria-label',L.title);detail=n('div',null,layout);detail.className='directory-person-detail';detail.id='directory-person-detail';detail.hidden=true;columnObserver?.disconnect();if(typeof ResizeObserver!=='undefined'){columnObserver=new ResizeObserver(applyColumnWidths);columnObserver.observe(results)}load();
 }
 document.addEventListener('werkar:supplier-directory-open',open);
 document.addEventListener('werkar:active-project',()=>{photoContext++;reviewedPhotoIds.clear();verifiedScanIds.clear();scanner?.dispose();scanner=null});

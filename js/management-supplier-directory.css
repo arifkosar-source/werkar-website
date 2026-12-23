@@ -157,3 +157,48 @@
 #supplier-directory-center .directory-person-line .directory-row-name{grid-column:1}#supplier-directory-center .directory-person-line .directory-row-company{grid-column:2}#supplier-directory-center .directory-person-line .directory-row-title{grid-column:3;padding-inline-end:26px}
 #supplier-directory-center .directory-person-line .directory-row>summary>.directory-chevron{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:20px;pointer-events:none}
 #supplier-directory-center .directory-person-line>.directory-list-phone{justify-self:stretch;align-self:stretch;min-width:0;max-width:100%;width:100%;padding:8px 10px;margin:0;white-space:normal;text-align:left;box-sizing:border-box}
+
+/* R36 compact rows: reduce visual whitespace without shrinking touch targets. */
+#panel:has(#supplier-directory-center:not([hidden])):has(#project-directory:not([hidden])){grid-template-columns:minmax(0,1fr)}
+#supplier-directory-center .directory-people-list .directory-person-line{padding-block-end:0}
+#supplier-directory-center .directory-people-list>.directory-letter{margin:3px 0 0;padding:2px 7px}
+#supplier-directory-center .directory-firm-group{padding-bottom:3px;margin-bottom:4px}
+#supplier-directory-center .directory-person-line>.directory-row>summary,#supplier-directory-center .directory-person-line .directory-row-text{min-height:34px}
+#supplier-directory-center .directory-person-line .directory-row-name,#supplier-directory-center .directory-person-line .directory-row-company,#supplier-directory-center .directory-person-line .directory-row-title{display:block;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:25px}
+#supplier-directory-center .directory-person-line .directory-row-title{padding-inline-end:26px}
+#supplier-directory-center .directory-person-line>.directory-list-phone{min-height:34px;padding:4px 8px;font-size:13px}
+#supplier-directory-center .directory-column-controls{margin:4px 0 8px;padding:5px 8px;border:1px solid #d8e2e7;border-radius:5px;background:#f7f9fa}
+#supplier-directory-center .directory-column-controls>summary{cursor:pointer;font-size:13px;color:#285e7c;font-weight:650;min-height:30px;padding:5px}
+#supplier-directory-center .directory-column-control-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));align-items:end;gap:5px;max-width:700px}
+#supplier-directory-center .directory-column-control-grid input{width:100%}
+#supplier-directory-center .directory-column-reset{display:inline-flex;justify-content:center;align-items:center}
+@media(min-width:761px) and (any-pointer:fine){.directory-column-resize{width:20px;touch-action:none}.directory-column-resize::before{content:'↔';position:absolute;top:50%;left:2px;transform:translateY(-50%);color:#285e7c;font-size:12px}}
+@media(max-width:760px),(any-pointer:coarse){
+ #supplier-directory-center .directory-person-line>.directory-row>summary,#supplier-directory-center .directory-person-line .directory-row-text,#supplier-directory-center .directory-person-line>.directory-list-phone{min-height:44px}
+ #supplier-directory-center .directory-person-line .directory-row-name,#supplier-directory-center .directory-person-line .directory-row-company,#supplier-directory-center .directory-person-line .directory-row-title{line-height:35px}
+}
+
+/* Compact alphabet cards and adjustable Excel-style columns use the same directory data. */
+#supplier-directory-center .directory-presentation-switch{justify-content:flex-start;margin:5px 0}
+#supplier-directory-center .directory-presentation-switch button{flex:0 1 auto;min-height:36px}
+#supplier-directory-center .directory-card-list{overflow-x:visible}
+#supplier-directory-center .directory-card-list>.directory-letter{width:100%;min-width:0;margin:4px 0 2px}
+#supplier-directory-center .directory-letter-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:4px;align-items:start;min-width:0}
+#supplier-directory-center .directory-company-cards>.directory-letter-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+#supplier-directory-center .directory-card-list .directory-person-line{display:block;width:100%;min-width:0;border:1px solid #dbe2e6;border-radius:4px;background:#fff;padding:0;overflow:hidden;min-height:0}
+#supplier-directory-center .directory-card-list .directory-person-line>.directory-row>summary{padding:5px 23px 5px 7px;min-height:0;height:auto}
+#supplier-directory-center .directory-card-list .directory-person-line .directory-row-text{display:block;min-height:0}
+#supplier-directory-center .directory-card-list .directory-person-line .directory-row-name,#supplier-directory-center .directory-card-list .directory-person-line .directory-row-company,#supplier-directory-center .directory-card-list .directory-person-line .directory-row-title{padding:0;border:0;line-height:1.28;white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
+#supplier-directory-center .directory-card-list .directory-person-line .directory-row-name{font-size:14px;font-weight:700}
+#supplier-directory-center .directory-card-list .directory-person-line .directory-row-company{font-size:12px;color:#40586a}
+#supplier-directory-center .directory-card-list .directory-person-line .directory-row-title{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#supplier-directory-center .directory-card-list .directory-person-line>.directory-list-phone{display:flex;width:auto;min-height:28px;padding:3px 7px;margin:0;max-width:100%;font-size:12px;background:#f7f9fa;border-top:1px solid #e7ecef;overflow-wrap:anywhere}
+#supplier-directory-center .directory-card-list .directory-firm-group{padding:5px;border:1px solid #dbe2e6;border-radius:4px;margin:0;background:#fff;min-width:0}
+#supplier-directory-center .directory-card-list .directory-firm-group>.directory-list-row .directory-row summary{padding:5px;min-height:38px}
+#supplier-directory-center .directory-card-list .directory-firm-people{display:grid;gap:4px}
+@media(max-width:760px),(any-pointer:coarse){
+ #supplier-directory-center .directory-presentation-switch button{flex:1;min-height:44px}
+ #supplier-directory-center .directory-letter-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #supplier-directory-center .directory-company-cards>.directory-letter-cards{grid-template-columns:minmax(0,1fr)}
+ #supplier-directory-center .directory-card-list .directory-person-line>.directory-row>summary,#supplier-directory-center .directory-card-list .directory-person-line>.directory-list-phone{min-height:44px}
+}

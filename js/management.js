@@ -678,14 +678,43 @@ menuToggle.addEventListener("click",()=>setMobileMenu(menuToggle.getAttribute("a
 managementMenu.addEventListener("keydown",event=>{if(event.key==="Escape"&&mobileWorkspace.matches&&managementMenu.classList.contains("mobile-menu-open")){event.preventDefault();setMobileMenu(false);menuToggle.focus()}});
 const directoryNav=panelPages.find(button=>button.dataset.panelPage==='supplier-directory-center');
 managementMenu.setAttribute('aria-label',({en:'Management navigation',tr:'Yönetim menüsü',de:'Verwaltungsmenü',fr:'Menu de gestion'})[lang]||'Management navigation');
+const savedProjectMenu=$("project-directory"),savedProjectSummary=$("project-directory-summary");
+savedProjectSummary.textContent=({en:"Saved projects",tr:"Kayıtlı projeler",de:"Gespeicherte Projekte",fr:"Projets enregistrés"})[lang]||"Saved projects";
+const menuActions=[...managementMenu.querySelectorAll('[data-panel-page],[data-operational-link]')];
+const groups=[
+ {key:"project",label:{en:"Projects",tr:"Projeler",de:"Projekte",fr:"Projets"},actions:["entry-center","new-project","cockpit-center"]},
+ {key:"operations",label:{en:"Operations",tr:"Operasyon",de:"Betrieb",fr:"Opérations"},actions:["suppliers","tracking","products","compliance"]},
+ {key:"financial",label:{en:"Finance and reports",tr:"Finans ve raporlar",de:"Finanzen und Berichte",fr:"Finances et rapports"},actions:["reports","exchange-rates","costs","orders-center"]},
+ {key:"settings",label:{en:"Settings",tr:"Ayarlar",de:"Einstellungen",fr:"Paramètres"},actions:["users-center","brand-center"]}
+];
+const menuActionKey=button=>button.dataset.panelPage||button.dataset.operationalLink;
+const menuRow=button=>button.closest('.help-menu-row')||button;
+function closeWorkspaceMenus(except){for(const el of document.querySelectorAll('#management-nav details[open],#project-directory[open],#project-picker-disclosure[open]'))if(el!==except)el.open=false;}
+function refreshWorkspaceGroups(){for(const group of managementMenu.querySelectorAll('details.workspace-menu-group'))group.hidden=![...group.querySelectorAll('[data-panel-page],[data-operational-link]')].some(button=>!button.hidden);}
 function arrangeWorkspaceNavigation(){
- const row=directoryNav.closest('.help-menu-row')||directoryNav;
- row.classList.toggle('directory-priority-nav',mobileWorkspace.matches);
- if(projectPicker.nextElementSibling!==managementMenu)managementMenu.before(projectPicker);
- if(managementMenu.firstElementChild!==row)managementMenu.prepend(row);
- setMobileMenu(false);
+ const row=menuRow(directoryNav);row.classList.toggle('directory-priority-nav',mobileWorkspace.matches);
+ const rows=[row,...menuActions.filter(button=>button!==directoryNav).map(menuRow)];
+ for(const item of rows)managementMenu.append(item);
+ for(const item of managementMenu.querySelectorAll(':scope > details.workspace-menu-group'))item.remove();
+ managementMenu.prepend(row);
+ if(!mobileWorkspace.matches){
+  for(const group of groups){
+   const el=document.createElement('details');el.className='workspace-menu-group';el.dataset.menuGroup=group.key;
+   const summary=document.createElement('summary');summary.textContent=group.label[lang]||group.label.en;
+   const pop=document.createElement('div');pop.className='workspace-menu-popover';el.append(summary,pop);managementMenu.append(el);
+   for(const key of group.actions){const button=menuActions.find(button=>menuActionKey(button)===key);if(button)pop.append(menuRow(button))}
+   el.addEventListener('toggle',()=>{if(el.open)closeWorkspaceMenus(el)});
+  }
+ }
+ refreshWorkspaceGroups();setMobileMenu(false);closeWorkspaceMenus();
 }
+savedProjectMenu.addEventListener('toggle',()=>{if(savedProjectMenu.open){closeWorkspaceMenus(savedProjectMenu);setMobileMenu(false)}});
+$("project-picker-disclosure").addEventListener('toggle',event=>{if(event.target.open)closeWorkspaceMenus(event.target)});
+managementMenu.addEventListener('keydown',event=>{if(event.key==="Escape"){const open=event.target.closest('details.workspace-menu-group[open]');if(open){event.preventDefault();open.open=false;open.querySelector('summary').focus()}}});
+savedProjectMenu.addEventListener('keydown',event=>{if(event.key==="Escape"&&savedProjectMenu.open){event.preventDefault();savedProjectMenu.open=false;savedProjectSummary.focus()}});
+document.addEventListener('click',event=>{if(!event.target.closest('.project-sidebar'))closeWorkspaceMenus()});
 arrangeWorkspaceNavigation();
+if(window.ResizeObserver)new ResizeObserver(()=>{const sidebar=managementMenu.closest(".project-sidebar");if(sidebar)document.documentElement.style.setProperty("--workspace-context-height",Math.ceil(sidebar.getBoundingClientRect().height)+"px")}).observe(managementMenu.closest(".project-sidebar"));
 if(mobileWorkspace.addEventListener)mobileWorkspace.addEventListener('change',arrangeWorkspaceNavigation);
 else mobileWorkspace.addListener?.(arrangeWorkspaceNavigation);
 const operationalLinks=[...document.querySelectorAll("[data-operational-link]")];
@@ -709,7 +738,7 @@ for(const link of operationalLinks){
 }
 function showPanelPage(page,operation="",writeUrl=true) {
  if (!panelPages.some(button => button.dataset.panelPage === page && !button.hidden)) return;
- $("project-picker-disclosure").open=false;
+ closeWorkspaceMenus();
  setMobileMenu(false);
  for (const button of panelPages) {
    const active = button.dataset.panelPage === page;
@@ -738,7 +767,7 @@ for(const id of ["project-picker-items","project-directory-items"]){
      const projectId=button.dataset.projectId;
      selectActiveProject(projectId,true,id==="project-directory-items"&&$("project-show-archived").checked);
      if(id==='project-picker-items'){$("project-picker-disclosure").open=false;$("project-picker-summary").focus({preventScroll:true})}
-     else $(id).querySelector('button[aria-pressed="true"]')?.focus();
+     else {savedProjectMenu.open=false;savedProjectSummary.focus({preventScroll:true})}
    }
  });
 }
@@ -841,7 +870,7 @@ function applyCapabilities(){
  const el=$(id);if(el)el.closest("section").hidden=!canRead(resource);
  }
  for(const link of operationalLinks)link.hidden=$(routeSections[link.dataset.operationalLink]).closest("section").hidden;
- openPanelRoute();
+ refreshWorkspaceGroups();openPanelRoute();
 }
 async function loadMaster(resource){if(!token||!capabilities?.read.includes(resource))return;const current=session;const data=await api("GET",undefined,resource);if(current!==session||!token)return;populate(resource,data.items);refreshProjectRows();}
 const updateTracking=window.werkarTracking.mount(lang);
@@ -853,27 +882,25 @@ function refreshProjectRows(){
 let selectedSupplierId="", supplierCreating=false, supplierEditingId="";
 let supplierRoute=false;
 function syncSupplierSidebars(){
- const allowed=Boolean(capabilities?.read.includes("suppliers")), active=supplierRoute&&allowed;
- const picker=$("project-picker"), directory=$("project-directory");
- for(const [id,host] of [["supplier-active-sidebar",picker],["supplier-saved-sidebar",directory]]){
-   let el=$(id);if(!el){el=document.createElement("section");el.id=id;el.hidden=true;if(host===directory)host.append(el);else $("management-nav").after(el)}
-   el.hidden=!active;
- }
- picker.hidden=!capabilities?.read.includes("projects");
- directory.hidden=!active&&!capabilities?.read.includes("projects");
- for(const child of directory.children)if(child.id!=="supplier-saved-sidebar"){
-   if(active){if(!child.hasAttribute("data-supplier-original-hidden"))child.setAttribute("data-supplier-original-hidden",String(child.hidden));child.hidden=true}
-   else if(child.hasAttribute("data-supplier-original-hidden")){child.hidden=child.getAttribute("data-supplier-original-hidden")==="true";child.removeAttribute("data-supplier-original-hidden")}
- }
- if(!active)return;
- const labels={en:["Active suppliers","Saved suppliers","Search suppliers","New supplier"],tr:["Aktif tedarikçiler","Kayıtlı tedarikçiler","Tedarikçi ara","Yeni tedarikçi"],de:["Aktive Lieferanten","Gespeicherte Lieferanten","Lieferanten suchen","Neuer Lieferant"],fr:["Fournisseurs actifs","Fournisseurs enregistrés","Rechercher","Nouveau fournisseur"]}[lang];
+ const allowed=Boolean(capabilities?.read.includes("suppliers")),active=supplierRoute&&allowed;
+ $("project-picker").hidden=$("project-directory").hidden=!capabilities?.read.includes("projects");
  const workspace=$("supplier-workspace");if(!workspace)return;
+ let toolbar=$("supplier-context-toolbar");
+ if(!toolbar){toolbar=document.createElement("div");toolbar.id="supplier-context-toolbar";workspace.prepend(toolbar);
+  for(const id of ["supplier-active-sidebar","supplier-saved-sidebar"]){
+   const el=document.createElement("details");el.id=id;const heading=document.createElement("summary"),pop=document.createElement("div");pop.className="workspace-menu-popover";el.append(heading,pop);toolbar.append(el);
+   el.addEventListener("toggle",()=>{if(el.open){closeWorkspaceMenus();for(const other of toolbar.querySelectorAll('details[open]'))if(other!==el)other.open=false}});
+   el.addEventListener("keydown",event=>{if(event.key==="Escape"&&el.open){event.preventDefault();el.open=false;heading.focus({preventScroll:true})}});
+  }
+  document.addEventListener("click",event=>{if(toolbar.isConnected&&!event.target.closest("#supplier-context-toolbar"))for(const el of toolbar.querySelectorAll("details[open]"))el.open=false});
+ }
+ toolbar.hidden=!active;if(!active){for(const el of toolbar.querySelectorAll("details"))el.open=false;return;}
+ const labels={en:["Active suppliers","Saved suppliers","Search suppliers","New supplier"],tr:["Aktif tedarikçiler","Kayıtlı tedarikçiler","Tedarikçi ara","Yeni tedarikçi"],de:["Aktive Lieferanten","Gespeicherte Lieferanten","Lieferanten suchen","Neuer Lieferant"],fr:["Fournisseurs actifs","Fournisseurs enregistrés","Rechercher","Nouveau fournisseur"]}[lang];
  const left=$("supplier-active-sidebar"),right=$("supplier-saved-sidebar");
- left.className=picker.className;right.className="";
- const heading=document.createElement("h2");heading.textContent=labels[0];const activeList=document.createElement("div");activeList.className="project-list";
- for(const p of (records.suppliers||[]).filter(p=>!p.archived_at&&["approved","active"].includes(String(p.status||"").toLowerCase()))){const btn=document.createElement("button");btn.type="button";btn.textContent=p.name;btn.setAttribute("aria-pressed",String(p.id===selectedSupplierId));btn.onclick=()=>{selectedSupplierId=p.id;supplierCreating=false;supplierEditingId="";renderSupplierWorkspace()};activeList.append(btn)}
- left.replaceChildren(heading,activeList);
- const title=document.createElement("h2");title.textContent=labels[1];right.replaceChildren($("supplier-create"),title,$("supplier-search"),$("supplier-directory"));
+ left.querySelector("summary").textContent=labels[0];right.querySelector("summary").textContent=labels[1];const activeList=document.createElement("div");activeList.className="project-list";
+ for(const p of (records.suppliers||[]).filter(p=>!p.archived_at&&["approved","active"].includes(String(p.status||"").toLowerCase()))){const btn=document.createElement("button");btn.type="button";btn.textContent=p.name;btn.setAttribute("aria-pressed",String(p.id===selectedSupplierId));btn.onclick=()=>{selectedSupplierId=p.id;supplierCreating=false;supplierEditingId="";renderSupplierWorkspace();left.open=false;left.querySelector("summary").focus()};activeList.append(btn)}
+ left.querySelector(".workspace-menu-popover").replaceChildren(activeList);
+ right.querySelector(".workspace-menu-popover").replaceChildren($("supplier-create"),$("supplier-search"),$("supplier-directory"));
 }
 
 function supplierLinks(products,ids){
@@ -1051,7 +1078,7 @@ function renderSupplierWorkspace(){
    const summary=document.createElement("div"), banner=document.createElement("p"), fields=document.createElement("dl"), directory=document.createElement("div"), search=document.createElement("input"), list=document.createElement("div"), create=document.createElement("button");
    summary.id="supplier-summary";banner.id="supplier-banner";banner.className="project-banner";fields.id="supplier-fields";fields.className="project-information-grid";summary.append(banner,fields);
    search.id="supplier-search";search.type="search";search.autocomplete="off";search.addEventListener("input",renderSupplierWorkspace);
-   list.id="supplier-directory";list.className="project-list";create.id="supplier-create";create.type="button";create.addEventListener("click",()=>{selectedSupplierId="";supplierEditingId="";supplierCreating=true;form.reset();renderSupplierWorkspace();form.querySelector("input")?.focus()});
+   list.id="supplier-directory";list.className="project-list";create.id="supplier-create";create.type="button";create.addEventListener("click",()=>{selectedSupplierId="";supplierEditingId="";supplierCreating=true;form.reset();renderSupplierWorkspace();const saved=$("supplier-saved-sidebar");if(saved)saved.open=false;form.querySelector("input")?.focus()});
    directory.append(search,list,create);workspace.append(summary,directory);directory.hidden=true;workspace.style.marginBottom="20px";form.before(workspace);
  }
  const items=records.suppliers||[], search=$("supplier-search"), list=$("supplier-directory"), create=$("supplier-create");
@@ -1059,7 +1086,7 @@ function renderSupplierWorkspace(){
  const selected=items.find(p=>p.id===selectedSupplierId);if(!selected)selectedSupplierId="";
  const query=search.value.trim().toLocaleLowerCase(lang);
  list.replaceChildren();for(const p of items.filter(p=>[p.name,p.country_code,p.city].join(" ").toLocaleLowerCase(lang).includes(query))){
-   const button=document.createElement("button");button.type="button";button.setAttribute("aria-pressed",String(p.id===selectedSupplierId));button.textContent=p.name;const small=document.createElement("small");small.textContent=[p.city,p.country_code].filter(Boolean).join(" · ");button.append(small);button.addEventListener("click",()=>{selectedSupplierId=p.id;supplierCreating=false;supplierEditingId="";renderSupplierWorkspace();list.querySelector('[aria-pressed="true"]')?.focus()});list.append(button);
+   const button=document.createElement("button");button.type="button";button.setAttribute("aria-pressed",String(p.id===selectedSupplierId));button.textContent=p.name;const small=document.createElement("small");small.textContent=[p.city,p.country_code].filter(Boolean).join(" · ");button.append(small);button.addEventListener("click",()=>{selectedSupplierId=p.id;supplierCreating=false;supplierEditingId="";renderSupplierWorkspace();const saved=$("supplier-saved-sidebar");if(saved){saved.open=false;saved.querySelector("summary").focus()}else list.querySelector('[aria-pressed="true"]')?.focus()});list.append(button);
  }
  if(!list.children.length)list.textContent=labels[11];
  const statusLabels={en:{approved:"Active",pending:"Pending review",inactive:"Inactive"},tr:{approved:"Aktif",pending:"İnceleme bekliyor",inactive:"Pasif"},de:{approved:"Aktiv",pending:"Prüfung ausstehend",inactive:"Inaktiv"},fr:{approved:"Actif",pending:"En attente",inactive:"Inactif"}}[lang]||{};

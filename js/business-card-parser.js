@@ -96,6 +96,43 @@ function assignEmails(data,{confidence}={}){
  if(companyMatches.length===1)result.company_email=companyMatches[0];
  return result;
 }
+
+// A printed standalone brand and an independently read business domain are
+// separate evidence. A prefix is merely a review candidate, never a legal name.
+function brandCandidates(reads){
+ const clean=s=>fold(s).replace(/[^a-z0-9]/g,'');const labels=new Set(),tokens=new Map(),people=new Set();
+ for(const read of reads){for(const n of [read,read.corroboratedName,...(read.nameCandidates||[])].filter(Boolean))for(const word of [n.first_name,n.last_name].filter(Boolean).flatMap(v=>v.split(/\s+/)))people.add(clean(word));}
+ for(const data of reads){for(const source of [...(data.websiteCandidates||[]),...(data.emailCandidates||[]).map(e=>e.split('@').at(-1))]){const host=String(source||'').match(/^(?:https?:\/\/)?(?:www\.)?([a-z0-9.-]+)(?:[/:?#]|$)/i)?.[1]?.toLowerCase().replace(/^www\./,'');if(host&&!/^(?:gmail|hotmail|outlook|live|yahoo|icloud|protonmail|aol|gmx|mail)\./i.test(host))labels.add(host.split('.')[0]);}
+  const seen=new Set();for(const brand of [...(data.brandTokens||[]),...(data.brandWordTokens||[])]){const key=clean(brand);if(key.length<4||seen.has(key))continue;seen.add(key);const prev=tokens.get(key),standalone=(data.brandTokens||[]).some(x=>clean(x)===key);tokens.set(key,{value:prev?.value||brand,count:(prev?.count||0)+1,standalone:standalone||prev?.standalone||false})}}
+ const possible=[];for(const [key,item] of tokens){const personConflict=!item.standalone&&people.has(key);if(labels.has(key))possible.push({value:item.value,count:item.count,exact:true,rank:item.standalone?3:1,...(personConflict?{personConflict:true}:{})});else if(item.standalone&&[...labels].some(l=>l.startsWith(key)&&l.length>=key.length+3))possible.push({value:item.value,count:item.count,exact:false,rank:2})}
+ return possible.sort((a,b)=>b.rank-a.rank||b.count-a.count);
+}
+
+// A weak reading which conflicts with a printed-brand candidate is not a firm
+// assignment. Keep all observed readings for a person to choose explicitly.
+function reviewBrand(data,reads,{low=false,confidence=0}={}){
+ const candidates=brandCandidates(reads);if(!candidates.length||(!low&&confidence>=75&&data.company))return {data,requiresReview:low};
+ const normalized=v=>fold(v||'').replace(/[^a-z0-9]/g,'');const out={...data,companyCandidates:[...new Set([data.company,...candidates.map(x=>x.value)].filter(Boolean))]};
+ const strongest=candidates.filter(x=>x.rank===candidates[0].rank),previous=normalized(data.company);
+ const one=strongest.length===1?strongest[0]:null;
+ const conflict=strongest.length>1||(one&&one.personConflict)||(one&&previous&&previous!==normalized(one.value));
+ if(conflict){out.company='';return {data:out,requiresReview:true}}
+ if(one&&!previous&&(one.exact||one.count>=2)){out.company=one.value;return {data:out,requiresReview:true}}
+ return {data:out,requiresReview:low};
+}
+
+function verifiedContacts(data,reads){
+ const cleanPhone=v=>String(v||'').replace(/\D/g,''),webKey=v=>String(v||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/$/,'');
+ const out={...data};const votes=(values,normalize)=>{const counts=new Map();for(const list of values){const seen=new Set();for(const value of list.filter(Boolean)){const key=normalize(value);if(!key||seen.has(key))continue;seen.add(key);const old=counts.get(key);counts.set(key,{value:old?.value||value,count:(old?.count||0)+1})}}return [...counts.values()].filter(v=>v.count>=2)};
+ for(const key of ['phone','mobile','fax']){const values=reads.map(r=>r.explicitContact?.[key]||[]),repeated=votes(values,cleanPhone),distinct=new Set(values.flat().map(cleanPhone).filter(Boolean));if(repeated.length===1&&distinct.size===1)out[key]=repeated[0].value;else if(distinct.size>1)out[key]=''}
+ const allTitles=reads.map(r=>r.titleCandidates||[]);out.titleCandidates=[...new Set(allTitles.flat())];const titles=votes(allTitles,v=>collapse(v));if(!out.title&&titles.length===1){out.title=titles[0].value;out.standard_title=suggestTitle(out.title)}
+ const allWeb=reads.map(r=>r.websiteCandidates||[]);out.websiteCandidates=[...new Set(allWeb.flat())];const web=votes(allWeb,webKey),differentWeb=new Set(allWeb.flat().map(webKey).filter(Boolean));if(web.length===1&&differentWeb.size===1)out.website=web[0].value;else if(differentWeb.size>1)out.website='';
+ const websiteHost=web.length===1&&differentWeb.size===1?webKey(web[0].value).replace(/^www\./,'').split('/')[0]:null;
+ const emailCandidates=[...new Set(reads.flatMap(r=>r.emailCandidates||[]))];out.emailCandidates=emailCandidates;out.phoneCandidates=[...new Set(reads.flatMap(r=>r.phoneCandidates||[]))];
+ const selected=assignEmails({...out,emailCandidates});const repeatedMail=votes(reads.map(r=>r.emailCandidates||[]),v=>String(v).toLowerCase());
+ for(const key of ['email','company_email']){const value=selected[key],host=String(value||'').split('@')[1]?.toLowerCase(),repeated=repeatedMail.some(r=>r.value.toLowerCase()===value.toLowerCase());const soleNamedEmail=key==='email'&&differentWeb.size===0&&emailCandidates.length===1&&data.email===value;out[key]=value&&((websiteHost===host&&repeated)||soleNamedEmail)?value:''}
+ return out;
+}
 function scan(raw,{confidence}={}){
  const text=String(raw||'').slice(0,15000),lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
  const emails=[...new Set((text.match(/[a-z0-9.!#$%&'*+/=^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/gi)||[]).map(l=>l.toLowerCase()))];
@@ -119,20 +156,48 @@ function scan(raw,{confidence}={}){
  // A noisy line or multiple company-like lines are not safe identity candidates.
  const plausibleCompany=l=>l.length<=76&&/^[\p{L}\p{M}0-9&.,'’() -]+$/u.test(l)&&l.split(/\s+/).length<=8&&!/(\p{L})\1{3,}/iu.test(l)&&l.split(/\s+/).filter(x=>/^\p{L}$/u.test(x)).length<=2;
  const companies=plain.filter(l=>companyPattern.test(collapse(l))&&plausibleCompany(l));
- const explicitCompany=companies.length===1?companies[0]:'';
+ let explicitCompany=companies.length===1?companies[0]:'';
+ // A brand without a legal suffix must have a printed token corroborated by a non-public domain.
+ if(!explicitCompany&&!companies.length){const hosts=[...websites.map(w=>w.match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9.-]+)/i)?.[1]),...emails.map(e=>e.split('@').at(-1))].filter(Boolean).map(h=>h.toLowerCase().replace(/^www\./,''));const labels=new Set(hosts.filter(h=>!/^(?:gmail|hotmail|outlook|live|yahoo|icloud|protonmail|aol|gmx)\./i.test(h)).map(h=>h.split('.')[0]).filter(h=>h.length>=4));const brandLines=plain.filter(l=>plausibleCompany(l)&&!titlePattern.test(collapse(l))&&l.split(/\s+/).some(word=>labels.has(fold(word).replace(/[^a-z0-9]/g,''))));if(brandLines.length===1)explicitCompany=brandLines[0];}
  const titleCandidates=plain.filter(l=>l.length<=72&&(suggestTitle(l)||titlePattern.test(collapse(l)))&&!companyPattern.test(collapse(l)));
  const exactTitles=titleCandidates.filter(l=>suggestTitle(l)||/^(isletme muduru|magaza muduru|isletme yoneticisi)$/.test(collapse(l)));
  let title=exactTitles.length===1?exactTitles[0]:titleCandidates.length===1?titleCandidates[0]:'';
  const nameCandidates=plain.filter(l=>l!==explicitCompany&&l!==title&&!titlePattern.test(collapse(l))&&!companyPattern.test(collapse(l))&&!classify(l).sector&&!/\b(street|avenue|cadde|sokak|mahallesi|street|strasse|road|suite|turkiye|canada|germany|turkey|istanbul|ankara|vancouver)\b/.test(collapse(l))&&/^[\p{L}'’.-]+(?:\s+[\p{L}'’.-]+){1,3}$/u.test(l));
  const plausibleName=l=>l.split(/\s+/).every(x=>x.replace(/[^\p{L}]/gu,'').length>=2)&&!/(\p{L})\1{3,}/iu.test(l);
  const names=nameCandidates.filter(plausibleName);let person=names.length===1?names[0]:'';
+ // Printed adjacent name tokens independently corroborated by exact email localpart.
+ const cleanName=s=>fold(s).replace(/[^a-z0-9]/g,'');
+ const emailLocal=new Set(emails.map(e=>cleanName(e.split('@')[0])));
+ const confirmedNames=new Map();
+ for(const line of lines.filter(l=>!/@|https?:|www\./i.test(l)&&!companyPattern.test(collapse(l)))){
+  const parts=[...line.matchAll(/[\p{L}\p{M}][\p{L}\p{M}'’.-]*/gu)].map(m=>m[0].replace(/^[.'’-]+|[.'’-]+$/g,''));
+  for(let i=0;i+1<parts.length;i++){const first=parts[i],last=parts[i+1],a=cleanName(first),b=cleanName(last);if(a.length<2||b.length<3||!plausibleName(first+' '+last)||titlePattern.test(collapse(first+' '+last)))continue;
+   if(emailLocal.has(a+b)||emailLocal.has(b+a)||emailLocal.has(a[0]+b))confirmedNames.set(a+' '+b,first+' '+last);
+  }
+ }
+
+ // A common printed typographic layout is a title-case given name and uppercase
+ // surname. Keep these as candidates only; the OCR controller requires independent
+ // repeated readings or exact email corroboration before offering low-quality names.
+ const styledNames=new Map();
+ for(const line of lines.filter(l=>!/@|https?:|www\./i.test(l)&&!companyPattern.test(collapse(l)))){
+  for(const m of line.matchAll(/(?:^|[^\p{L}\p{M}])([\p{Lu}\p{Lt}][\p{Ll}\p{M}'’-]{1,})\s+([\p{Lu}\p{M}][\p{Lu}\p{M}'’-]{2,})(?=$|[^\p{L}\p{M}])/gu)){
+   const first=m[1],last=m[2],pair=first+' '+last;if(!plausibleName(pair)||titlePattern.test(collapse(pair))||classify(pair).sector||/\b(cadde|sokak|mahallesi|street|avenue|road|turkiye|turkey|istanbul|ankara|vancouver)\b/.test(collapse(pair)))continue;styledNames.set(cleanName(first)+' '+cleanName(last),{first_name:first,last_name:last});
+  }
+ }
+ if(confirmedNames.size===1)person=[...confirmedNames.values()][0];
+
+
  // In a multi-column card, a uniquely nearest name line to a clear role may disambiguate address-like lines.
  if(!person&&title){const pos=lines.indexOf(title),rank=names.map(n=>({n,d:Math.abs(lines.indexOf(n)-pos)})).filter(x=>x.d<=3).sort((a,b)=>a.d-b.d);if(rank.length&&(!rank[1]||rank[0].d<rank[1].d))person=rank[0].n;}
  const tokens=person.split(/\s+/).filter(Boolean);
  const unlabeled=phoneLines.filter(x=>!x.kind&&!/\b(fax|faks)\b/i.test(x.line));
  const category=classify(lines.filter(l=>!/@|www\.|https?:/i.test(l)).join(' '));
  const low=typeof confidence==='number'&&(!Number.isFinite(confidence)||confidence<65);
- const result={company:low?'':explicitCompany||'',first_name:!low&&tokens.length?tokens.slice(0,-1).join(' '):'',last_name:!low&&tokens.length?tokens.at(-1):'',title:low?'':title,standard_title:low?'':suggestTitle(title),emailCandidates:emails,phoneCandidates:[...new Set(phoneLines.map(x=>x.value))],extensionCandidates:[...new Set([...text.matchAll(/(?:dahili|dah|ext(?:ension)?|poste|durchwahl)\s*[:.(]?\s*(\d{2,6})\b/gi)].map(m=>m[1]).concat([...text.matchAll(/\b(\d{2,6})\s*(?:\(\s*)?(?:dahili|dah|ext(?:ension)?|poste|durchwahl)\s*\)/gi)].map(m=>m[1])))],fax:fax.length===1?fax[0].value:'',website:websites.length===1?websites[0]:'',mobile:mobile.length===1?mobile[0].value:'',phone:office.length===1?office[0].value:!office.length&&!mobile.length&&unlabeled.length===1?unlabeled[0].value:'',...(low?{sector:'',sectorEvidence:''}:category)};
+ const confirmedName=confirmedNames.size===1?[...confirmedNames.values()][0].split(/\s+/):[];
+ const brandTokens=lines.filter(l=>/^[\p{L}\p{M}]{4,22}$/u.test(l)&&!titlePattern.test(collapse(l))&&!companyPattern.test(collapse(l))&&!/^(?:turkiye|turkey|canada|istanbul|ankara|phone|telefon|export|import|mobile|contact|websites?|address|email|faks|fax|hardware|tools)$/i.test(collapse(l)));
+ const brandWordTokens=lines.filter(l=>!/@|https?:|www\.|\b[a-z0-9.-]+\.(?:com|net|org|tr|ca|de|fr)\b/i.test(l)).flatMap(l=>l.match(/[\p{L}\p{M}]{4,22}/gu)||[]);
+ const result={brandTokens,brandWordTokens,titleCandidates,websiteCandidates:websites,explicitContact:{phone:office.map(x=>x.value),mobile:mobile.map(x=>x.value),fax:fax.map(x=>x.value)},corroboratedName:confirmedName.length===2?{first_name:confirmedName[0],last_name:confirmedName[1]}:null,nameCandidates:[...styledNames.values()],company:low?'':explicitCompany||'',first_name:!low&&tokens.length?tokens.slice(0,-1).join(' '):'',last_name:!low&&tokens.length?tokens.at(-1):'',title:low?'':title,standard_title:low?'':suggestTitle(title),emailCandidates:emails,phoneCandidates:[...new Set(phoneLines.map(x=>x.value))],extensionCandidates:[...new Set([...text.matchAll(/(?:dahili|dah|ext(?:ension)?|poste|durchwahl)\s*[:.(]?\s*(\d{2,6})\b/gi)].map(m=>m[1]).concat([...text.matchAll(/\b(\d{2,6})\s*(?:\(\s*)?(?:dahili|dah|ext(?:ension)?|poste|durchwahl)\s*\)/gi)].map(m=>m[1])))],fax:fax.length===1?fax[0].value:'',website:websites.length===1?websites[0]:'',mobile:mobile.length===1?mobile[0].value:'',phone:office.length===1?office[0].value:!office.length&&!mobile.length&&unlabeled.length===1?unlabeled[0].value:'',...(low?{sector:'',sectorEvidence:''}:category)};
  return {...result,...assignEmails(result,{confidence})};
 }
 // Partial OCR is a warning signal, not permission to merge or invent identity.
@@ -172,5 +237,5 @@ function duplicate(card,companies,contacts){
  const existing=contacts.find(x=>(email&&String(x.email||'').trim().toLowerCase()===email)||(mobile.length>=7&&String(x.mobile||'').replace(/\D/g,'')===mobile)||(firm.length===1&&x.company_id===firm[0].id&&name&&collapse([x.first_name,x.last_name].join(' '))===name));
  return {companyId:firm.length===1?firm[0].id:null,ambiguous:firm.length>1,duplicate:!!existing};
 }
-root.werkarCardParser={scan,classify,duplicate,inspectDuplicate,assignEmails,suggestTitle,titleLabels,titleKeys:Object.keys(titles),sectors:sectors.map(x=>x[0])};
+root.werkarCardParser={scan,brandCandidates,reviewBrand,verifiedContacts,classify,duplicate,inspectDuplicate,assignEmails,suggestTitle,titleLabels,titleKeys:Object.keys(titles),sectors:sectors.map(x=>x[0])};
 })(typeof window==='undefined'?globalThis:window);

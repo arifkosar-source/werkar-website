@@ -117,3 +117,34 @@ test('distinct colleagues with same first name are not duplicates without contac
  assert.equal(p.inspectDuplicate({company:'Example LTD',first_name:'Alex',email:'alex.one@example.invalid'},companies,contacts).status,'confirmed');
  assert.equal(p.inspectDuplicate({company:'Example LTD',first_name:'Alex',last_name:'One',email:'different@example.invalid',mobile:'+12025550102'},companies,contacts).status,'possible');
 });
+test('noisy name line needs exact printed personal email corroboration; styled candidates alone do not bypass low confidence',()=>{
+ const text='DEMO LTD\n# Sample PERSON :\nSales Manager\nsample.person@example.invalid';
+ const x=p.scan(text,{confidence:80});assert.equal(x.first_name,'Sample');assert.equal(x.last_name,'PERSON');assert.equal(x.email,'sample.person@example.invalid');
+ const weak=p.scan(text,{confidence:40});assert.equal(weak.first_name,'');assert.equal(weak.last_name,'');assert.deepEqual(weak.nameCandidates,[{first_name:'Sample',last_name:'PERSON'}]);
+ assert.equal(p.scan('SAMPLE PARTS\nOther Person\nwww.sampleparts.example.invalid',{confidence:80}).company,'');
+});
+test('brand without legal suffix needs exact printed independent website domain token',()=>{
+ const x=p.scan('FICTIONAL\nSample Person\nSales Manager\nwww.fictional.example.invalid',{confidence:80});assert.equal(x.company,'FICTIONAL');
+ assert.equal(p.scan('FICTIONAL\nSample Person\nSales Manager\nwww.other.example.invalid',{confidence:80}).company,'');
+});
+test('cross-pass brand evidence yields a printed brand candidate, not invented legal name',()=>{
+ const reads=[{brandTokens:['FICTA','Noise'],emailCandidates:['sam.person@fictasupply.example.invalid']},{brandTokens:['FICTA'],websiteCandidates:['www.fictasupply.example.invalid']}];
+ assert.deepEqual(p.brandCandidates(reads),[{value:'FICTA',count:2,exact:false,rank:2}]);
+ assert.deepEqual(p.brandCandidates([{brandTokens:['FICTA'],emailCandidates:['ficta@gmail.com']}]),[]);
+ const conflict=[{brandWordTokens:['Sample','Person'],first_name:'Sample',last_name:'Person',emailCandidates:['sample.person@sample.example.invalid']}];
+ assert.deepEqual(p.brandCandidates(conflict),[{value:'Sample',count:1,exact:true,rank:1,personConflict:true}]);
+ const varied=p.reviewBrand({company:'Unclear firm'},conflict,{low:true,confidence:69});assert.equal(varied.data.company,'');assert.deepEqual(varied.data.companyCandidates,['Unclear firm','Sample']);assert.equal(varied.requiresReview,true);
+ const clean=p.reviewBrand({company:'VERIFIED LTD'},conflict,{confidence:94});assert.equal(clean.data.company,'VERIFIED LTD');assert.equal(clean.requiresReview,false);
+ assert.equal(p.reviewBrand({company:'Unclear firm'},reads,{confidence:69}).data.company,'');
+ assert.equal(p.reviewBrand({company:''},reads,{low:true}).data.company,'FICTA');
+});
+test('low-quality cross-pass recovery requires safe repeated domain and keeps competing emails for review',()=>{
+ const wrong='sample.person@fict0.example.invalid',correct='sample.person@ficta.example.invalid',phone='+90 212 111 22 33';
+ const read={websiteCandidates:['www.ficta.example.invalid'],emailCandidates:[wrong,correct],explicitContact:{phone:[phone]},phoneCandidates:[phone]};
+ const data={first_name:'Sample',last_name:'Person',email:wrong};
+ const result=p.verifiedContacts(data,[read,{...read,emailCandidates:[wrong]},{...read,emailCandidates:[correct]}]);
+ assert.equal(result.email,'');assert.equal(result.phone,phone);assert.ok(result.emailCandidates.includes(wrong)&&result.emailCandidates.includes(correct));
+ assert.equal(p.verifiedContacts(data,[{...read,emailCandidates:[correct]},{...read,emailCandidates:[correct]}]).email,correct);
+ const namedOnly={...data,email:correct};assert.equal(p.verifiedContacts(namedOnly,[{emailCandidates:[correct]}]).email,correct);
+ assert.equal(p.verifiedContacts(namedOnly,[{emailCandidates:[correct,wrong]}]).email,'');
+});

@@ -24,7 +24,7 @@ with sync_playwright() as pw:
    page.route('**/*',mock);page.on('pageerror',lambda e:errors.append(str(e)));page.set_viewport_size({'width':1280,'height':844});page.goto('https://example.test/management.html?lang='+lang+'&role='+role+'#supplier-directory-center');page.locator('#auth button').click();expect(page.locator('#panel')).to_be_visible()
    section=page.locator('#supplier-directory-center')
    if role=='finance':expect(section).to_be_hidden();expect(page.locator('#route-status')).to_contain_text('403');assert not any(x[0]=='supplier_directory' for x in requests);page.unroute('**/*',mock);continue
-   expect(section).to_be_visible();results=section.locator('#directory-results');header=results.locator('.directory-column-head');handles=header.locator('[data-column-resize]');reset=section.locator('.directory-column-reset');expect(handles).to_have_count(4)
+   expect(section).to_be_visible();section.locator('#directory-layout-columns').click();results=section.locator('#directory-results');header=results.locator('.directory-column-head');handles=header.locator('[data-column-resize]');reset=section.locator('.directory-column-reset');expect(handles).to_have_count(4);controls=section.locator('.directory-column-controls');expect(controls.locator('summary')).to_be_visible();controls.locator('summary').click()
    if reset.is_enabled():reset.click()
    expect(reset).to_be_disabled()
    widths=lambda:[int(x) for x in handles.evaluate_all('(els)=>els.map(x=>x.getAttribute("aria-valuenow"))')]
@@ -41,9 +41,11 @@ with sync_playwright() as pw:
    # Persist only numeric layout widths, not contacts; grouped same list uses the same tracks.
    third=handles.nth(2);third.focus();page.keyboard.press('ArrowRight');saved=widths();assert page.evaluate("JSON.parse(localStorage.getItem('werkar.directoryColumnWidths.v1'))")==saved
    section.locator('#directory-view-companies').click();expect(handles).to_have_count(4);assert widths()==saved;aligned()
-   page.reload();page.locator('#auth button').click();expect(section).to_be_visible();expect(handles).to_have_count(4);assert widths()==saved;aligned()
+   page.reload();page.locator('#auth button').click();expect(section).to_be_visible();expect(handles).to_have_count(4);assert widths()==saved;aligned();controls.locator('summary').click()
    for width in [320,390]:
-    page.set_viewport_size({'width':width,'height':844});expect(handles.first).to_be_hidden();expect(reset).to_be_hidden();assert results.evaluate('(x)=>x.scrollWidth>x.clientWidth');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');results.evaluate('(x)=>x.scrollLeft=x.scrollWidth');assert results.evaluate('(x)=>x.scrollLeft>0')
+    page.set_viewport_size({'width':width,'height':844});expect(handles.first).to_be_hidden();expect(reset).to_be_visible();assert results.evaluate('(x)=>x.scrollWidth>x.clientWidth');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');results.evaluate('(x)=>x.scrollLeft=x.scrollWidth');assert results.evaluate('(x)=>x.scrollLeft>0')
+   inputs=controls.locator('input[type=number]');expect(inputs).to_have_count(4);inputs.first.fill('220');inputs.first.press('Tab');assert widths()[0]==220 and widths()[1:]==saved[1:],widths();saved=widths();assert page.evaluate("JSON.parse(localStorage.getItem('werkar.directoryColumnWidths.v1'))")==saved
+   inputs.first.fill('');inputs.first.press('Tab');assert widths()==saved
    page.set_viewport_size({'width':1280,'height':844});expect(handles.first).to_be_visible();expect(handles.first).to_have_attribute('aria-valuenow',str(saved[0]));assert widths()==saved;reset.click();expect(reset).to_be_disabled();assert page.evaluate("localStorage.getItem('werkar.directoryColumnWidths.v1')") is None;aligned()
    assert not external and not errors and all(method=='GET' for _,method in requests),(external,errors);page.unroute('**/*',mock)
  print('12 locale/role cases: desktop 1280/2048 pointer/keyboard independent widths, min/max, reset/reload, grouped layout and four exact tracks; 320/390 inner scroll, no page overflow, read-only layout allowed, finance denied, zero writes')

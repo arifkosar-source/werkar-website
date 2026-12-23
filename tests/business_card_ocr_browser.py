@@ -140,6 +140,8 @@ with sync_playwright() as pw:
  assert set(recognized)==set(people),recognized
  assert page.locator('.scan-auto-crop').count()==8
  assert page.locator('.scan-detected-count').count()==8
+ # Tap a different detected region, preview real cropped pixels; duplicate-region addition must be refused.
+ dismiss_notice();first_grid=page.locator('.scan-card').first;first_grid.locator('.scan-assisted-button').click();canvas=first_grid.locator('.scan-crop-canvas');expect(canvas).to_be_visible();canvas.scroll_into_view_if_needed();box=canvas.bounding_box();canvas.click(position={'x':box['width']*.40,'y':box['height']*.28});expect(first_grid.locator('.scan-assisted-host [role=status]').first).to_have_text('Algılanan kart seçildi; büyütülmüş alanı kontrol edin.');assert first_grid.locator('.scan-crop-preview').evaluate('(c)=>c.width>100&&c.height>100');first_grid.get_by_role('button',name='Bu fotoğraftan ayrı kart ekle').click();expect(first_grid.locator('.scan-assisted-host [role=status]').last).to_contain_text('çakışıyor');expect(page.locator('.scan-card')).to_have_count(8);first_grid.get_by_role('button',name='Seçimi iptal et').click()
  assert len(posts)==3 and not external
  # Maximum ten cards in one photograph, with off-centre placement/rotation.
  grid10=Image.new('RGB',(4200,1750),'#354554')
@@ -161,6 +163,13 @@ with sync_playwright() as pw:
  assert set(recognized10)==set(people10),recognized10
  assert page.locator('.scan-auto-crop').count()==10
  assert page.locator('.scan-detected-count').count()==10
+ # Six mixed-color cards on a gray background: black and white cards must remain separate.
+ mixed=Image.new('RGB',(2600,1400),'#5a5a5a')
+ for i,name in enumerate(people[:6]):
+  dark=i in (1,4);tile=Image.new('RGB',(710,390),'#181818' if dark else '#fafafa');d=ImageDraw.Draw(tile)
+  for j,line in enumerate([name.upper()+' LTD','Sample '+name,'Sales Manager',name.lower()+'@example.invalid']):d.text((36,36+j*82),line,font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf' if j==0 else '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',42 if j==0 else 35),fill='#f2f2f2' if dark else '#132334')
+  mixed.paste(tile,(70+(i%3)*840,140+(i//3)*650))
+ mixedfile=Path(scratch.name)/'six-mixed.png';mixed.save(mixedfile);dismiss_notice();page.locator('.card-scan input[type=file]').nth(1).set_input_files(str(mixedfile));page.get_by_role('button',name='Seçilen kartları oku').click();expect(page.locator('.scan-card')).to_have_count(6,timeout=110000);expect(page.locator('.scan-card .scan-review input')).to_have_count(6,timeout=180000);page.wait_for_function("!document.querySelector('.scan-card .scan-review input')?.disabled",timeout=180000);mixednames=page.locator('.scan-card [name=last_name]').evaluate_all('(els)=>els.map(e=>e.value)');assert set(mixednames)==set(people[:6]),mixednames;assert len(posts)==3 and not external;print('Six mixed black/white synthetic cards, exact six names',flush=True)
  # More than ten detected in mixed input stops explicitly before reading/creating review entries.
  dismiss_notice();page.locator('.card-scan input[type=file]').nth(1).set_input_files([str(grid10file),names[0]])
  page.get_by_role('button',name='Seçilen kartları oku').click()
@@ -200,6 +209,14 @@ with sync_playwright() as pw:
  expect(card.locator('.scan-assisted-button')).to_be_enabled(timeout=180000)
  dismiss_notice();card.locator('.scan-assisted-button').click()
  expect(card.locator('.scan-crop-canvas')).to_be_visible()
+ card.locator('.scan-crop-fine summary').click()
+ # A real emulated touch drag on the lower-right corner enlarges the selection;
+ # a second drag inside moves it without changing size. Numeric controls remain accessible.
+ canvas=card.locator('.scan-crop-canvas');canvas.scroll_into_view_if_needed();box=canvas.bounding_box();edge=lambda k:float(card.locator('[data-crop-edge='+k+']').input_value());before=(edge('left'),edge('top'),edge('right'),edge('bottom'))
+ cdp=page.context.new_cdp_session(page)
+ def touch(x,y,dx,dy):
+  cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+dx,'y':y+dy}]});cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+ touch(box['x']+box['width']*before[2]/100,box['y']+box['height']*before[3]/100,box['width']*.08,box['height']*.06);assert edge('right')>before[2] and edge('bottom')>before[3],(before,edge('right'),edge('bottom'));assert card.locator('.scan-crop-preview').evaluate('(c)=>c.width>100&&c.height>100')
  for edge,value in [('left','55'),('top','14'),('right','86'),('bottom','39')]:
   field=card.locator('[data-crop-edge='+edge+']');field.fill(value);field.press('Tab')
  page.on('dialog',lambda d:d.accept())
