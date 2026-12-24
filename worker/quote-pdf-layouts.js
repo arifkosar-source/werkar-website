@@ -61,7 +61,7 @@ export function reviewItemBlockRfq(e,pages){
 
 // Table with inch dimensions, rounded separately printed mm, U-factor, quantity,
 // areas and line amount. Only rows with full column anchors can become candidates.
-const TABLE=/^(\d{1,3})\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+)\s+(\d+)\s+(.+?)\s+(\d+\.\d+)\s+(\d{1,3})\s+set\s+\d+(?:\.\d+)?\s*m²\s+\d+(?:\.\d+)?\s*㎡\s+\$([\d,.]+)$/i;
+const TABLE=/^(\d{1,3})\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+)\s+(\d+)\s+(.+?)\s+(\d+\.\d+)\s+(\d{1,3})\s+set\s+\d+(?:\.\d+)?\s*m²\s+\d+(?:\.\d+)?\s*(?:㎡|m²)\s+\$([\d,.]+)$/i;
 function put(r,key,value,source){
  if(r.amounts[key]&&micros(r.amounts[key].value)!==micros(value))r.issues.push({code:'total-conflict',source});
  else r.amounts[key]={value:amount(value),source}
@@ -92,7 +92,7 @@ export function reviewInchTableOffer(e,pages){
    let a=/\bTrade Term\s+(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)\s*$/i.exec(s);
    if(a)term(r,'incoterm',a[1].toUpperCase(),source);
    a=/^Currency\s*:?\s+(USD|CAD|EUR|GBP|TRY|CNY)\s*$/i.exec(s);if(a)term(r,'currency',a[1].toUpperCase(),source);
-   a=/^Qty\.\s+(\d+)\s+\d+(?:\.\d+)?\s*㎡\s+\$([\d,.]+)$/.exec(s);
+   a=/^Qty\.\s+(\d+)\s+\d+(?:\.\d+)?\s*(?:㎡|m²)\s+\$([\d,.]+)$/.exec(s);
    if(a){if(reportedQty!==null&&reportedQty!==qty(a[1]))r.issues.push({code:'position-total-conflict',source});reportedQty=qty(a[1]);put(r,'PRODUCT SUBTOTAL',a[2],source)}
    a=/\bExport Wooden Case Fee\s+\$([\d,.]+)$/.exec(s);if(a)put(r,'PACKAGING COST',a[1],source);
    a=/\bTotal Order Amount\s+\$([\d,.]+)$/.exec(s);if(a)put(r,'GRAND TOTAL',a[1],source)
