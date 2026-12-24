@@ -116,3 +116,6 @@ Branch feature/pdf-quote-intake-p4a based on R40 exact reviewed staging tree (no
 
 ## 2026-12-24 — P4B original-PDF private validation
 Same isolated feature/pdf-quote-intake-p4a branch. Dedicated object-order RFQ, anchored inch table, and drawing quantity/system-total source layouts; actual three authorized PDFs privately tested and drawing quantity alignment visually checked. No source originals or actual private figures published. Five added synthetic test groups (including actual generated object-order PDF); review-only, no DB/Worker/production changes. See FIELD-SURVEY-RFQ-ROADMAP.md. Next gate P4C: explicit human-confirmed mapping review and C2 projection, with no price allocation or automatic approval.
+
+## 2026-12-24 — P4C PDF link review and C2 candidate
+Review-only feature/pdf-quote-intake-p4a. Source/selection digest, explicit one-to-many/many-to-one link review, quantity and evidence references, unmapped positions, no automatic scope/technical or price approval. Existing C2 comparison contract only gets candidate stored line IDs after exact one-to-one quantity/geometry/total checks; grouped and aggregate price never divided. Five added synthetic tests, C2 pure hold check, no actual PDF or DB changes. Next P4D four-language responsive preview, then actual private source and authorized integration separately.
