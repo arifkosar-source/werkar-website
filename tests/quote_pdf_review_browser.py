@@ -19,7 +19,7 @@ with sync_playwright() as pw:
                 u=urlparse(route.request.url)
                 if u.netloc!="example.test" or route.request.method!="GET":
                     denied.append(route.request.url);return route.abort()
-                allowed=u.path.startswith(BASE) or u.path in ("/worker/quote-pdf-mapping.js","/worker/quote-pdf-layouts.js","/worker/quote-pdf-evidence.js","/werkar-logo.png")
+                allowed=u.path.startswith(BASE) or u.path in ("/worker/quote-pdf-mapping.js","/worker/quote-pdf-commercial-scope.js","/worker/quote-pdf-layouts.js","/worker/quote-pdf-evidence.js","/werkar-logo.png")
                 file=ROOT/u.path.lstrip("/")
                 if allowed and file.is_file():return route.fulfill(path=str(file))
                 denied.append(route.request.url);return route.abort()

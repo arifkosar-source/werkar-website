@@ -12,16 +12,16 @@ function translate(){document.documentElement.lang=lang;document.title='WERKAR |
 function field(k,type,value){const l=el('label','field'),s=el('span','',t(type)),input=el('input');s.dataset.t=type;input.id=k+'-'+type;input.type=type==='file'?'file':'text';if(type==='file'){input.accept='application/pdf,.pdf';input.className='native-file';const face=el('span','file-face',t('selectFile'));face.id=k+'-file-face';l.append(s,input,face)}else{input.value=value;l.append(s,input)}return l}
 function makeUploads(){for(const k of Object.keys(configs)){
  const box=el('article','card upload-card'),h=el('h3','',t(k));h.dataset.t=k;h.style.margin='0';
- box.append(h,field(k,'file'),field(k,'pages',k==='drawing'?'2':'1'));if(k==='drawing')box.append(field(k,'summaryPages','1'));
+ box.append(h,field(k,'file'),field(k,'pages',k==='drawing'?'2':'1'));if(k==='drawing')box.append(field(k,'summaryPages','1'));box.append(field(k,'commercialPages',''));
  const btn=el('button','',t('register'));btn.id=k+'-register';btn.dataset.t='register';btn.addEventListener('click',()=>upload(k));
  const status=el('p','receipt');status.id=k+'-receipt';status.setAttribute('role','status');box.append(btn,status);$('uploads').append(box);
  $(k+'-file').addEventListener('change',()=>{docs[k]={receipt:null,status:'notUploaded'};invalidate(k);receipt(k);controls()});
- for(const type of ['pages',...(k==='drawing'?['summaryPages']:[])])$(k+'-'+type).addEventListener('input',()=>{invalidate(k);controls()});
+ for(const type of ['pages','commercialPages',...(k==='drawing'?['summaryPages']:[])])$(k+'-'+type).addEventListener('input',()=>{invalidate(k);controls()});
  }}
 function receipt(k){const d=docs[k],p=$(k+'-receipt');const file=$(k+'-file').files[0];$(k+'-file-face').textContent=file?file.name:t('selectFile');p.textContent=t(d.status)+(d.receipt?' · v'+d.receipt.revision:'');p.dataset.status=d.status==='registered'?'registered':['uploadError','invalidFile'].includes(d.status)?'error':'pending'}
 function invalidate(k){if(k==='rfq'){delete reviews.table;delete reviews.drawing}else delete reviews[k];notice=null;reviewNotice=null;$('notice').textContent='';render()}
 function pages(s){if(!/^\s*\d{1,2}(\s*,\s*\d{1,2})*\s*$/.test(s))throw Error('pages');const n=s.split(',').map(Number);if(n.some(i=>i<1||i>80)||n.length!==new Set(n).size)throw Error('pages');return n}
-function selection(k){const p=pages($(k+'-pages').value);if(k!=='drawing')return {pages:p};const s=pages($(k+'-summaryPages').value);if(s.some(x=>p.includes(x)))throw Error('pages');return {drawingPages:p,summaryPages:s}}
+function selection(k){const p=pages($(k+'-pages').value),raw=$(k+'-commercialPages').value.trim(),commercial=raw?{commercialPages:pages(raw)}:{};if(k!=='drawing')return {pages:p,...commercial};const s=pages($(k+'-summaryPages').value);if(s.some(x=>p.includes(x)))throw Error('pages');return {drawingPages:p,summaryPages:s,...commercial}}
 function selections(){const out={projectId:'P'};for(const [key,k] of [['rfq','rfq'],['offer',active]]){const x=docs[k].receipt,c=configs[k];if(!x)throw Error('unregistered');out[key]={documentId:x.documentId,revision:x.revision,sha256:x.sha256,layout:c.layout,selection:selection(k),...(k==='rfq'?{}:{supplierId:c.supplierId})}}return out}
 async function post(path,data,metadata){
  if(!loopback)throw Error('test-only');
@@ -40,7 +40,7 @@ async function upload(k){
  d.receipt=r;d.status='registered';
  }catch{d.receipt=null;d.status='uploadError'}finally{busy=false;receipt(k);controls()}
 }
-function controls(){for(const k of Object.keys(configs)){const d=docs[k];$(k+'-register').disabled=!loopback||busy||!!d.receipt||d.status==='uploadError'||!$(k+'-file').files.length;$(k+'-file').disabled=busy;$(k+'-pages').disabled=busy;if(k==='drawing')$(k+'-summaryPages').disabled=busy}
+function controls(){for(const k of Object.keys(configs)){const d=docs[k];$(k+'-register').disabled=!loopback||busy||!!d.receipt||d.status==='uploadError'||!$(k+'-file').files.length;$(k+'-file').disabled=busy;$(k+'-pages').disabled=busy;$(k+'-commercialPages').disabled=busy;if(k==='drawing')$(k+'-summaryPages').disabled=busy}
  $('supplier').disabled=busy;$('preview').disabled=!loopback||busy||!docs.rfq.receipt||!docs[active].receipt;
  const st=reviews[active];$('link').disabled=busy||!st||!st.a.size||!st.b.size||!st.note.trim();$('clear').disabled=busy||!st?.links.length;
  $('note').disabled=busy;$('mode').disabled=busy
@@ -53,14 +53,20 @@ function table(k,r){const d=el('section','document');d.append(el('div','doc-titl
  for(const i of r.issues)d.append(badge(i.code));return d}
 function choices(k,rows,st,side){const box=el('div','selection-box');box.append(el('h4','',t(k)));const selected=side==='a'?st.a:st.b,used=new Set(st.links.flatMap(l=>side==='a'?l.rfqPositions:l.offerPositions));
  for(const row of rows){const l=el('label','choice'),c=el('input');c.type='checkbox';c.dataset.side=side;c.value=row.position;c.checked=selected.has(row.position);c.disabled=busy||used.has(row.position);c.onchange=()=>{if(c.checked)selected.add(row.position);else selected.delete(row.position);controls()};l.append(c,el('span','',row.position+' · '+dims(row)+' · '+row.qty));box.append(l)}return box}
+function renderCurrentCommercial(c){
+ const table=el('table','table current-terms'),head=el('thead'),tr=el('tr');for(const title of ['term','rfq',active,'comparison'])tr.append(el('th','',t(title)));head.append(tr);table.append(head);const body=el('tbody');
+ const value=(data)=>{if(data.status!=='stated')return t(data.status);const v=data.value;if(copy[v]||prior[v])return t(v);for(const unit of ['working days','calendar days','weeks'])if(v.endsWith(' '+unit))return v.slice(0,-unit.length)+t(unit);return v};
+ const cell=data=>{const d=el('td','',value(data));if(data.sources.length)d.append(el('div','small',t('source')+': '+data.sources.map(x=>x.page+'/'+x.line).join(', ')));return d};
+ for(const [k,v] of Object.entries(c.comparison)){const row=el('tr');row.dataset.field=k;row.dataset.status=v.status;const state=el('td');state.append(badge(v.status));row.append(el('th','',t(k)),cell(v.request),cell(v.offer),state);body.append(row)}table.append(body);$('currentCommercial').replaceChildren(table,badge('held'));
+}
 function render(){
  const st=reviews[active];$('result').hidden=!st;
  if(!st){controls();return}
  const p=st.preview.preview,r=p.rfq,o=p.offer,diff=r.quantityCandidate==null||o.quantityCandidate==null?t('unknown'):o.quantityCandidate-r.quantityCandidate;
  $('summary').replaceChildren(card('rfq',r.quantityCandidate,t('qty')),card(active,o.quantityCandidate,t('qty')),card('missing',diff,t('held')));
  $('rows').replaceChildren(table('rfq',r),table(active,o));
- const scope=el('div','card'),total=el('div','card');scope.append(el('strong','',t('currency')+': '+(o.currency??t('unknown'))),el('p','',t('delivery')+': '+(o.incoterm??t('unknown'))));for(const k of ['glassSupply','factoryGlazing','siteInstallation','freight','tax','insurance','customs'])scope.append(el('div','small',t(k)+': '+t(o.scope[k]?.value??'unknown')));
- total.append(el('strong','',t('total')+': '+cash(o.amounts['GRAND TOTAL']?.value,o)));for(const s of o.systemTotals)total.append(el('p','',t('aggregate')+' · '+s.system+': '+cash(s.amount,o)));total.append(badge('held'));$('commercial').replaceChildren(scope,total);
+ const scope=el('div','card'),total=el('div','card');scope.append(el('div','kicker',t('layoutOnly')),el('strong','',t('currency')+': '+(o.currency??t('unknown'))),el('p','',t('delivery')+': '+(o.incoterm??t('unknown'))));for(const k of ['glassSupply','factoryGlazing','siteInstallation','freight','tax','insurance','customs'])scope.append(el('div','small',t(k)+': '+t(o.scope[k]?.value??'unknown')));
+ total.append(el('strong','',t('total')+': '+cash(o.amounts['GRAND TOTAL']?.value,o)));for(const s of o.systemTotals)total.append(el('p','',t('aggregate')+' · '+s.system+': '+cash(s.amount,o)));total.append(badge('held'));$('commercial').replaceChildren(scope,total);renderCurrentCommercial(p.currentCommercial);
  $('selection').replaceChildren(choices('rfq',r.rows,st,'a'),choices(active,o.rows,st,'b'));$('mode').value=st.mode;$('note').value=st.note;
  const out=[];for(const l of st.review?.links??[]){const b=el('div','linked');b.append(el('strong','',t('reviewed')+' · '+l.rfqPositions.join(', ')+' → '+l.offerPositions.join(', ')),el('p','small',l.reviewNote),badge('unconfirmed'));for(const k of l.blockers)b.append(badge(k));out.push(b)}
  if(st.review)out.push(el('p','summary',t('unmapped')+': '+st.review.unmappedRequestedQty+' / '+st.review.unmappedOfferedQty));

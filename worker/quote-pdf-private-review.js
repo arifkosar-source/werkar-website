@@ -21,16 +21,17 @@ function requested(ref,kind){
  assert(keys(ref,['documentId','revision','sha256','layout','selection','supplierId','quotationId'])&&id(ref.documentId)&&boundedEpoch(ref.revision)&&hash(ref.sha256),'PDF_SOURCE_SELECTION');
  let selection,order;
  if(kind==='rfq'){
-  assert(ref.layout==='item-block'&&keys(ref.selection,['pages'])&&ref.supplierId===undefined&&ref.quotationId===undefined,'PDF_RFQ_LAYOUT');
+  assert(ref.layout==='item-block'&&keys(ref.selection,['pages','commercialPages'])&&ref.supplierId===undefined&&ref.quotationId===undefined,'PDF_RFQ_LAYOUT');
   selection={pages:pages(ref.selection.pages)};order='object-order';
  }else{
   assert(id(ref.supplierId)&&(ref.quotationId===undefined||id(ref.quotationId)),'PDF_OFFER_IDENTITY');
-  if(ref.layout==='inch-table'&&keys(ref.selection,['pages'])){selection={pages:pages(ref.selection.pages)};order='layout'}
-  else if(ref.layout==='drawing-system'&&keys(ref.selection,['drawingPages','summaryPages'])){
+  if(ref.layout==='inch-table'&&keys(ref.selection,['pages','commercialPages'])){selection={pages:pages(ref.selection.pages)};order='layout'}
+  else if(ref.layout==='drawing-system'&&keys(ref.selection,['drawingPages','summaryPages','commercialPages'])){
    selection={drawingPages:pages(ref.selection.drawingPages),summaryPages:pages(ref.selection.summaryPages)};
    assert(!selection.drawingPages.some(p=>selection.summaryPages.includes(p)),'PDF_PAGE_SELECTION');order='layout';
   }else throw Error('PDF_OFFER_LAYOUT')
  }
+ if(ref.selection.commercialPages!==undefined)selection.commercialPages=pages(ref.selection.commercialPages);
  return Object.freeze({documentId:ref.documentId,revision:ref.revision,sha256:ref.sha256,kind,layout:ref.layout,selection:Object.freeze(selection),order,supplierId:ref.supplierId??null,quotationId:ref.quotationId??null})
 }
 function metadata(m,ref,a,limit){

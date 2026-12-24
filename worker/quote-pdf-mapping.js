@@ -2,6 +2,7 @@
  * Caller must obtain source evidence from an authorized, byte-verified extractor, and
  * C2 stored quote/frozen RFQ from the authorized server (never from a browser claim).
  * This module cannot approve technical equivalence, allocate prices or authorize purchases. */
+import {compareCurrentCommercialScope} from './quote-pdf-commercial-scope.js';
 import {validateEvidence,exactMillimetres} from './quote-pdf-evidence.js';
 import {reviewItemBlockRfq,reviewInchTableOffer,reviewDrawingSystemOffer} from './quote-pdf-layouts.js';
 const HASH=/^[a-f0-9]{64}$/;
@@ -22,9 +23,9 @@ function extract(projectId,source,kind){
  if(!dic(source,['projectId','layout','selection','evidence'])||source.projectId!==projectId)throw Error('source-project-mismatch');
  validateEvidence(source.evidence);
  const {layout,selection,evidence}=source;
- if(kind==='rfq'&&layout==='item-block'&&dic(selection,['pages']))return reviewItemBlockRfq(evidence,selection.pages);
- if(kind==='offer'&&layout==='inch-table'&&dic(selection,['pages']))return reviewInchTableOffer(evidence,selection.pages);
- if(kind==='offer'&&layout==='drawing-system'&&dic(selection,['drawingPages','summaryPages']))return reviewDrawingSystemOffer(evidence,selection);
+ if(kind==='rfq'&&layout==='item-block'&&dic(selection,['pages','commercialPages']))return reviewItemBlockRfq(evidence,selection.pages);
+ if(kind==='offer'&&layout==='inch-table'&&dic(selection,['pages','commercialPages']))return reviewInchTableOffer(evidence,selection.pages);
+ if(kind==='offer'&&layout==='drawing-system'&&dic(selection,['drawingPages','summaryPages','commercialPages']))return reviewDrawingSystemOffer(evidence,selection);
  throw Error('unsupported-layout')
 }
 function rowsMap(review){
@@ -56,7 +57,7 @@ export async function createPdfMappingPreview({projectId,rfqSource,offerSource})
  }});
  const sourceState=await sha(stable({rfq:binding(rfqSource),offer:binding(offerSource)}));
  const refHints=[...a.values()].filter(r=>b.has(r.position)).map(r=>({type:'same-position-reference-only',rfqPositions:[r.position],offerPositions:[r.position],requestedQty:r.qty,offeredQty:b.get(r.position).qty,technicalMatch:'unconfirmed'}));
- const result={schema:'werkar-pdf-mapping-preview-v1',projectId,sourceState,rfq,offer,geometryGroups:groupsFor(rfq,offer),referenceHints:refHints,priceComparable:false};
+ const result={schema:'werkar-pdf-mapping-preview-v1',projectId,sourceState,rfq,offer,geometryGroups:groupsFor(rfq,offer),referenceHints:refHints,currentCommercial:compareCurrentCommercialScope(rfqSource,offerSource),priceComparable:false};
  return {...result,previewSha256:await sha(stable(result))}
 }
 function selectedRows(map,positions,used){
@@ -89,7 +90,7 @@ export async function reviewPdfMappings({projectId,rfqSource,offerSource,actor,d
  }
  const unusedA=[...a.values()].filter(r=>!usedA.has(r.position)),unusedB=[...b.values()].filter(r=>!usedB.has(r.position));
  const output={schema:'werkar-pdf-link-review-v1',projectId,previewSha256:preview.previewSha256,reviewerId:actor.id,links,unmappedRequested:stablePositions(unusedA),unmappedOffered:stablePositions(unusedB),unmappedRequestedQty:sum(unusedA),unmappedOfferedQty:sum(unusedB),
-  commercial:{currency:preview.offer.currency,incoterm:preview.offer.incoterm,scope:preview.offer.scope,amounts:preview.offer.amounts,systemTotals:preview.offer.systemTotals,sourceIssues:preview.offer.issues},status:'review-only',priceComparable:false};
+  commercial:{currency:preview.offer.currency,incoterm:preview.offer.incoterm,scope:preview.offer.scope,amounts:preview.offer.amounts,systemTotals:preview.offer.systemTotals,sourceIssues:preview.offer.issues,currentCommercial:preview.currentCommercial},status:'review-only',priceComparable:false};
  return {...output,reviewSha256:await sha(stable(output))}
 }
 const scopes=['glassSupply','factoryGlazing','siteInstallation','freight','tax'];
@@ -128,6 +129,7 @@ export async function prepareC2PdfMapping({projectId,rfqSource,offerSource,actor
   rows.push({pos:requested.position,lineId:line.id,mode:link.mode,...Object.fromEntries(scopes.map(s=>[s,'unknown'])),technicalMatch:'unconfirmed'});
  }
  if(rows.length!==f.size||rows.length!==q.size)blockers.push('incomplete-c2-mapping');
+ if(preview.currentCommercial.blockers.length)blockers.push('current-commercial-scope-review-required');
  blockers.push('supplier-technical-and-scope-confirmation-required');
  return {schema:'werkar-c2-pdf-mapping-candidate-v1',projectId,rfqId:frozen.snapshot.id,snapshotSha256:frozen.sha256,reviewSha256:review.reviewSha256,mapping:{quotationId:stored.quotation.quotationId,quoteHash:stored.quotation.quoteHash,lines:rows},blockers:[...new Set(blockers)],priceComparable:false}
 }

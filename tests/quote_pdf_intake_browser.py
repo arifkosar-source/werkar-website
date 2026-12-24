@@ -28,11 +28,17 @@ with sync_playwright() as pw:
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (lang,width)
                 for i,k in enumerate(('rfq','table','drawing')):
                     page.locator(f'#{k}-file').set_input_files(directory/f'{i}.pdf')
+                    page.locator(f'#{k}-commercialPages').fill('3' if k=='drawing' else '2')
                     page.locator(f'#{k}-register').click()
                     expect(page.locator(f'#{k}-receipt')).to_have_attribute('data-status','registered')
                 page.locator('#preview').click()
                 expect(page.locator('#result')).to_be_visible()
                 assert page.locator('#summary .number').all_text_contents()==['2','2','0']
+                expect(page.locator('#currentCommercial tr[data-field=destination]')).to_have_attribute('data-status','different')
+                expect(page.locator('#currentCommercial tr[data-field=destination]')).to_contain_text('Sample office')
+                expect(page.locator('#currentCommercial tr[data-field=destination]')).to_contain_text('Sample warehouse')
+                assert 'Historical location' not in page.locator('#currentCommercial').inner_text()
+                expect(page.locator('#currentCommercial tr[data-field=leadEnd]')).to_have_attribute('data-status','different')
                 page.locator('#selection input[data-side=a]').first.check()
                 page.locator('#selection input[data-side=b]').first.check()
                 page.locator('#note').fill('Synthetic checked')
@@ -51,6 +57,8 @@ with sync_playwright() as pw:
                 page.locator('#preview').click()
                 expect(page.locator('#result')).to_be_visible()
                 assert page.locator('#summary .number').all_text_contents()==['2','1','-1']
+                expect(page.locator('#currentCommercial tr[data-field=grossShipmentWeight]')).to_have_attribute('data-status','unknown')
+                expect(page.locator('#currentCommercial tr[data-field=netProfileWeight]')).to_contain_text('100 kg')
                 page.locator('#selection input[data-side=a]').check()
                 page.locator('#selection input[data-side=b]').check()
                 page.locator('#note').fill('Quantity differs')
