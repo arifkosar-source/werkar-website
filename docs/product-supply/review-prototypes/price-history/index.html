@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>WERKAR | Price history review</title><link rel="stylesheet" href="./review.css"><script type="module" src="./review.js"></script></head>
+<body><main><header><strong>WERKAR</strong><label class="language"><span id="language-label"></span><select id="language"><option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option></select></label></header>
+<section class="hero"><p id="kicker"></p><h1 id="title"></h1><p id="intro"></p><p class="notice" id="notice"></p></section>
+<section class="filters"><label><span id="variant-label"></span><select id="variant"></select></label><label><span id="date-label"></span><input id="as-of" type="date" value="2027-01-15" min="2026-11-01" max="2028-01-01"></label><button id="reset" type="button"></button></section>
+<section aria-labelledby="current-title" class="panel"><h2 id="current-title"></h2><div id="current" aria-live="polite"></div></section>
+<section class="layout"><section class="panel"><h2 id="history-title"></h2><div id="versions"></div></section><section class="panel" aria-labelledby="detail-title"><h2 id="detail-title"></h2><div id="detail"></div></section></section>
+<footer id="foot"></footer></main></body></html>
