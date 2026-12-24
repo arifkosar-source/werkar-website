@@ -4,7 +4,7 @@ import {createVariantReviewPlanner} from "../../../../worker/supplier-variant-re
 import {prepareVariantReview,variantCollisionKey,catalogueVariantSnapshot} from "../../../../worker/supplier-variant-review-core.js";
 const contexts=new Map(),docs=new Map(),bindings=new Map(),slots=new Map(),fixtures=[],challenges=new Map();
 const sessions=Object.fromEntries(["administrator","procurement","finance"].map(role=>[role,{id:"fixture-"+role}]));
-const actors=Object.fromEntries(Object.entries(sessions).map(([role,s])=>[s.id,{id:s.id,active:true,roles:[role]}]));
+const actors=Object.fromEntries(Object.entries(sessions).map(([role,s])=>[s.id,{id:s.id,active:true,epoch:1,roles:[role]}]));
 const actor=actors[sessions.administrator.id];
 const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
 const schema="werkar-supplier-variant-v1";

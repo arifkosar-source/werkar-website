@@ -146,6 +146,8 @@ CREATE TABLE supplier_price_variant_reviews (
    AND COALESCE(json_extract(scope_json,'$.schema'),'')='werkar-supplier-variant-v1'
    AND COALESCE(json_extract(scope_json,'$.kind'),'') IN ('configured','fixed_model')),
  scope_sha256 TEXT NOT NULL CHECK(length(scope_sha256)=64 AND scope_sha256 NOT GLOB '*[^0-9a-f]*'),
+ canonical_json TEXT NOT NULL CHECK(json_valid(canonical_json) AND length(canonical_json)<=24000),
+ snapshot_sha256 TEXT NOT NULL CHECK(length(snapshot_sha256)=64 AND snapshot_sha256 NOT GLOB '*[^0-9a-f]*'),
  evidence_ref TEXT NOT NULL CHECK(length(trim(evidence_ref)) BETWEEN 1 AND 500),
  evidence_revision INTEGER NOT NULL CHECK(typeof(evidence_revision)='integer' AND evidence_revision>0),
  evidence_sha256 TEXT NOT NULL CHECK(length(evidence_sha256)=64 AND evidence_sha256 NOT GLOB '*[^0-9a-f]*'),
@@ -262,7 +264,7 @@ BEGIN
   SELECT 1 FROM supplier_price_variant_reviews p WHERE p.binding_id=NEW.binding_id AND p.revision=NEW.revision-1
    AND ((NEW.state IN ('verified','rejected') AND p.state='proposed') OR (NEW.state='revoked' AND p.state='verified'))
    AND p.catalogue_sku=NEW.catalogue_sku COLLATE BINARY AND p.catalogue_revision=NEW.catalogue_revision AND p.catalogue_sha256=NEW.catalogue_sha256 AND p.link_reference IS NEW.link_reference AND p.supplier_lifecycle_count=NEW.supplier_lifecycle_count
-   AND p.relationship_epoch=NEW.relationship_epoch AND p.scope_json=NEW.scope_json AND p.scope_sha256=NEW.scope_sha256
+   AND p.relationship_epoch=NEW.relationship_epoch AND p.scope_json=NEW.scope_json AND p.scope_sha256=NEW.scope_sha256 AND p.canonical_json=NEW.canonical_json AND p.snapshot_sha256=NEW.snapshot_sha256
    AND p.evidence_ref=NEW.evidence_ref AND p.evidence_revision=NEW.evidence_revision AND p.evidence_sha256=NEW.evidence_sha256
  ) THEN RAISE(ABORT,'Review must reference the unchanged prior proposal') END;
  SELECT CASE WHEN NEW.state IN ('proposed','verified') AND NOT EXISTS(
@@ -286,7 +288,7 @@ END;
 -- relationship makes the current view disappear without rewriting history.
 CREATE VIEW supplier_price_current_verified_variants AS
 SELECT i.id AS binding_id,i.supplier_id,i.product_id,i.supplier_reference,i.variant_label,
- r.revision,r.catalogue_sku,r.catalogue_revision,r.catalogue_sha256,r.relationship_epoch,r.scope_json,r.scope_sha256,r.evidence_ref,r.evidence_revision,r.evidence_sha256,
+ r.revision,r.catalogue_sku,r.catalogue_revision,r.catalogue_sha256,r.relationship_epoch,r.scope_json,r.scope_sha256,r.canonical_json,r.snapshot_sha256,r.evidence_ref,r.evidence_revision,r.evidence_sha256,
  r.actor_id AS reviewed_by,r.created_at AS reviewed_at
 FROM supplier_variant_current_slot i
 JOIN supplier_price_variant_reviews r ON r.binding_id=i.id
@@ -341,7 +343,7 @@ CREATE TABLE supplier_variant_review_challenges (
  binding_id TEXT NOT NULL, successor_id TEXT,
  expected_revision INTEGER NOT NULL CHECK(typeof(expected_revision)='integer' AND expected_revision>=0),
  expected_state TEXT CHECK(expected_state IS NULL OR expected_state IN ('proposed','verified','rejected','revoked')),
- expected_previous_scope_sha256 TEXT,
+ expected_previous_snapshot_sha256 TEXT,
  expected_slot TEXT,
  supplier_id TEXT NOT NULL REFERENCES suppliers(id) ON DELETE RESTRICT,
  product_id TEXT NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
@@ -353,14 +355,14 @@ CREATE TABLE supplier_variant_review_challenges (
  link_reference TEXT,
  supplier_lifecycle_count INTEGER NOT NULL,
  relationship_epoch INTEGER NOT NULL,
- scope_json TEXT NOT NULL, scope_sha256 TEXT NOT NULL,
+ scope_json TEXT NOT NULL, scope_sha256 TEXT NOT NULL, canonical_json TEXT NOT NULL, snapshot_sha256 TEXT NOT NULL,
  evidence_ref TEXT NOT NULL, evidence_revision INTEGER NOT NULL, evidence_sha256 TEXT NOT NULL,
  reason TEXT NOT NULL CHECK(length(trim(reason)) BETWEEN 1 AND 500),
  issued_at INTEGER NOT NULL CHECK(typeof(issued_at)='integer'),
  expires_at INTEGER NOT NULL CHECK(typeof(expires_at)='integer' AND expires_at>issued_at AND expires_at<=issued_at+300),
  CHECK((action='supersede' AND successor_id IS NOT NULL AND successor_id<>binding_id) OR (action<>'supersede' AND successor_id IS NULL)),
- CHECK((expected_revision=0 AND action='proposed' AND expected_slot IS NULL AND expected_state IS NULL AND expected_previous_scope_sha256 IS NULL) OR
-       (expected_revision>0 AND expected_slot=binding_id AND expected_state IS NOT NULL AND expected_previous_scope_sha256 IS NOT NULL))
+ CHECK((expected_revision=0 AND action='proposed' AND expected_slot IS NULL AND expected_state IS NULL AND expected_previous_snapshot_sha256 IS NULL) OR
+       (expected_revision>0 AND expected_slot=binding_id AND expected_state IS NOT NULL AND expected_previous_snapshot_sha256 IS NOT NULL))
 );
 CREATE TRIGGER variant_challenge_issue_guard BEFORE INSERT ON supplier_variant_review_challenges
 BEGIN
@@ -403,7 +405,7 @@ BEGIN
  AND c.expected_slot IS (SELECT id FROM supplier_variant_current_slot WHERE supplier_id=c.supplier_id AND collision_key=c.collision_key)
  AND (c.expected_revision=0 AND NOT EXISTS(SELECT 1 FROM supplier_price_variant_identities WHERE id=c.binding_id)
    OR c.expected_revision>0 AND EXISTS(SELECT 1 FROM supplier_price_variant_reviews p WHERE p.binding_id=c.binding_id AND p.revision=c.expected_revision
-   AND p.state=c.expected_state AND p.scope_sha256=c.expected_previous_scope_sha256))
+   AND p.state=c.expected_state AND p.snapshot_sha256=c.expected_previous_snapshot_sha256))
  AND (c.expected_revision=0 OR EXISTS(
  SELECT 1 FROM supplier_price_variant_identities i WHERE i.id=c.binding_id AND i.supplier_id=c.supplier_id
  AND i.supplier_reference=c.supplier_reference COLLATE BINARY AND i.variant_label=c.variant_label COLLATE BINARY AND i.collision_key=c.collision_key
@@ -436,7 +438,7 @@ BEGIN
  AND NEW.actor_id=c.actor_id AND NEW.reason=c.reason AND NEW.catalogue_sku=c.catalogue_sku COLLATE BINARY
  AND NEW.catalogue_revision=c.catalogue_revision AND NEW.catalogue_sha256=c.catalogue_sha256
  AND NEW.link_reference IS c.link_reference AND NEW.relationship_epoch=c.relationship_epoch
- AND NEW.supplier_lifecycle_count=c.supplier_lifecycle_count AND NEW.scope_json=c.scope_json AND NEW.scope_sha256=c.scope_sha256
+ AND NEW.supplier_lifecycle_count=c.supplier_lifecycle_count AND NEW.scope_json=c.scope_json AND NEW.scope_sha256=c.scope_sha256 AND NEW.canonical_json=c.canonical_json AND NEW.snapshot_sha256=c.snapshot_sha256
  AND NEW.evidence_ref=c.evidence_ref AND NEW.evidence_revision=c.evidence_revision AND NEW.evidence_sha256=c.evidence_sha256
  ) THEN RAISE(ABORT,'Review requires exact committed plan') END;
 END;
@@ -453,9 +455,9 @@ BEGIN
  SELECT CASE action WHEN 'supersede' THEN successor_id ELSE binding_id END,supplier_id,product_id,supplier_reference,variant_label,collision_key,
  CASE action WHEN 'supersede' THEN binding_id END,actor_id
  FROM supplier_variant_review_challenges WHERE challenge_hash=NEW.challenge_hash AND (action='supersede' OR (action='proposed' AND expected_revision=0));
- INSERT INTO supplier_price_variant_reviews(binding_id,revision,state,catalogue_sku,catalogue_revision,catalogue_sha256,link_reference,supplier_lifecycle_count,relationship_epoch,scope_json,scope_sha256,evidence_ref,evidence_revision,evidence_sha256,actor_id,reason)
+ INSERT INTO supplier_price_variant_reviews(binding_id,revision,state,catalogue_sku,catalogue_revision,catalogue_sha256,link_reference,supplier_lifecycle_count,relationship_epoch,scope_json,scope_sha256,canonical_json,snapshot_sha256,evidence_ref,evidence_revision,evidence_sha256,actor_id,reason)
  SELECT CASE action WHEN 'supersede' THEN successor_id ELSE binding_id END,CASE action WHEN 'supersede' THEN 1 ELSE expected_revision+1 END,
- CASE action WHEN 'supersede' THEN 'proposed' ELSE action END,catalogue_sku,catalogue_revision,catalogue_sha256,link_reference,supplier_lifecycle_count,relationship_epoch,scope_json,scope_sha256,evidence_ref,evidence_revision,evidence_sha256,actor_id,reason
+ CASE action WHEN 'supersede' THEN 'proposed' ELSE action END,catalogue_sku,catalogue_revision,catalogue_sha256,link_reference,supplier_lifecycle_count,relationship_epoch,scope_json,scope_sha256,canonical_json,snapshot_sha256,evidence_ref,evidence_revision,evidence_sha256,actor_id,reason
  FROM supplier_variant_review_challenges WHERE challenge_hash=NEW.challenge_hash;
  INSERT INTO supplier_variant_supersessions(old_binding_id,new_binding_id,old_revision,actor_id,reason)
  SELECT binding_id,successor_id,expected_revision,actor_id,reason FROM supplier_variant_review_challenges WHERE challenge_hash=NEW.challenge_hash AND action='supersede';
@@ -465,7 +467,7 @@ BEGIN
  SELECT 1 FROM supplier_variant_review_challenges c JOIN supplier_price_variant_reviews r
  ON r.binding_id=CASE c.action WHEN 'supersede' THEN c.successor_id ELSE c.binding_id END
  AND r.revision=CASE c.action WHEN 'supersede' THEN 1 ELSE c.expected_revision+1 END
- WHERE c.challenge_hash=NEW.challenge_hash AND r.actor_id=c.actor_id AND r.scope_sha256=c.scope_sha256
+ WHERE c.challenge_hash=NEW.challenge_hash AND r.actor_id=c.actor_id AND r.scope_sha256=c.scope_sha256 AND r.snapshot_sha256=c.snapshot_sha256
  AND (c.action<>'supersede' OR EXISTS(SELECT 1 FROM supplier_variant_supersessions e WHERE e.old_binding_id=c.binding_id AND e.new_binding_id=c.successor_id))
  ) THEN RAISE(ABORT,'Incomplete committed operation') END;
 END;

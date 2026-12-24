@@ -9,7 +9,7 @@ const action=(name,rev)=>({action:name,binding_id:"b1",expected_revision:rev,rea
 const admin={id:"session-a"},procurement={id:"session-p"};
 async function fixture(){
  let time=1000;
- const state={actors:new Map([[admin.id,{id:"a",active:true,roles:["administrator"]}],[procurement.id,{id:"p",active:true,roles:["procurement"]}]]),bindings:new Map(),slots:new Map(),contexts:new Map(),evidence:new Map(),events:[]};
+ const state={actors:new Map([[admin.id,{id:"a",active:true,epoch:1,roles:["administrator"]}],[procurement.id,{id:"p",active:true,epoch:1,roles:["procurement"]}]]),bindings:new Map(),slots:new Map(),contexts:new Map(),evidence:new Map(),events:[]};
  for(const product_id of ["p1","p2"]){
   const suffix=product_id.slice(-1),bytes=new TextEncoder().encode("Synthetic private document "+suffix),sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
   state.contexts.set(product_id,{link:{supplier_id:"s1",product_id,available:true,revision:1,lifecycle_count:0,reference:"MODEL-"+suffix,supplier_status:"approved"},catalogue:{product_id,sku:"SYN-"+suffix,brand:"Synthetic",code:"MODEL-"+suffix,series:"Test",category:"window",revision:1,source_sha256:"b".repeat(64)}});

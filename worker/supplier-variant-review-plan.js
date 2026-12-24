@@ -31,13 +31,13 @@ async function compute(adapter,session,input){
  const cmd=command(input);
  assert(plain(session)&&validText(session.id,200),"AUTHENTICATED_SESSION_REQUIRED");
  const actor=await adapter.loadActor(session);
- assert(rolesFor(actor,cmd.action),"REVIEW_FORBIDDEN");
+ assert(rolesFor(actor,cmd.action)&&Number.isSafeInteger(actor.epoch)&&actor.epoch>0,"REVIEW_FORBIDDEN");
  const loaded=await adapter.loadBinding(actor,cmd.binding_id);
  const previous=loaded?.latest??null;
  assert((previous?.revision??0)===cmd.expected_revision,"REVIEW_REVISION_CONFLICT");
  assert(!loaded||loaded.binding_id===cmd.binding_id&&loaded.current===true&&/^[a-f0-9]{64}$/.test(loaded.collision_key)&&previous&&Number.isSafeInteger(previous.revision)&&previous.revision>0,"BINDING_NOT_CURRENT");
  assert(loaded||cmd.action==="proposed"&&cmd.expected_revision===0,"BINDING_REQUIRED");
- const authority={actor_id:actor.id,roles:normalizedRoles(actor),session_id:session.id};
+ const authority={actor_id:actor.id,actor_epoch:actor.epoch,roles:normalizedRoles(actor),session_id:session.id};
  const oldIdentity=previous?orderedIdentity(previous.identity):null;
  const identity=cmd.identity??oldIdentity;
  assert(identity,"IDENTITY_REQUIRED");
