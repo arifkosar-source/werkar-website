@@ -1,6 +1,7 @@
 /* P4E private read-only runtime contract. Only a trusted server can supply these
  * adapters, authenticated actor, registry and extractor. No HTTP route or store.
  * Never feed browser-provided extraction text, public URLs or object keys here. */
+import {validatePagePng} from './quote-pdf-page-image.js';
 import {validateEvidence} from './quote-pdf-evidence.js';
 import {createPdfMappingPreview,reviewPdfMappings} from './quote-pdf-mapping.js';
 const MAX_BYTES=12*1024*1024;
@@ -40,20 +41,25 @@ function metadata(m,ref,a,limit){
  return Object.freeze({projectId:m.projectId,actorId:m.actorId,accessEpoch:m.accessEpoch,documentId:m.documentId,kind:m.kind,revision:m.revision,sha256:m.sha256,supplierId:m.supplierId,quotationId:m.quotationId,objectVersion:m.objectVersion,registryEpoch:m.registryEpoch,byteLength:m.byteLength})
 }
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-export function privatePdfReviewBridge({lookupAuthorizedCurrent,openImmutablePrivateObject,extractTrusted,limit=MAX_BYTES,timeoutMs=90000}={}){
+export function privatePdfReviewBridge({lookupAuthorizedCurrent,openImmutablePrivateObject,extractTrusted,renderTrusted,limit=MAX_BYTES,timeoutMs=90000}={}){
  assert(typeof lookupAuthorizedCurrent==='function'&&typeof openImmutablePrivateObject==='function'&&typeof extractTrusted==='function'&&Number.isSafeInteger(limit)&&limit>=5&&limit<=MAX_BYTES&&Number.isSafeInteger(timeoutMs)&&timeoutMs>0&&timeoutMs<=120000,'PDF_PRIVATE_ADAPTER_INVALID');
- async function operation(actor,request,decision){
+ async function operation(actor,request,decision,pageRequest){
   assert(keys(request,['projectId','rfq','offer'])&&id(request.projectId),'PDF_PROJECT_REQUIRED');
   const a=trustedActor(actor,request.projectId),rfq=requested(request.rfq,'rfq'),offer=requested(request.offer,'supplier-quote');
   assert(rfq.documentId!==offer.documentId&&rfq.sha256!==offer.sha256,'PDF_SAME_SOURCE');
+  if(pageRequest!==undefined){
+   assert(typeof renderTrusted==='function'&&keys(pageRequest,['side','page','expectedBindingSha256'])&&['rfq','offer'].includes(pageRequest.side)&&Number.isInteger(pageRequest.page)&&hash(pageRequest.expectedBindingSha256),'PDF_PAGE_SELECTION');
+   const chosen=pageRequest.side==='rfq'?rfq:offer;
+   assert(Object.values(chosen.selection).some(ps=>ps.includes(pageRequest.page)),'PDF_PAGE_NOT_SELECTED')
+  }
   const controller=new AbortController(),signal=controller.signal;
   let timer;
   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('PDF_PRIVATE_TIMEOUT'))},timeoutMs)});
   const timed=p=>Promise.race([p,timeout]);
   const current=async ref=>metadata(await timed(lookupAuthorizedCurrent(a,ref,signal)),ref,a,limit);
   const recheck=async(ref,previous)=>assert(same(await current(ref),previous),'PDF_PRIVATE_SOURCE_CHANGED');
-  async function load(ref){
-   const m=await current(ref);
+  async function withVerifiedBytes(ref,m,process){
+   await recheck(ref,m);
    const opened=await timed(openImmutablePrivateObject(a,m,signal));
    if(!(opened?.objectVersion===m.objectVersion&&opened.byteLength===m.byteLength&&opened.stream instanceof ReadableStream)){
     if(opened?.stream instanceof ReadableStream)void opened.stream.cancel().catch(()=>{});
@@ -67,18 +73,20 @@ export function privatePdfReviewBridge({lookupAuthorizedCurrent,openImmutablePri
     assert(offset===bytes.length&&bytes[0]===0x25&&bytes[1]===0x50&&bytes[2]===0x44&&bytes[3]===0x46&&bytes[4]===0x2d,'PDF_PRIVATE_BYTES_INVALID');
     assert(await timed(sha(bytes))===m.sha256,'PDF_PRIVATE_DIGEST_MISMATCH');
     await recheck(ref,m);
-    // This callback is a trusted parser on verified immutable bytes. It is not a
-    // browser-provided evidence JSON, and it must not call an external service.
-    const evidence=await timed(extractTrusted(bytes,ref.order,signal));
-    validateEvidence(evidence);
-    assert(evidence.sha256===m.sha256&&evidence.byteLength===m.byteLength&&evidence.extractionOrder===ref.order&&await timed(sha(bytes))===m.sha256,'PDF_PRIVATE_EXTRACTION_MISMATCH');
+    const result=await timed(process(bytes));
+    assert(await timed(sha(bytes))===m.sha256,'PDF_PRIVATE_DIGEST_MISMATCH');
     await recheck(ref,m);
-    return {m,source:{projectId:a.projectId,layout:ref.layout,selection:ref.selection,evidence}};
+    return result;
    }finally{
     bytes.fill(0);
     if(!done)void reader.cancel().catch(()=>{});
     try{reader.releaseLock()}catch{}
    }
+  }
+  async function load(ref){
+   const m=await current(ref);
+   const evidence=await withVerifiedBytes(ref,m,async bytes=>{const e=await timed(extractTrusted(bytes,ref.order,signal));validateEvidence(e);assert(e.sha256===m.sha256&&e.byteLength===m.byteLength&&e.extractionOrder===ref.order,'PDF_PRIVATE_EXTRACTION_MISMATCH');return e});
+   return {m,source:{projectId:a.projectId,layout:ref.layout,selection:ref.selection,evidence}}
   }
   try{
    const r=await load(rfq),o=await load(offer);
@@ -87,6 +95,18 @@ export function privatePdfReviewBridge({lookupAuthorizedCurrent,openImmutablePri
    // The private preview is bound to authorized source revisions and access epochs,
    // even if a changed registry later points back to the same byte digest.
    const bindingSha256=await timed(sha(enc.encode(JSON.stringify({schema:'werkar-private-pdf-binding-v1',actorId:a.id,accessEpoch:a.accessEpoch,rfq:r.m,offer:o.m,previewSha256:preview.previewSha256}))));
+   if(pageRequest!==undefined){
+    assert(pageRequest.expectedBindingSha256===bindingSha256,'PDF_PRIVATE_STALE_BINDING');
+    await recheck(rfq,r.m);await recheck(offer,o.m);
+    const selected=pageRequest.side==='rfq'?rfq:offer,loaded=pageRequest.side==='rfq'?r:o;
+    const image=await withVerifiedBytes(selected,loaded.m,async bytes=>{
+     const v=await timed(renderTrusted(bytes,pageRequest.page,signal));
+     assert(v?.sha256===loaded.m.sha256&&v.byteLength===loaded.m.byteLength&&v.page===pageRequest.page,'PDF_PAGE_RENDER_MISMATCH');
+     const dims=validatePagePng(v.png);assert(dims.width===v.width&&dims.height===v.height,'PDF_PAGE_RENDER_MISMATCH');return {png:v.png.slice(),width:dims.width,height:dims.height}
+    });
+    await recheck(rfq,r.m);await recheck(offer,o.m);
+    return {schema:'werkar-private-pdf-page-v1',bindingSha256,side:pageRequest.side,page:pageRequest.page,...image}
+   }
    let review=null;
    if(decision!==undefined){
     assert(keys(decision,['expectedBindingSha256','previewSha256','links'])&&hash(decision.expectedBindingSha256)&&decision.expectedBindingSha256===bindingSha256,'PDF_PRIVATE_STALE_BINDING');
@@ -100,6 +120,7 @@ export function privatePdfReviewBridge({lookupAuthorizedCurrent,openImmutablePri
  }
  return Object.freeze({
   preview:(actor,request)=>operation(actor,request,undefined),
+  page:(actor,request,pageRequest)=>{assert(pageRequest!==undefined,'PDF_PAGE_SELECTION');return operation(actor,request,undefined,structuredClone(pageRequest))},
   review:(actor,request,decision)=>{assert(decision!==undefined,'PDF_EXPLICIT_REVIEW_REQUIRED');return operation(actor,request,structuredClone(decision))}
  })
 }

@@ -12,6 +12,7 @@ import {pendingPdfUploadRegistry} from '../../worker/quote-pdf-upload-registry.j
 import {privatePdfUpload} from '../../worker/quote-pdf-private-upload.js';
 import {privatePdfReviewBridge} from '../../worker/quote-pdf-private-review.js';
 import {privatePdfRoutes} from '../../worker/quote-pdf-private-route.js';
+import {createLocalPdfRenderer} from '../../scripts/quote-pdf-local-renderer.mjs';
 import {createLocalPdfExtractor} from '../../scripts/quote-pdf-local-extractor.mjs';
 export const dir=mkdtempSync(join(tmpdir(),'werkar-p4h-'));
 const lines=[[['Item #: 71','SAMPLE ROOM','Quantity: 2','Frame Dimensions:','W: 12 1/2 x H: 33 inch'],['Currency CAD','Base delivery term DAP','Delivery destination: Sample office','Insurance: included','Glass breakage cover: included','Insurance deductible: 0 CAD','Unloading: separately priced','Lead time start: deposit and signed drawings','Lead time end: named destination delivery','Lead time duration: 8 weeks'],['Currency EUR','Delivery term EXW','Named place: Historical location']],
@@ -51,7 +52,7 @@ export async function fixture({serve}={}){
   const version='fixture-'+o.objectVersion;objects.set(o.objectKey,{version,bytes:o.bytes.slice()});
   return {created:true,conditional:true,private:true,immutable:true,storageVersion:version,objectKey:o.objectKey,byteLength:o.bytes.length}
  }});
- const bridge=privatePdfReviewBridge({...reader,extractTrusted:native});
+ const bridge=privatePdfReviewBridge({...reader,extractTrusted:native,renderTrusted:createLocalPdfRenderer()});
  let routes;
  const server=createServer(async (q,s)=>{
   try{
@@ -69,7 +70,7 @@ export async function fixture({serve}={}){
   const payload=type==='application/json'?JSON.stringify(body):body;
   const res=await fetch(origin+'/private-pdf/'+path,{method:'POST',body:payload,headers:{origin,'x-werkar-pdf-request':'1','x-werkar-project':'P',authorization:'fixture-b','content-type':type,...extras}});
   assert.equal(res.headers.get('cache-control'),'no-store, private');assert.equal(res.headers.has('access-control-allow-origin'),false);
-  return {status:res.status,value:await res.json()}
+  return {status:res.status,value:res.headers.get('content-type')==='image/png'?new Uint8Array(await res.arrayBuffer()):await res.json(),headers:res.headers}
  };
  const metadata=(i,changes={})=>({projectId:'P',documentId:i?'O':'R',kind:i?'supplier-quote':'rfq',supplierId:i?'S':null,quotationId:null,expectedRevision:0,expectedRegistryEpoch:0,sha256:sources[i].sha256,byteLength:sources[i].bytes.length,...changes});
  const push=(i,changes={},headers={})=>request('upload',sources[i].bytes,{'x-werkar-pdf-metadata':JSON.stringify(metadata(i,changes)),...headers},'application/pdf');

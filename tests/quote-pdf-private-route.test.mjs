@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {validatePagePng} from '../worker/quote-pdf-page-image.js';
 import {fixture,clean} from './helpers/quote-pdf-http-fixture.mjs';
 test('loopback HTTP actual native PDFs: upload → registry → preview → explicit link review; receipt and private boundaries',async()=>{
  const f=await fixture();try{
@@ -35,6 +36,22 @@ test('loopback HTTP fails closed for origin/session/project/type, metadata and b
   assert.equal((await f.request('preview',{request:f.selection,evidence:{}})).status,400);
   assert.equal((await f.request('preview',{request:{...f.selection,rfq:{...f.selection.rfq,evidence:{}}}})).status,422);
   assert.equal(f.objects.size,0);
+ }finally{await f.close()}
+});
+test('private page route returns only bounded no-store PNG, with binding and permission checks',async()=>{
+ const f=await fixture();try{
+  for(const i of [0,1])assert.equal((await f.push(i)).status,201);
+  const request={...f.selection,rfq:{...f.selection.rfq,selection:{pages:[1],commercialPages:[2]}}};
+  const p=await f.request('preview',{request});assert.equal(p.status,200);
+  const pageRequest={side:'rfq',page:2,expectedBindingSha256:p.value.bindingSha256};
+  const img=await f.request('page',{request,pageRequest});assert.equal(img.status,200,JSON.stringify(img.value));assert.equal(img.headers.get('content-type'),'image/png');assert.equal(img.headers.get('x-werkar-page'),'2');assert.equal(img.headers.get('x-werkar-binding'),p.value.bindingSha256);
+  assert.ok(validatePagePng(img.value).width>0);
+  assert.equal((await f.request('page',{request,pageRequest:{...pageRequest,page:3}})).status,422);
+  assert.equal((await f.request('page',{request,pageRequest:{...pageRequest,expectedBindingSha256:'0'.repeat(64)}})).status,422);
+  assert.equal((await f.request('page',{request,pageRequest},{authorization:'fixture-c'})).status,403);
+  assert.equal((await f.request('page',{request,pageRequest},{origin:'https://other.invalid'})).status,403);
+  f.sql.exec("INSERT INTO pdf_project_membership_events(project_id,user_id,actor_id,action,reason) VALUES('P','B','A','revoke','fixture')");
+  assert.equal((await f.request('page',{request,pageRequest})).status,403)
  }finally{await f.close()}
 });
 test.after(clean);

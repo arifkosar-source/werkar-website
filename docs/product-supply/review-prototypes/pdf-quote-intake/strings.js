@@ -1,4 +1,9 @@
 export const copy={
+pageViewer:['PDF kaynak sayfası','PDF source page','PDF-Quellseite','Page source PDF'],
+closeViewer:['Kapat','Close','Schließen','Fermer'],
+openPage:['Sayfa','Page','Seite','Page'],
+pageLoading:['Kaynak sayfa doğrulanıyor…','Verifying source page…','Quellseite wird geprüft…','Vérification de la page source…'],
+pageError:['Kaynak sayfa doğrulanamadı. Karşılaştırmayı yeniden açın.','Source page not verified. Reopen the comparison.','Quellseite nicht bestätigt. Vergleich erneut öffnen.','Page source non confirmée. Rouvrez la comparaison.'],
 commercialPages:['Güncel ticari şart sayfaları (isteğe bağlı)','Current commercial terms pages (optional)','Aktuelle Geschäftsbedingungsseiten (optional)','Pages des conditions commerciales actuelles (facultatif)'],
 currentCommercial:['Güncel ticari koşullar','Current commercial terms','Aktuelle Geschäftsbedingungen','Conditions commerciales actuelles'],
 currentCommercialHelp:['Yalnızca seçtiğiniz güncel şart sayfaları kullanılır. Eski referans teklifleri dahil etmeyin. Belirsiz ve farklı koşullar fiyat kıyasını durdurur.','Only your selected current terms pages are used. Do not include historical reference offers. Unknown or different terms hold price comparison.','Nur die ausgewählten aktuellen Bedingungsseiten werden verwendet. Historische Referenzangebote ausschließen. Unklare oder abweichende Bedingungen stoppen den Preisvergleich.','Seules les pages actuelles sélectionnées sont utilisées. Excluez les anciennes offres de référence. Les conditions incertaines ou différentes suspendent la comparaison des prix.'],

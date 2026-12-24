@@ -6,6 +6,8 @@ import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {privatePdfReviewBridge} from '../worker/quote-pdf-private-review.js';
+import {createLocalPdfRenderer} from '../scripts/quote-pdf-local-renderer.mjs';
+import {validatePagePng} from '../worker/quote-pdf-page-image.js';
 import {createLocalPdfExtractor} from '../scripts/quote-pdf-local-extractor.mjs';
 
 const projectId='synthetic-project',actor={id:'synthetic-reviewer',projectId,status:'active',roles:['procurement'],accessEpoch:3};
@@ -30,7 +32,7 @@ function fixture(options={}){
  const request={projectId,rfq:{documentId:'document-r',revision:1,sha256:sha(rfqBytes),layout:'item-block',selection:{pages:[1]}},offer:{documentId:'document-o',revision:1,sha256:sha(offerBytes),layout:'drawing-system',selection:{summaryPages:[1],drawingPages:[2]},supplierId:'test-supplier',quotationId:'test-quote'}};
  const bytes=new Map([[request.rfq.documentId,rfqBytes],[request.offer.documentId,offerBytes]]),regs=new Map();
  for(const [kind,ref] of [['rfq',request.rfq],['supplier-quote',request.offer]])regs.set(ref.documentId,{...ref,kind,projectId,actorId:actor.id,accessEpoch:actor.accessEpoch,authorized:true,private:true,immutable:true,current:true,revoked:false,status:'available',supplierId:ref.supplierId??null,quotationId:ref.quotationId??null,mime:'application/pdf',objectVersion:'v1-'+ref.documentId,registryEpoch:1,byteLength:bytes.get(ref.documentId).length});
- const seen=[],local=createLocalPdfExtractor();
+ const seen=[],local=createLocalPdfExtractor(),renderer=createLocalPdfRenderer();
  const bridge=privatePdfReviewBridge({
   lookupAuthorizedCurrent:async(a,r,s)=>{seen.push('lookup:'+r.documentId);assert.equal(a.projectId,projectId);assert.equal(s.aborted,false);return options.lookup?options.lookup(regs,r,seen):structuredClone(regs.get(r.documentId))},
   openImmutablePrivateObject:async(a,m,s)=>{
@@ -41,6 +43,7 @@ function fixture(options={}){
    return {objectVersion:m.objectVersion,byteLength:m.byteLength,stream:new ReadableStream({start(c){c.enqueue(data.slice(0,128));c.enqueue(data.slice(128));c.close()}})}
   },
   extractTrusted:async(b,order,signal)=>{seen.push('extract:'+order);if(options.extract)return options.extract(b,order,signal,regs,local);return local(b,order,signal)},
+  renderTrusted:async(b,page,signal)=>{seen.push('render:'+page);if(options.render)return options.render(b,page,signal,regs,renderer);return renderer(b,page,signal)},
   ...(options.timeoutMs?{timeoutMs:options.timeoutMs}:{})
  });
  return {bridge,request,regs,seen}
@@ -97,5 +100,29 @@ test('bounded stream timeout aborts and cancels private reader; no extraction on
  const f=fixture({timeoutMs:25,open:(data,m,s)=>{s.addEventListener('abort',()=>{aborted=true});return {objectVersion:m.objectVersion,byteLength:m.byteLength,stream:new ReadableStream({pull(){return new Promise(()=>{})},cancel(){cancelled=true}})}}});
  await assert.rejects(()=>f.bridge.preview(actor,f.request),/TIMEOUT/);
  await new Promise(r=>setTimeout(r,5));assert.equal(aborted,true);assert.equal(cancelled,true);assert.equal(f.seen.some(x=>x.startsWith('extract:')),false)
+});
+test('bound private page raster, selected page only, stale binding rejected before renderer',async()=>{
+ const f=fixture(),p=await f.bridge.preview(actor,f.request);
+ const req={side:'offer',page:2,expectedBindingSha256:p.bindingSha256};
+ const img=await f.bridge.page(actor,f.request,req);
+ assert.equal(img.schema,'werkar-private-pdf-page-v1');assert.equal(img.page,2);assert.equal(img.side,'offer');assert.deepEqual(validatePagePng(img.png),{width:img.width,height:img.height});
+ assert.ok(img.png.length>100);assert.equal(f.seen.filter(x=>x.startsWith('render:')).length,1);
+ await assert.rejects(()=>f.bridge.page(actor,f.request,{...req,page:3}),/PAGE_NOT_SELECTED/);
+ await assert.rejects(()=>f.bridge.page(actor,f.request,{...req,expectedBindingSha256:'0'.repeat(64)}),/STALE_BINDING/);
+ assert.equal(f.seen.filter(x=>x.startsWith('render:')).length,1);
+ await assert.rejects(()=>f.bridge.page({...actor,roles:['finance']},f.request,req),/ACTOR_FORBIDDEN/)
+});
+test('renderer result integrity and other-source revocation/change during raster prevent output',async()=>{
+ for(const corrupt of [
+  async(b,p,s,regs,r)=>({...await r(b,p,s),page:p+1}),
+  async(b,p,s,regs,r)=>({...await r(b,p,s),sha256:'d'.repeat(64)}),
+  async(b,p,s,regs,r)=>{const result=await r(b,p,s);result.png=new Uint8Array([...result.png,1]);return result},
+  async(b,p,s,regs,r)=>{const result=await r(b,p,s);b[b.length-10]^=1;return result},
+  async(b,p,s,regs,r)=>{const result=await r(b,p,s);regs.get('document-r').registryEpoch++;return result},
+ ]){const f=fixture({render:corrupt}),p=await f.bridge.preview(actor,f.request);await assert.rejects(()=>f.bridge.page(actor,f.request,{side:'offer',page:2,expectedBindingSha256:p.bindingSha256}),/PAGE_RENDER_MISMATCH|PAGE_PNG|DIGEST_MISMATCH|SOURCE_CHANGED/)}
+});
+test('native renderer enforces selected valid page and cancellation',async()=>{
+ const render=createLocalPdfRenderer(),img=await render(rfqBytes,1);assert.equal(img.sha256,sha(rfqBytes));assert.ok(img.width<=2400&&img.height<=2400);
+ await assert.rejects(()=>render(rfqBytes,2),/RENDER_FAILED/);const c=new AbortController();c.abort();await assert.rejects(()=>render(rfqBytes,1,c.signal),/RENDER_INPUT/)
 });
 test.after(()=>rmSync(dir,{recursive:true,force:true}));
