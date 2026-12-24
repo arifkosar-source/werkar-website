@@ -125,3 +125,6 @@ Standalone responsive four-language review prototype at docs/product-supply/revi
 
 ## 2026-12-24 — P4E private source/runtime review
 Trusted callback bridge and local subprocess native extractor, source revision/actor and access epochs, exact bytes SHA, explicit binding hash and fresh extraction on review. Five synthetic groups incl generated native RFQ/drawing PDFs and stale/revoked/cross-project/modified bytes, stream timeout. No actual source registry/Worker/UI endpoint/real data mutation. See PDF-PRIVATE-INTAKE.md. Next private durable registry/authorization draft and runtime plan before staging.
+
+## 2026-12-24 — P4F private source registry / project ACL
+Independent pending 0031 SQL only, read-only registry lookup adapter; explicit membership + active role, immutable revisions and revocation, exact source/supplier/quote/project/epoch checks, no key in browser data. Five synthetic SQLite groups and P4E registry bridge, no real DB/Worker/R2 changes. Next gated upload/registry transaction and secure runtime route. See PDF-PRIVATE-INTAKE.md.
