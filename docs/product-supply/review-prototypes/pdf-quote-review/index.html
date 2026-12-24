@@ -1,0 +1,13 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>WERKAR | PDF</title><link rel="stylesheet" href="./review.css"></head>
+<body><header><div class="brand"><img src="/werkar-logo.png" alt="WERKAR"><span id="header-copy"></span></div><nav aria-label="Language"><label for="language" id="language-label"></label><select id="language"><option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option></select></nav></header>
+<main><div class="eyebrow" id="demo"></div><h1 id="title"></h1><p id="subtitle" class="intro"></p><div class="safety" id="safety"></div>
+<section class="overview" id="overview" aria-label="Overview"></section>
+<section class="workspace"><div class="section-heading"><div><h2 id="comparison-title"></h2><p id="comparison-help"></p></div><label class="field"><span id="supplier-label"></span><select id="supplier"><option value="table"></option><option value="drawing"></option></select></label></div>
+<div class="two-column" id="sources"></div><div class="commercial" id="commercial"></div>
+<h3 id="suggestions-title"></h3><p id="suggestions-help" class="muted"></p><div id="suggestions" class="suggestions"></div>
+<h3 id="manual-title"></h3><p id="manual-help" class="muted"></p><div class="selection-grid" id="selection"></div>
+<div class="fields"><label class="field"><span id="mode-label"></span><select id="mode"><option value="supply"></option><option value="installed"></option></select></label><label class="field note"><span id="note-label"></span><input id="note" maxlength="240" type="text" autocomplete="off"></label></div>
+<div class="action-row"><button id="add-link" type="button"></button><button id="clear-selection" type="button" class="secondary"></button></div><div class="message" id="message" role="status" aria-live="polite"></div>
+</section>
+<section class="workspace"><div class="section-heading"><div><h2 id="review-title"></h2><p id="review-help"></p></div><button type="button" id="reset" class="secondary"></button></div><div id="reviewed-row-list"></div><div id="review-summary" aria-live="polite"></div></section>
+<footer id="footer"></footer></main><script type="module" src="./review.js"></script></body></html>

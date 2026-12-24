@@ -119,3 +119,6 @@ Same isolated feature/pdf-quote-intake-p4a branch. Dedicated object-order RFQ, a
 
 ## 2026-12-24 — P4C PDF link review and C2 candidate
 Review-only feature/pdf-quote-intake-p4a. Source/selection digest, explicit one-to-many/many-to-one link review, quantity and evidence references, unmapped positions, no automatic scope/technical or price approval. Existing C2 comparison contract only gets candidate stored line IDs after exact one-to-one quantity/geometry/total checks; grouped and aggregate price never divided. Five added synthetic tests, C2 pure hold check, no actual PDF or DB changes. Next P4D four-language responsive preview, then actual private source and authorized integration separately.
+
+## 2026-12-24 — P4D PDF side-by-side review prototype
+Standalone responsive four-language review prototype at docs/product-supply/review-prototypes/pdf-quote-review, actual P4B/P4C pure modules and synthetic data only. 12 browser scenarios (TR/EN/DE/FR × 320/390/1280), 220 Node regression, database locks/integrity passed. No endpoint/data writes/stage deploy; private document intake/runtime and authorized integration next. See FIELD-SURVEY-RFQ-ROADMAP.md.
