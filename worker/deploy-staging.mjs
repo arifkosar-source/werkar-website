@@ -1,4 +1,5 @@
 import {checkDatabase,ensureReady} from './schema-audit.mjs';
+import {prepareDeviceDraft} from './device-draft-assets.mjs';
 import {packagePanel} from './panel-assets.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -55,6 +56,7 @@ try {
   // management entry point through the public GitHub Pages workflow.
   const assets = join(temp, 'assets');
   packagePanel(root,assets);
+  if(config.vars.PDF_DEVICE_DRAFT_ENABLED === 'true')prepareDeviceDraft(root,assets);
   const stagedAssets = ['--assets', assets];
 
   if (mode === '--verify-db') {

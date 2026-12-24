@@ -28,3 +28,6 @@ wrangler.website.jsonc
 wrangler.management.jsonc
 
 /docs/product-supply/pending-migrations/
+
+/management-pdf-draft/
+/docs/product-supply/review-prototypes/

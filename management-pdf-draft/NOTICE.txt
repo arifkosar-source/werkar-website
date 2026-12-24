@@ -1,0 +1,6 @@
+WERKAR device-local PDF draft
+PDF.js / pdfjs-dist 6.5.438 — Copyright Mozilla Foundation and contributors.
+Apache License 2.0; upstream license included as vendor/LICENSE.txt.
+Unmodified upstream legacy minified display and worker builds are packaged from the exact integrity-pinned npm archive.
+Source: https://github.com/mozilla/pdf.js
+Known security advisories: GHSA-wgrm-67xf-hhpq and GHSA-hq66-cqwq-w95j. The draft does not instantiate the interactive viewer, enables no scripting/eval, disables annotations/XFA, and uses a restrictive CSP. This is not a certification against every malicious PDF. Recheck upstream advisories before release.

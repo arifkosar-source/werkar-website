@@ -1,3 +1,4 @@
+import {matchesDeviceDraft,deviceDraftRoute,deviceDraftLink} from './device-draft-route.js';
 import {fieldRfqApi} from "./field-rfq-api.js";
 import {fieldSurveyApi} from "./field-survey-api.js";
 import {supplierResourcesApi} from "./supplier-resources-api.js";
@@ -225,6 +226,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
+      if(matchesDeviceDraft(url.pathname))return await deviceDraftRoute(request,env,managementIdentity);
       if (googleAuthPaths.has(url.pathname)) return await googleAuthRoute(request, env);
       if (url.pathname === "/api/branding" || url.pathname.startsWith("/api/branding/assets/")) return await brandingPublicApi(request,env);
       if (url.pathname === "/api/inquiries") return await inquiryApi(request, env);
@@ -241,7 +243,14 @@ export default {
         const asset=await env.ASSETS.fetch(request);
         const headers=new Headers(asset.headers);
         headers.set("cache-control","private, no-store");
-        return new Response(asset.body,{status:asset.status,headers});
+        const link=deviceDraftLink(env,user,url);
+        const response=new Response(asset.body,{status:asset.status,headers});
+        if(link&&asset.ok&&request.method==="GET"&&headers.get("content-type")?.includes("text/html")){
+          // Only the authenticated, feature-enabled staging response gets the
+          // entry link. Static/public assets and production stay unchanged.
+          return new HTMLRewriter().on("#identity-info",{element(element){element.after('<p><a href="'+link.href+'">'+link.label+'</a></p>',{html:true});}}).transform(response);
+        }
+        return response;
       }
       return env.ASSETS.fetch(request);
     } catch (error) {

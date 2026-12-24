@@ -1,0 +1,42 @@
+import {openLocalPdf,pdfjsVersion} from './pdf-engine.mjs';
+import {candidateRows,compareCandidates,localCommercial} from './local-evidence.mjs';
+import {copy} from './strings.mjs';
+const $=s=>document.getElementById(s),langs=['tr','en','de','fr'];const el=(tag,text,cls)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=String(text);if(cls)a.className=cls;return a};
+let lang=new URL(location.href).searchParams.get('lang')||'tr';if(!langs.includes(lang))lang='tr';
+let busy=false,active='table',results=null,status='',epoch=0,viewEpoch=0;
+const layout={rfq:'item-block',table:'inch-table',drawing:'drawing-system'},docs=Object.fromEntries(Object.keys(layout).map(k=>[k,{doc:null,status:'empty'}]));
+const t=k=>(copy[k]??copy.unknown)[langs.indexOf(lang)],maybe=v=>v==null?t('unknown'):copy[v]?t(v):String(v);
+const pageList=(s,optional=false)=>{s=s.trim();if(optional&&!s)return [];if(!/^\d{1,2}(\s*,\s*\d{1,2})*$/.test(s))throw Error('pages');const p=s.split(',').map(Number);if(p.some(v=>v<1||v>80)||new Set(p).size!==p.length)throw Error('pages');return p};
+function trans(){document.documentElement.lang=lang;document.title='WERKAR | '+t('title');document.querySelectorAll('[data-t]').forEach(x=>x.textContent=t(x.dataset.t));$('language').value=lang;$('back').href='/management?lang='+lang;$('status').textContent=status?t(status):'';for(const k of Object.keys(docs))receipt(k);render()}
+function create(){for(const k of Object.keys(docs)){const card=el('article',undefined,'card'),h=el('h3');h.dataset.t=k;card.append(h);
+ const file=el('input');file.id=k+'-file';file.type='file';file.accept='application/pdf,.pdf';const label=el('label',undefined,'file-field'),labelText=el('span');labelText.dataset.t='file';const face=el('span',undefined,'file-face');face.id=k+'-face';label.append(labelText,file,face);card.append(label);file.onchange=()=>choose(k);
+ for(const [suffix,key,value] of [['pages','pages',k==='drawing'?'2':'1'],['commercial','commercialPages','']]){const l=el('label'),s=el('span'),a=el('input');s.dataset.t=key;a.id=k+'-'+suffix;a.value=value;a.oninput=()=>{invalidate();controls()};l.append(s,a);card.append(l)}
+ const p=el('p',undefined,'status');p.id=k+'-status';p.setAttribute('role','status');card.append(p);$('docs').append(card)
+}}
+function receipt(k){const d=docs[k],f=$(k+'-file').files[0];$(k+'-face').textContent=f?f.name:t('choose');$(k+'-status').textContent=t(d.status)+(d.doc?' · '+d.doc.pageCount+' '+t('page'):'')}
+function invalidate(){epoch++;results=null;closeView();render()}
+async function choose(k){const d=docs[k],file=$(k+'-file').files[0];invalidate();const selectedEpoch=epoch;const old=d.doc;d.doc=null;d.status=file?'loading':'empty';busy=true;receipt(k);controls();await old?.close();
+ try{if(file){const doc=await openLocalPdf(file);if(selectedEpoch!==epoch){await doc.close();return}d.doc=doc;d.status='ready'}}
+ catch{d.status='error'}finally{busy=false;receipt(k);controls()}
+}
+function controls(){for(const k of Object.keys(docs)){for(const s of ['file','pages','commercial'])$(k+'-'+s).disabled=busy}$('compare').disabled=busy||!docs.rfq.doc||!docs[active].doc;$('supplier').disabled=busy;$('reset').disabled=false}
+async function compare(){if(busy)return;invalidate();const current=epoch;busy=true;status='loading';trans();
+ try{const output={};for(const k of ['rfq',active]){const d=docs[k],pages=pageList($(k+'-pages').value),commercial=pageList($(k+'-commercial').value,true),e=await d.doc.evidence([...new Set([...pages,...commercial])]);output[k]={rows:candidateRows(e,layout[k],pages),commercial:localCommercial(e,commercial),pages:[...new Set([...pages,...commercial])]}}
+ if(current!==epoch)return;results={request:output.rfq,offer:output[active],comparison:compareCandidates(output.rfq.rows,output[active].rows),active};status='';
+ }catch{status='error';results=null;for(const k of ['rfq',active]){await docs[k].doc?.close();docs[k].doc=null;docs[k].status='error'}}finally{busy=false;trans()}
+}
+function button(k,page){const b=el('button',t('page')+' '+page,'secondary source');b.type='button';b.onclick=()=>view(k,page);return b}
+function rowTable(k,data){const box=el('article',undefined,'card');box.append(el('h3',t(k)));const bar=el('div',undefined,'actions');for(const n of data.pages)bar.append(button(k,n));box.append(bar);const table=el('table',undefined,'rows'),head=el('tr');for(const s of ['pos','size','qty','source'])head.append(el('th',t(s)));table.append(head);
+ for(const r of data.rows.rows){const tr=el('tr');tr.append(el('td',r.position),el('td',r.width&&r.height?r.width+' × '+r.height+' '+r.unit:t('unknown')),el('td',r.qty));const c=el('td');c.append(button(k,r.page));tr.append(c);table.append(tr)}
+ box.append(table);for(const x of data.rows.issues)box.append(el('span',t(x),'badge'));return box}
+function render(){ $('result').hidden=!results;if(!results){controls();return}const c=results.comparison,card=(k,v)=>{const a=el('article',undefined,'card');a.append(el('h3',t(k)),el('span',maybe(v),'value'));return a};
+ $('overview').replaceChildren(card('rfq',c.requested),card(results.active,c.offered),card('diff',c.difference));$('rows').replaceChildren(rowTable('rfq',results.request),rowTable(results.active,results.offer));
+ const table=el('table',undefined,'rows'),h=el('tr');for(const k of ['term','rfq',results.active])h.append(el('th',t(k)));table.append(h);for(const [k,a] of Object.entries(results.request.commercial)){const b=results.offer.commercial[k],tr=el('tr');tr.append(el('th',t(k)));for(const [side,v] of [['rfq',a],[results.active,b]]){const td=el('td',v.conflict?t('conflict'):maybe(v.value));if(v.page)td.append(button(side,v.page));tr.append(td)}table.append(tr)}$('commercial').replaceChildren(table);
+ $('groups').replaceChildren(...(c.geometryCandidates.length?c.geometryCandidates.map(g=>el('p',g.rfqPositions.join(', ')+' → '+g.offerPositions.join(', ')+' · '+g.requested+' / '+g.offered+' '+t('qty'))):[el('p',t('noGroups'))]));controls()}
+function closeView(){viewEpoch++;$('canvas').width=0;$('canvas').height=0;$('viewerStatus').textContent='';if($('viewer').open)$('viewer').close()}
+async function view(k,page){const doc=docs[k].doc;if(!doc)return;closeView();const v=viewEpoch,canvas=$('canvas');$('viewerTitle').textContent=t(k)+' · '+t('page')+' '+page;$('viewerStatus').textContent=t('loading');$('viewer').showModal();
+ try{const tmp=document.createElement('canvas');await doc.render(page,tmp);if(v!==viewEpoch||!$('viewer').open){tmp.width=0;tmp.height=0;return}canvas.width=tmp.width;canvas.height=tmp.height;canvas.getContext('2d').drawImage(tmp,0,0);tmp.width=0;tmp.height=0;$('viewerStatus').textContent=''}
+ catch{if(v===viewEpoch){canvas.width=0;canvas.height=0;$('viewerStatus').textContent=t('error')}}}
+async function reset(){invalidate();const old=Object.values(docs).map(d=>d.doc);for(const k of Object.keys(docs)){docs[k].doc=null;docs[k].status='empty';$(k+'-file').value='';receipt(k)}status='';controls();await Promise.allSettled(old.map(d=>d?.close()));trans()}
+create();$('language').onchange=()=>{closeView();lang=$('language').value;trans()};$('supplier').onchange=()=>{active=$('supplier').value;invalidate();trans()};$('compare').onclick=compare;$('reset').onclick=reset;$('close').onclick=closeView;$('viewer').addEventListener('close',()=>{if(!$('viewer').open){viewEpoch++;$('canvas').width=0;$('canvas').height=0}});window.addEventListener('pagehide',()=>{void reset()});
+trans();document.body.dataset.ready='true';document.body.dataset.pdfjs=pdfjsVersion;

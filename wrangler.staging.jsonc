@@ -7,6 +7,7 @@
   "compatibility_flags": ["fetch_redirect_error"],
   "vars": {
     "JOB_QUEUE_ENABLED": "true",
+    "PDF_DEVICE_DRAFT_ENABLED": "false",
     "INQUIRY_ALLOWED_ORIGIN": "https://arifkosar-source.github.io"
   },
   "triggers": { "crons": ["* * * * *"] },
@@ -20,7 +21,9 @@
       "/auth/google/*",
       "/management.html",
       "/management",
-      "/management/"
+      "/management/",
+      "/management-pdf-draft",
+      "/management-pdf-draft/*"
     ]
   },
   "previews": {},
