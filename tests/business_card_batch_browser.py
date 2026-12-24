@@ -69,9 +69,10 @@ with sync_playwright() as pw:
         page.locator('.card-scan select').first.select_option('eng')
     def dismiss_notice():
         if page.locator('.scan-result-dialog[open]').count():page.locator('.scan-notice-dismiss').click()
-    def read(paths):
+    def read(paths,lang='tr'):
         dismiss_notice()
-        page.locator('.scan-file-label input').set_input_files(paths);page.get_by_role('button',name='Seçilen kartları oku').click()
+        read_label={'tr':'Seçilen kartları oku','en':'Read selected cards','de':'Ausgewählte Karten lesen','fr':'Lire les cartes choisies'}[lang]
+        page.locator('.scan-file-label input').set_input_files(paths);page.get_by_role('button',name=read_label).click()
         expect(page.locator('.scan-card')).to_have_count(len(paths))
         expect(page.locator('.scan-batch')).to_be_visible();expect(page.locator('.scan-file-label input')).to_be_enabled(timeout=110000)
     start();read(files+[missing])
@@ -99,6 +100,21 @@ with sync_playwright() as pw:
     expect(page.locator('.scan-card').nth(1).get_by_role('button',name='Kontrol edilen kartı kaydet')).to_be_disabled()
     expect(page.locator('.scan-batch-report li').filter(has_text='b.png')).to_contain_text('Kayıt hatası')
     expect(page.locator('.scan-batch-report li').filter(has_text='c.png')).to_contain_text('Hata sonrası denenmedi')
+    # A later individual success in the same selection retains the confirmed
+    # first save and the write error, not a misleading 'already processed'.
+    dismiss_notice()
+    third=page.locator('.scan-card').nth(2)
+    third.locator('.scan-review input').check();third.get_by_role('button',name='Kontrol edilen kartı kaydet').click()
+    expect(page.locator('.scan-result-dialog[open]')).to_have_attribute('data-notice-kind','mixed')
+    expect(page.locator('.scan-count-saved')).to_have_text('Kaydedilen: 2')
+    expect(page.locator('.scan-count-skipped')).to_have_text('Kayıt hatası / sonuç belirsiz: 1')
+    expect(page.locator('.scan-batch-report')).to_contain_text('Seçili uygun kart: 3 · Kaydedilen: 2')
+    expect(page.locator('.scan-batch-report')).to_contain_text('Bu işlemde seçilen: 1')
+    expect(page.locator('.scan-batch-report li')).to_have_count(1)
+    expect(page.locator('.scan-batch-report li')).to_contain_text('b.png')
+    expect(page.locator('.scan-batch-report li')).to_contain_text('Kayıt hatası')
+    assert len(contacts)==2 and {c['last_name'] for c in contacts}=={'Alpha','Charlie'}
+    dismiss_notice()
     # Homonym with contradictory email and shared email with another identity are not confirmed duplicates.
     companies[:]=[{'id':'same-name-firm','name':'ALPHA LTD','version':1}]
     contacts[:]=[{'id':'same-name','company_id':'same-name-firm','first_name':'Sample','last_name':'Alpha','email':'different@example.invalid','version':1},
@@ -112,7 +128,47 @@ with sync_playwright() as pw:
     incomplete=page.locator('.scan-card').nth(3)
     for key,value in {'company':'FICTA LTD','first_name':'Sample','last_name':'Unknown','email':'sample.unknown@example.invalid'}.items():incomplete.locator('[name='+key+']').fill(value)
     incomplete.locator('.scan-review input').check();incomplete.get_by_role('button',name='Kontrol edilen kartı kaydet').click()
-    expect(page.locator('.scan-result-dialog[open]')).to_contain_text('Toplam kart: 4');expect(page.locator('.scan-batch-report')).to_contain_text('Kaydedilen: 2');assert len(contacts)==2 and len(companies)==2;dismiss_notice()
+    expect(page.locator('.scan-result-dialog[open]')).to_contain_text('Toplam kart: 4')
+    expect(page.locator('.scan-count-saved')).to_have_text('Kaydedilen: 2')
+    expect(page.locator('.scan-batch-report')).to_contain_text('Seçili uygun kart: 2 · Kaydedilen: 2')
+    expect(page.locator('.scan-batch-report')).to_contain_text('Bu işlemde seçilen: 1')
+    expect(page.locator('.scan-batch-report')).to_contain_text('Önceden işlendi: 0')
+    expect(page.locator('.scan-batch-report li')).to_have_count(2)
+    assert len(contacts)==2 and len(companies)==2;dismiss_notice()
+    # A later batch over the remaining two valid cards acknowledges only two
+    # writes in this operation, but the cumulative selection has four saves.
+    page.locator('[data-batch-review]').check();page.locator('[data-batch-save]').click()
+    expect(page.locator('.scan-result-dialog[open]')).to_have_attribute('data-notice-kind','success')
+    expect(page.locator('.scan-result-dialog[open]')).to_contain_text('Seçili uygun kart: 4 · Kaydedilen: 4')
+    expect(page.locator('.scan-result-dialog[open]')).to_contain_text('Bu işlemde seçilen: 2')
+    expect(page.locator('.scan-batch')).to_contain_text('Seçilen kartların sonucu · Kaydedilen: 2 · Kaydedilmeyen: 0')
+    expect(page.locator('.scan-batch-report li')).to_have_count(0)
+    assert len(contacts)==4 and len(companies)==4
+    dismiss_notice()
+    # An authoritative review response is not a save or an excluded card.
+    # Simulate ambiguity arising after preflight, then another card succeeds.
+    companies.clear();contacts.clear();posts.clear();read(files)
+    companies.extend([{'id':'a1','name':'ALPHA LTD','version':1},{'id':'a2','name':'ALPHA LTD','version':1}])
+    first=page.locator('.scan-card').first
+    first.locator('.scan-review input').check();first.get_by_role('button',name='Kontrol edilen kartı kaydet').click()
+    expect(page.locator('.scan-result-dialog[open]')).to_have_attribute('data-notice-kind','review')
+    assert not posts
+    dismiss_notice();companies.clear()
+    second=page.locator('.scan-card').nth(1)
+    second.locator('.scan-review input').check();second.get_by_role('button',name='Kontrol edilen kartı kaydet').click()
+    expect(page.locator('.scan-count-saved')).to_have_text('Kaydedilen: 1')
+    expect(page.locator('.scan-batch-report')).to_contain_text('Ayrı inceleme: 1')
+    expect(page.locator('.scan-batch-report li').filter(has_text='a.png')).to_contain_text('Ayrı inceleme')
+    assert len(contacts)==1
+    dismiss_notice();first=page.locator('.scan-card').first
+    first.locator('[name=company]').fill('ALPHA CORRECTED LTD')
+    first.locator('.scan-review input').check()
+    expect(first.get_by_role('button',name='Kontrol edilen kartı kaydet')).to_be_enabled()
+    first.get_by_role('button',name='Kontrol edilen kartı kaydet').click()
+    expect(page.locator('.scan-count-saved')).to_have_text('Kaydedilen: 2')
+    expect(page.locator('.scan-batch-report')).to_contain_text('Ayrı inceleme: 0')
+    assert len(contacts)==2
+    dismiss_notice()
     # One photo with eight cards, three already in the directory: exactly five writes for people.
     companies.clear();contacts.clear();posts.clear();failCompany=None
     for i,name in enumerate(names[:3]):
@@ -158,7 +214,24 @@ with sync_playwright() as pw:
     expect(page.locator('.scan-result-dialog[open]')).to_have_count(1)
     expect(page.locator('.scan-result-dialog[open]')).to_contain_text('Doğrulanmış mükerrer: 8')
     dismiss_notice()
-    for lang in ['en','de','fr']:start(lang)
+    # Actual read/save entrypoint in all other UI languages. A new file
+    # selection resets cumulative totals as well as the per-operation count.
+    for lang,save_label,saved_label,op_label in [
+        ('en','Save this reviewed card','Saved','Selected in this operation'),
+        ('de','Geprüfte Karte speichern','Gespeichert','In diesem Vorgang ausgewählt'),
+        ('fr','Enregistrer la carte vérifiée','Enregistrées','Sélectionnées pour cette opération'),
+    ]:
+        companies.clear();contacts.clear();posts.clear();start(lang);read(files[:2],lang)
+        for idx in [0,1]:
+            candidate=page.locator('.scan-card').nth(idx)
+            candidate.locator('.scan-review input').check();candidate.get_by_role('button',name=save_label).click()
+            expect(page.locator('.scan-result-dialog[open]')).to_contain_text(f'{saved_label}: {idx+1}')
+            if idx:expect(page.locator('.scan-result-dialog[open]')).to_contain_text(f'{op_label}: 1')
+            dismiss_notice()
+        assert len(contacts)==2
+        read(files[:2],lang)
+        expect(page.locator('.scan-result-dialog[open]')).to_contain_text(f'{saved_label}: 0')
+        dismiss_notice()
     assert not external
     print('batch selection/one explicit review checkbox, directory duplicate skipped, intra-batch duplicates blocked, authoritative 409 stops next record; distinct camera/folder in four locales, no external')
     browser.close()
