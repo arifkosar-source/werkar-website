@@ -46,6 +46,7 @@ export function reviewPdfEvidence(e,{kind,selectedPages}={}){
    if(page.status==='no-native-text')issues.push({code:'no-native-text',page:page.page});
    for(const l of page.lines){
      const s=l.text.trim(),source=refs(page.page,l.line),m=ROW.exec(s);
+     if(l.anomalous||s.includes('\ufffd')){issues.push({code:'position-text-anomaly',source});continue}
      if(m){
        try{
          const qty=Number(m[6]);if(qty<1)throw Error('qty');
@@ -91,7 +92,7 @@ export function reviewPdfEvidence(e,{kind,selectedPages}={}){
 // Exact geometry grouping is only a coverage hint, never technical equivalence or price allocation.
 export function dimensionCoverage(rfq,offer){
  if(rfq?.kind!=='rfq'||offer?.kind!=='supplier-quote'||rfq.status!=='manual-review-required'||offer.status!=='manual-review-required')throw Error('review-input');
- if(rfq.quantityCandidate===null||offer.quantityCandidate===null)return {status:'unresolved',groups:[],technicalMatch:false};
+ if(rfq.quantityCandidate===null||offer.quantityCandidate===null||offer.issues?.some(i=>i.code==='position-total-review')||[...rfq.rows,...offer.rows].some(r=>!r.widthMm||!r.heightMm))return {status:'unresolved',groups:[],technicalMatch:false};
  function group(rows){
    const map=new Map();
    for(const r of rows){
