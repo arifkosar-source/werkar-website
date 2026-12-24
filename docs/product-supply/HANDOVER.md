@@ -122,3 +122,6 @@ Review-only feature/pdf-quote-intake-p4a. Source/selection digest, explicit one-
 
 ## 2026-12-24 — P4D PDF side-by-side review prototype
 Standalone responsive four-language review prototype at docs/product-supply/review-prototypes/pdf-quote-review, actual P4B/P4C pure modules and synthetic data only. 12 browser scenarios (TR/EN/DE/FR × 320/390/1280), 220 Node regression, database locks/integrity passed. No endpoint/data writes/stage deploy; private document intake/runtime and authorized integration next. See FIELD-SURVEY-RFQ-ROADMAP.md.
+
+## 2026-12-24 — P4E private source/runtime review
+Trusted callback bridge and local subprocess native extractor, source revision/actor and access epochs, exact bytes SHA, explicit binding hash and fresh extraction on review. Five synthetic groups incl generated native RFQ/drawing PDFs and stale/revoked/cross-project/modified bytes, stream timeout. No actual source registry/Worker/UI endpoint/real data mutation. See PDF-PRIVATE-INTAKE.md. Next private durable registry/authorization draft and runtime plan before staging.
