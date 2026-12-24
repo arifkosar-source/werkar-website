@@ -128,3 +128,6 @@ Trusted callback bridge and local subprocess native extractor, source revision/a
 
 ## 2026-12-24 — P4F private source registry / project ACL
 Independent pending 0031 SQL only, read-only registry lookup adapter; explicit membership + active role, immutable revisions and revocation, exact source/supplier/quote/project/epoch checks, no key in browser data. Five synthetic SQLite groups and P4E registry bridge, no real DB/Worker/R2 changes. Next gated upload/registry transaction and secure runtime route. See PDF-PRIVATE-INTAKE.md.
+
+## 2026-12-24 — P4G secure upload/receipt draft
+Candidate 0032 pending schema depends on 0031; native PDF validation, exact immutable private conditional put and readback, actor/head epoch guard, atomic receipt + identity/revision, uncertainty/orphan retention. Six synthetic test groups, no actual files or cloud data. Continue protected workflow route + source viewer/validation on isolated local fixture. See PDF-PRIVATE-INTAKE.md.
