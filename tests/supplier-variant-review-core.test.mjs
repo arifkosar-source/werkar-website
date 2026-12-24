@@ -44,3 +44,18 @@ test("supersession is explicit, closed previous identity only, never a verified 
  assert.equal(plan.eligible,false);assert.equal(plan.successor_state,"proposed");assert.equal(plan.requires_new_evidence,true);
  for(const bad of [{...request,actor:procurement},{...request,confirmed:false},{...request,previous:p,expectedRevision:1},{...request,expectedRevision:1},{...request,newIdentity:{...identity}},{...request,newIdentity:{...identity,product_id:"p2",supplier_id:"s2"}}])assert.throws(()=>prepareVariantSupersession(bad));
 });
+test("future mapper exact tuples supports multiple reviewed variants only; normalized collision is a hold",async()=>{
+ const {variantCollisionKey,matchReviewedVariantTuples}=await import("../worker/supplier-variant-review-core.js");
+ assert.equal(await variantCollisionKey("０００４５","Case"),await variantCollisionKey("00045","case"));
+ const base={supplier_id:"s1",product_id:"p1",catalogue_sku:"SYN-1",revision:2,relationship_epoch:11,scope_sha256:"a".repeat(64),evidence_sha256:"b".repeat(64),supplier_reference:"00045"};
+ const a={...base,binding_id:"a",variant_label:"1200x900"},b={...base,binding_id:"b",variant_label:"1200x1000"};
+ const row=(variant_size,supplier_reference="00045",werkar_sku="SYN-1")=>({variant_size,supplier_reference,werkar_sku});
+ const run=(rows,verifiedBindings=[a,b])=>matchReviewedVariantTuples({supplierId:"s1",rows,verifiedBindings});
+ assert.deepEqual(run([row("1200x900"),row("1200x1000")]).map(r=>r.binding_id),["a","b"]);
+ assert.deepEqual(run([row("1200x900"),row("1200X900")]).map(r=>r.reason),["DUPLICATE_VARIANT_TUPLE","DUPLICATE_VARIANT_TUPLE"]);
+ assert.equal(run([row("1200X900")])[0].reason,"EXACT_VARIANT_UNCONFIRMED");
+ assert.equal(run([row("1200x900","０００４５")])[0].reason,"EXACT_VARIANT_UNCONFIRMED");
+ assert.equal(run([row("1200x900","00045","SYN-2")])[0].reason,"EXACT_VARIANT_UNCONFIRMED");
+ assert.equal(run([row("1200x900")],[a,{...a,binding_id:"c",variant_label:"1200X900"}])[0].reason,"AMBIGUOUS_VARIANT_TUPLE");
+ assert.equal(run([row("1200x900")],[{...a,supplier_id:"s2"}])[0].reason,"EXACT_VARIANT_UNCONFIRMED");
+});

@@ -93,3 +93,43 @@ export function prepareVariantSupersession({actor,confirmed,reason,previous,expe
  assert(exact(newIdentity,["supplier_id","product_id","supplier_reference","variant_label"])&&id(newIdentity.product_id)&&newIdentity.product_id!==old.product_id&&newIdentity.supplier_id===old.supplier_id&&newIdentity.supplier_reference===old.supplier_reference&&newIdentity.variant_label===old.variant_label,"SUPERSESSION_IDENTITY_MISMATCH");
  return {operation:"supersede_closed_binding",expected_previous_revision:expectedRevision,previous_identity:{...old},successor_identity:{...newIdentity},actor_id:actor.id,reason,successor_state:"proposed",requires_new_evidence:true,eligible:false};
 }
+
+// Collision normalization is intentionally conservative, never an equivalence
+// test. Keep exact strings and version this key before a migration is approved.
+const collisionText=s=>s.normalize("NFKC").toUpperCase().toLowerCase();
+export async function variantCollisionKey(reference,label){
+ assert(str(reference)&&str(label,500),"INVALID_VARIANT_LABEL");
+ return hash(encoder.encode(JSON.stringify(["werkar-variant-collision-v1",collisionText(reference),collisionText(label)])));
+}
+const exactTuple=(ref,label)=>JSON.stringify([ref,label]);
+const holdTuple=(ref,label)=>exactTuple(collisionText(ref),collisionText(label));
+// Pure future mapper, disconnected from current price API. verifiedBindings
+// must be an authorized, current, evidence-checked server snapshot. Distinct
+// variants of the same SKU may match. A normalized collision is a hold only.
+export function matchReviewedVariantTuples({supplierId,rows,verifiedBindings}){
+ assert(id(supplierId)&&Array.isArray(rows)&&rows.length<=2000&&Array.isArray(verifiedBindings)&&verifiedBindings.length<=2000,"INVALID_VARIANT_MATCH_INPUT");
+ const index=new Map(),inputCounts=new Map();
+ for(const b of verifiedBindings){
+  if(!plain(b)||b.supplier_id!==supplierId)continue;
+  assert(id(b.binding_id)&&id(b.product_id)&&id(b.catalogue_sku)&&rev(b.revision)&&rev(b.relationship_epoch)&&sha(b.scope_sha256)&&sha(b.evidence_sha256)&&str(b.supplier_reference)&&str(b.variant_label,500),"INVALID_VERIFIED_BINDING");
+  const key=holdTuple(b.supplier_reference,b.variant_label);
+  if(!index.has(key))index.set(key,[]);
+  index.get(key).push(b);
+ }
+ for(const row of rows){
+  if(!plain(row)||!str(row.supplier_reference)||!str(row.variant_size,500))continue;
+  const key=holdTuple(row.supplier_reference,row.variant_size);
+  inputCounts.set(key,(inputCounts.get(key)||0)+1);
+ }
+ return rows.map((row,indexInFile)=>{
+  const result={index:indexInFile,status:"review",binding_id:null,revision:null,relationship_epoch:null};
+  if(!plain(row)||!id(row.werkar_sku)||!str(row.supplier_reference)||!str(row.variant_size,500))return {...result,reason:"VARIANT_IDENTITY_REQUIRED"};
+  const key=holdTuple(row.supplier_reference,row.variant_size);
+  if(inputCounts.get(key)>1)return {...result,reason:"DUPLICATE_VARIANT_TUPLE"};
+  const matches=index.get(key)||[];
+  if(matches.length>1)return {...result,reason:"AMBIGUOUS_VARIANT_TUPLE"};
+  const b=matches[0];
+  if(!b||exactTuple(b.supplier_reference,b.variant_label)!==exactTuple(row.supplier_reference,row.variant_size)||b.catalogue_sku!==row.werkar_sku)return {...result,reason:"EXACT_VARIANT_UNCONFIRMED"};
+  return {...result,status:"variant_match_preview",reason:null,binding_id:b.binding_id,revision:b.revision,relationship_epoch:b.relationship_epoch,product_id:b.product_id,scope_sha256:b.scope_sha256,evidence_sha256:b.evidence_sha256};
+ });
+}
