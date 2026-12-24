@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {canonicalVariantScope,variantScopeDigest,verifyPrivateVariantEvidence,prepareVariantReview} from "../worker/supplier-variant-review-core.js";
 const identity={supplier_id:"s1",product_id:"p1",supplier_reference:"00045",variant_label:"Exact W 1200 / H 900"};
-const context={link:{supplier_id:"s1",product_id:"p1",available:true,revision:1,lifecycle_count:0,reference:"MODEL",supplier_status:"approved"},catalogue:{product_id:"p1",sku:"SYN-1",brand:"Synthetic",code:"MODEL",series:"Test",category:"window"}};
+const context={link:{supplier_id:"s1",product_id:"p1",available:true,revision:1,lifecycle_count:0,reference:"MODEL",supplier_status:"approved"},catalogue:{product_id:"p1",sku:"SYN-1",brand:"Synthetic",code:"MODEL",series:"Test",category:"window",revision:1,source_sha256:"c".repeat(64)}};
 const scope={schema:"werkar-supplier-variant-v1",kind:"configured",category:"window",width_mm:"1200.00",height_mm:"900",opening:"fixed",finish:"white",glazing:"G1",hardware:"No moving hardware, fixed frame"};
 const bytes=new TextEncoder().encode("Synthetic authorized document");
 const sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
@@ -28,7 +28,7 @@ test("proposal, explicit administrator verification, revisions and immutable sna
  const p=await prepareVariantReview(proposalInput);
  assert.equal(p.state,"proposed");
  const verify={...proposalInput,action:"verified",expectedRevision:1,previous:p,actor:admin,confirmed:true};
- const v=await prepareVariantReview(verify);
+ const v=await prepareVariantReview({...verify,identity:{variant_label:identity.variant_label,supplier_reference:identity.supplier_reference,product_id:identity.product_id,supplier_id:identity.supplier_id}});
  assert.equal(v.state,"verified");assert.equal(v.revision,2);assert.deepEqual(v.snapshot,p.snapshot);
  for(const bad of [{...verify,actor:procurement},{...verify,confirmed:false},{...verify,expectedRevision:0},{...verify,scope:{...scope,height_mm:"901"}},{...verify,context:{...context,link:{...context.link,revision:2}}},{...verify,context:{...context,link:{...context.link,supplier_status:"pending"}}},{...verify,loadAuthorizedEvidence:async()=>({...record,revision:2})},{...verify,identity:{...identity,product_id:"p2"}}])await assert.rejects(prepareVariantReview(bad));
  const revoke=await prepareVariantReview({...verify,action:"revoked",previous:v,expectedRevision:2,context:null,loadAuthorizedEvidence:null});

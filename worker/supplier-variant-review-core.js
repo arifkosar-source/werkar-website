@@ -14,6 +14,13 @@ const canonicalMm=s=>s.includes(".")?s.replace(/0+$/,"").replace(/\.$/,""):s;
 const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
 const encoder=new TextEncoder();
 const schema="werkar-supplier-variant-v1";
+const identityKeys=["supplier_id","product_id","supplier_reference","variant_label"];
+const sameIdentity=(a,b)=>exact(a,identityKeys)&&exact(b,identityKeys)&&identityKeys.every(k=>a[k]===b[k]);
+export async function catalogueVariantSnapshot(catalogue){
+ assert(plain(catalogue)&&id(catalogue.product_id)&&id(catalogue.sku)&&str(catalogue.brand)&&str(catalogue.code)&&str(catalogue.series,500)&&Object.hasOwn(fields,catalogue.category)&&rev(catalogue.revision)&&sha(catalogue.source_sha256),"CATALOGUE_SNAPSHOT_REQUIRED");
+ const record={product_id:catalogue.product_id,sku:catalogue.sku,brand:catalogue.brand,code:catalogue.code,series:catalogue.series,category:catalogue.category,revision:catalogue.revision,source_sha256:catalogue.source_sha256};
+ return {...record,catalogue_sha256:await hash(encoder.encode(JSON.stringify(["werkar-catalogue-variant-v1",record])))};
+}
 // Category is a reviewed server classification, not inferred from a model name.
 const fields=Object.freeze({
  window:["width_mm","height_mm","opening","finish","glazing","hardware"],
@@ -44,7 +51,8 @@ export async function variantScopeDigest(identity,scope,context){
  assert(exact(identity,["supplier_id","product_id","supplier_reference","variant_label"])&&id(identity.supplier_id)&&id(identity.product_id)&&str(identity.supplier_reference)&&str(identity.variant_label,500),"INVALID_IDENTITY");
  assert(plain(context)&&plain(context.link)&&plain(context.catalogue)&&context.link.supplier_id===identity.supplier_id&&context.link.product_id===identity.product_id&&context.link.available===true&&rev(context.link.revision)&&count(context.link.lifecycle_count)&&str(context.link.reference)&&id(context.catalogue.sku)&&str(context.catalogue.brand)&&str(context.catalogue.code)&&str(context.catalogue.series,500)&&context.catalogue.product_id===identity.product_id,"RELATIONSHIP_NOT_CURRENT");
  const canonical=canonicalVariantScope(scope,context.catalogue.category);
- const body={schema,identity:{supplier_id:identity.supplier_id,product_id:identity.product_id,supplier_reference:identity.supplier_reference,variant_label:identity.variant_label},catalogue:{sku:context.catalogue.sku,brand:context.catalogue.brand,code:context.catalogue.code,series:context.catalogue.series,category:context.catalogue.category},relationship:{revision:context.link.revision,reference:context.link.reference,lifecycle_count:context.link.lifecycle_count},scope:canonical};
+ const catalogue=await catalogueVariantSnapshot(context.catalogue);
+ const body={schema,identity:{supplier_id:identity.supplier_id,product_id:identity.product_id,supplier_reference:identity.supplier_reference,variant_label:identity.variant_label},catalogue,relationship:{revision:context.link.revision,reference:context.link.reference,lifecycle_count:context.link.lifecycle_count},scope:canonical};
  const json=JSON.stringify(body);
  return {scope_json:JSON.stringify(canonical),scope_sha256:await hash(encoder.encode(json)),canonical_json:json};
 }
@@ -63,7 +71,7 @@ const allowedActor=(actor,action)=>plain(actor)&&id(actor.id)&&actor.active===tr
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export async function prepareVariantReview({action,expectedRevision,identity,scope,evidenceRef,reason,actor,context,previous,loadAuthorizedEvidence,confirmed=false}){
  assert(["proposed","verified","rejected","revoked"].includes(action)&&allowedActor(actor,action)&&str(reason,500),"REVIEW_ROLE_OR_REASON_REQUIRED");
- assert(count(expectedRevision)&&expectedRevision===(previous?.revision??0)&&(!previous||same(previous.identity,identity)),"REVISION_CONFLICT");
+ assert(count(expectedRevision)&&expectedRevision===(previous?.revision??0)&&(!previous||sameIdentity(previous.identity,identity)),"REVISION_CONFLICT");
  if(action!=="proposed"){
   assert(confirmed===true&&previous&&((["verified","rejected"].includes(action)&&previous.state==="proposed")||(action==="revoked"&&previous.state==="verified")),"EXPLICIT_REVIEW_REQUIRED");
  }
