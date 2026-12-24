@@ -1,6 +1,7 @@
 /* P4E private read-only runtime contract. Only a trusted server can supply these
  * adapters, authenticated actor, registry and extractor. No HTTP route or store.
  * Never feed browser-provided extraction text, public URLs or object keys here. */
+import {commercialEvidencePage,manualCommercialCandidate,validateCommercialManualRequest} from './quote-pdf-manual-commercial-review.js';
 import {validatePagePng} from './quote-pdf-page-image.js';
 import {validateEvidence} from './quote-pdf-evidence.js';
 import {createPdfMappingPreview,reviewPdfMappings} from './quote-pdf-mapping.js';
@@ -43,7 +44,7 @@ function metadata(m,ref,a,limit){
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function privatePdfReviewBridge({lookupAuthorizedCurrent,openImmutablePrivateObject,extractTrusted,renderTrusted,limit=MAX_BYTES,timeoutMs=90000}={}){
  assert(typeof lookupAuthorizedCurrent==='function'&&typeof openImmutablePrivateObject==='function'&&typeof extractTrusted==='function'&&Number.isSafeInteger(limit)&&limit>=5&&limit<=MAX_BYTES&&Number.isSafeInteger(timeoutMs)&&timeoutMs>0&&timeoutMs<=120000,'PDF_PRIVATE_ADAPTER_INVALID');
- async function operation(actor,request,decision,pageRequest){
+ async function operation(actor,request,decision,pageRequest,manualRequest){
   assert(keys(request,['projectId','rfq','offer'])&&id(request.projectId),'PDF_PROJECT_REQUIRED');
   const a=trustedActor(actor,request.projectId),rfq=requested(request.rfq,'rfq'),offer=requested(request.offer,'supplier-quote');
   assert(rfq.documentId!==offer.documentId&&rfq.sha256!==offer.sha256,'PDF_SAME_SOURCE');
@@ -52,6 +53,8 @@ export function privatePdfReviewBridge({lookupAuthorizedCurrent,openImmutablePri
    const chosen=pageRequest.side==='rfq'?rfq:offer;
    assert(Object.values(chosen.selection).some(ps=>ps.includes(pageRequest.page)),'PDF_PAGE_NOT_SELECTED')
   }
+  const manualKind=manualRequest!==undefined?validateCommercialManualRequest(manualRequest):null;
+  if(manualKind){const chosen=manualRequest.side==='rfq'?rfq:offer;assert(chosen.selection.commercialPages?.includes(manualRequest.page),'PDF_MANUAL_CURRENT_PAGE_REQUIRED')}
   const controller=new AbortController(),signal=controller.signal;
   let timer;
   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('PDF_PRIVATE_TIMEOUT'))},timeoutMs)});
@@ -95,6 +98,14 @@ export function privatePdfReviewBridge({lookupAuthorizedCurrent,openImmutablePri
    // The private preview is bound to authorized source revisions and access epochs,
    // even if a changed registry later points back to the same byte digest.
    const bindingSha256=await timed(sha(enc.encode(JSON.stringify({schema:'werkar-private-pdf-binding-v1',actorId:a.id,accessEpoch:a.accessEpoch,rfq:r.m,offer:o.m,previewSha256:preview.previewSha256}))));
+   if(manualKind){
+    assert(manualRequest.expectedBindingSha256===bindingSha256,'PDF_PRIVATE_STALE_BINDING');
+    const selected=manualRequest.side==='rfq'?r.source:o.source;
+    const automatic=(manualRequest.side==='rfq'?preview.currentCommercial.request:preview.currentCommercial.offer).fields[manualRequest.field];
+    const result=manualKind==='evidence'?commercialEvidencePage(selected,manualRequest):manualCommercialCandidate({...manualRequest,source:selected,reviewerId:a.id,automatic,bindingSha256});
+    await recheck(rfq,r.m);await recheck(offer,o.m);
+    return {schema:'werkar-private-commercial-manual-v1',bindingSha256,side:manualRequest.side,result,priceComparable:false}
+   }
    if(pageRequest!==undefined){
     assert(pageRequest.expectedBindingSha256===bindingSha256,'PDF_PRIVATE_STALE_BINDING');
     await recheck(rfq,r.m);await recheck(offer,o.m);
@@ -120,6 +131,7 @@ export function privatePdfReviewBridge({lookupAuthorizedCurrent,openImmutablePri
  }
  return Object.freeze({
   preview:(actor,request)=>operation(actor,request,undefined),
+  manual:(actor,request,manualRequest)=>{assert(manualRequest!==undefined,'PDF_MANUAL_REQUEST');return operation(actor,request,undefined,undefined,structuredClone(manualRequest))},
   page:(actor,request,pageRequest)=>{assert(pageRequest!==undefined,'PDF_PAGE_SELECTION');return operation(actor,request,undefined,structuredClone(pageRequest))},
   review:(actor,request,decision)=>{assert(decision!==undefined,'PDF_EXPLICIT_REVIEW_REQUIRED');return operation(actor,request,structuredClone(decision))}
  })

@@ -1,3 +1,4 @@
+import {manualCommercialUI} from './manual-commercial.js';
 import {copy} from './strings.js';
 import {copy as prior} from '../pdf-quote-review/strings.js';
 const $=x=>document.getElementById(x),langs=['tr','en','de','fr'];
@@ -8,6 +9,7 @@ const docs=Object.fromEntries(Object.keys(configs).map(k=>[k,{receipt:null,statu
 const t=k=>(copy[k]??prior[k]??copy.unknown)[langs.indexOf(lang)];
 const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=String(text);return x};
 const badge=k=>el('span','badge',t(k));
+const manual=manualCommercialUI({root:$('manualCommercial'),t,el,post,showPage,active:()=>active,locked:()=>busy,rerender:st=>{if(reviews[active]===st)render()}});
 function translate(){closeViewer();document.documentElement.lang=lang;document.title='WERKAR | '+t('title');document.querySelectorAll('[data-t]').forEach(x=>x.textContent=t(x.dataset.t));for(const k of Object.keys(configs))receipt(k);$('notice').textContent=notice?t(notice):'';$('reviewNotice').textContent=reviewNotice?t(reviewNotice):'';render()}
 function field(k,type,value){const l=el('label','field'),s=el('span','',t(type)),input=el('input');s.dataset.t=type;input.id=k+'-'+type;input.type=type==='file'?'file':'text';if(type==='file'){input.accept='application/pdf,.pdf';input.className='native-file';const face=el('span','file-face',t('selectFile'));face.id=k+'-file-face';l.append(s,input,face)}else{input.value=value;l.append(s,input)}return l}
 function makeUploads(){for(const k of Object.keys(configs)){
@@ -78,12 +80,12 @@ function renderCurrentCommercial(c){
 }
 function render(){
  const st=reviews[active];$('result').hidden=!st;
- if(!st){controls();return}
+ if(!st){manual.render(null);controls();return}
  const p=st.preview.preview,r=p.rfq,o=p.offer,diff=r.quantityCandidate==null||o.quantityCandidate==null?t('unknown'):o.quantityCandidate-r.quantityCandidate;
  $('summary').replaceChildren(card('rfq',r.quantityCandidate,t('qty')),card(active,o.quantityCandidate,t('qty')),card('missing',diff,t('held')));
  $('rows').replaceChildren(table('rfq',r),table(active,o));
  const scope=el('div','card'),total=el('div','card');scope.append(el('div','kicker',t('layoutOnly')),el('strong','',t('currency')+': '+(o.currency??t('unknown'))),el('p','',t('delivery')+': '+(o.incoterm??t('unknown'))));for(const k of ['glassSupply','factoryGlazing','siteInstallation','freight','tax','insurance','customs'])scope.append(el('div','small',t(k)+': '+t(o.scope[k]?.value??'unknown')));
- total.append(el('strong','',t('total')+': '+cash(o.amounts['GRAND TOTAL']?.value,o)));for(const s of o.systemTotals)total.append(el('p','',t('aggregate')+' · '+s.system+': '+cash(s.amount,o)));total.append(badge('held'));$('commercial').replaceChildren(scope,total);renderCurrentCommercial(p.currentCommercial);
+ total.append(el('strong','',t('total')+': '+cash(o.amounts['GRAND TOTAL']?.value,o)));for(const s of o.systemTotals)total.append(el('p','',t('aggregate')+' · '+s.system+': '+cash(s.amount,o)));total.append(badge('held'));$('commercial').replaceChildren(scope,total);renderCurrentCommercial(p.currentCommercial);manual.render(st);
  $('selection').replaceChildren(choices('rfq',r.rows,st,'a'),choices(active,o.rows,st,'b'));$('mode').value=st.mode;$('note').value=st.note;
  const out=[];for(const l of st.review?.links??[]){const b=el('div','linked');b.append(el('strong','',t('reviewed')+' · '+l.rfqPositions.join(', ')+' → '+l.offerPositions.join(', ')),el('p','small',l.reviewNote),badge('unconfirmed'));for(const k of l.blockers)b.append(badge(k));out.push(b)}
  if(st.review)out.push(el('p','summary',t('unmapped')+': '+st.review.unmappedRequestedQty+' / '+st.review.unmappedOfferedQty));

@@ -54,4 +54,23 @@ test('private page route returns only bounded no-store PNG, with binding and per
   assert.equal((await f.request('page',{request,pageRequest})).status,403)
  }finally{await f.close()}
 });
+test('manual current commercial source evidence requires verified session, page, binding and explicit interpretation',async()=>{
+ const f=await fixture();try{
+  for(const i of [0,1])assert.equal((await f.push(i)).status,201);
+  const request={...f.selection,rfq:{...f.selection.rfq,selection:{pages:[1],commercialPages:[2]}},offer:{...f.selection.offer,selection:{pages:[1],commercialPages:[2]}}};
+  const p=await f.request('preview',{request});assert.equal(p.status,200);
+  const base={side:'offer',page:2,expectedBindingSha256:p.value.bindingSha256};
+  const evidence=await f.request('manual-commercial',{request,manualRequest:{...base,offset:0}});assert.equal(evidence.status,200);
+  const line=evidence.value.result.lines.find(x=>x.text?.includes('Cartons are included'));assert.ok(line);
+  const manualRequest={...base,field:'packaging',lineIds:[line.line],interpretation:'Packaging included (reviewer)',note:'Checked the current source line',confirmed:true};
+  const c=await f.request('manual-commercial',{request,manualRequest});assert.equal(c.status,200);assert.equal(c.value.result.sources[0].text,line.text);assert.equal(c.value.result.priceComparable,false);
+  assert.equal(c.value.result.automaticStatus,'unknown');
+  assert.equal((await f.request('manual-commercial',{request,manualRequest:{...manualRequest,field:'currency'}})).status,422);
+  assert.equal((await f.request('manual-commercial',{request,manualRequest:{...manualRequest,sourceText:'forged'}})).status,422);
+  assert.equal((await f.request('manual-commercial',{request,manualRequest:{...manualRequest,page:1}})).status,422);
+  assert.equal((await f.request('manual-commercial',{request,manualRequest:{...manualRequest,expectedBindingSha256:'f'.repeat(64)}})).status,422);
+  assert.equal((await f.request('manual-commercial',{request,manualRequest},{authorization:'fixture-c'})).status,403);
+  const preview=await f.request('preview',{request});assert.equal(preview.value.preview.currentCommercial.offer.fields.packaging.status,'unknown');
+ }finally{await f.close()}
+});
 test.after(clean);

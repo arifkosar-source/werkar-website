@@ -5,6 +5,7 @@ const base='docs/product-supply/review-prototypes/';
 const paths=new Map([
  ['/intake/index.html',[base+'pdf-quote-intake/index.html','text/html']],
  ['/intake/intake.css',[base+'pdf-quote-intake/intake.css','text/css']],
+ ['/intake/manual-commercial.js',[base+'pdf-quote-intake/manual-commercial.js','text/javascript']],
  ['/intake/intake.js',[base+'pdf-quote-intake/intake.js','text/javascript']],
  ['/intake/strings.js',[base+'pdf-quote-intake/strings.js','text/javascript']],
  ['/pdf-quote-review/review.css',[base+'pdf-quote-review/review.css','text/css']],

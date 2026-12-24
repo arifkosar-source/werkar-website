@@ -29,7 +29,7 @@ export function privatePdfRoutes({origin,authenticate,getActor,upload,bridge}={}
  return async req=>{
   try{
    const url=new URL(req.url),op=url.pathname;
-   if(url.origin!==origin||url.search||!['/private-pdf/upload','/private-pdf/preview','/private-pdf/review','/private-pdf/page'].includes(op))throw fail(404,'not-found');
+   if(url.origin!==origin||url.search||!['/private-pdf/upload','/private-pdf/preview','/private-pdf/review','/private-pdf/page','/private-pdf/manual-commercial'].includes(op))throw fail(404,'not-found');
    if(req.method!=='POST')throw fail(405,'method-not-allowed');
    if(req.headers.get('origin')!==origin||req.headers.get('sec-fetch-site')&&req.headers.get('sec-fetch-site')!=='same-origin'||req.headers.get('x-werkar-pdf-request')!=='1')throw fail(403,'origin-forbidden');
    // Exact verified session principal. No body data before authentication.
@@ -49,8 +49,15 @@ export function privatePdfRoutes({origin,authenticate,getActor,upload,bridge}={}
     return response(result.status==='registered-review-only'?201:409,result)
    }
    if(req.headers.get('content-type')!=='application/json'||req.headers.get('content-encoding'))throw fail(415,'media-type-invalid');
-   const body=await jsonBody(req),review=op.endsWith('/review'),page=op.endsWith('/page');
-   if(!keys(body,page?['request','pageRequest']:review?['request','decision']:['request'])||body.request?.projectId!==projectId||review&&!body.decision)throw fail(400,'selection-invalid');
+   const body=await jsonBody(req),review=op.endsWith('/review'),page=op.endsWith('/page'),manual=op.endsWith('/manual-commercial');
+   if(!keys(body,manual?['request','manualRequest']:page?['request','pageRequest']:review?['request','decision']:['request'])||body.request?.projectId!==projectId||review&&!body.decision)throw fail(400,'selection-invalid');
+   if(manual){
+    if(typeof bridge.manual!=='function'||!body.manualRequest)throw fail(400,'manual-selection-invalid');
+    const result=await bridge.manual(actor,body.request,body.manualRequest);
+    const fresh=await authenticate(req),now=await getActor(principal.userId,projectId);
+    if(fresh?.userId!==principal.userId||!now||now.id!==actor.id||now.projectId!==projectId||now.accessEpoch!==actor.accessEpoch)throw fail(403,'project-forbidden');
+    return response(200,result)
+   }
    if(page){
     if(typeof bridge.page!=='function'||!body.pageRequest)throw fail(400,'page-selection-invalid');
     const rendered=await bridge.page(actor,body.request,body.pageRequest);
