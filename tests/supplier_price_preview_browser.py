@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  for locale in ['tr','en','de','fr']:
   for width,role in [(320,'administrator'),(390,'procurement'),(1280,'administrator'),(390,'finance')]:
    page=browser.new_page(viewport={'width':width,'height':844},has_touch=width<761);page.set_default_timeout(6000)
-   errors=[];posts=[];external=[]
+   errors=[];posts=[];downloads=[];external=[]
    page.on('pageerror',lambda e:errors.append(str(e)))
    permitted=role in ['administrator','procurement']
    def mock(route):
@@ -34,7 +34,9 @@ with sync_playwright() as pw:
      if k=='projects':return route.fulfill(json={'projects':[{'id':'p','code':'P','name':'Synthetic project','status':'active','country_code':'CA','base_currency':'CAD'}]})
      if k=='supplier_price_preview':
       assert permitted
-      if route.request.method=='GET':return route.fulfill(json={'suppliers':[{'id':'s1','name':'Synthetic supplier 1','status':'approved'},{'id':'s2','name':'Synthetic supplier 2','status':'pending'}],'brands':['PEKSAN']})
+      if route.request.method=='GET' and u.query:
+       assert parse_qs(u.query)=={'brand':['PEKSAN']};downloads.append('PEKSAN');return route.fulfill(status=200,body=DATA,headers={'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename=WERKAR-PEKSAN-Fiyat-Talebi.xlsx'})
+      if route.request.method=='GET':return route.fulfill(json={'suppliers':[{'id':'s1','name':'Synthetic supplier 1','status':'approved'},{'id':'s2','name':'Synthetic supplier 2','status':'pending'}],'brands':['PEKSAN'],'brand_counts':{'PEKSAN':52}})
       assert route.request.method=='POST' and route.request.post_data_buffer==DATA
       assert route.request.headers['content-type']=='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       sid=parse_qs(u.query)['supplier_id'][0];posts.append(sid)
@@ -54,6 +56,14 @@ with sync_playwright() as pw:
    dlg=page.locator('#supplier-price-preview-dialog');expect(dlg).to_be_visible()
    sel=dlg.locator('.price-preview-controls select');file=dlg.locator('input[type=file]');go=dlg.locator('.price-preview-controls > button')
    expect(sel.locator('option')).to_have_count(3);expect(go).to_be_disabled()
+   brand=dlg.locator('#supplier-price-template-brand');download=dlg.locator('#supplier-price-template-download')
+   expect(brand.locator('option')).to_have_count(2);expect(download).to_have_attribute('aria-disabled','true')
+   brand.select_option('PEKSAN');expect(download).to_have_attribute('aria-disabled','false')
+   expect(brand.locator('option[value=PEKSAN]')).to_have_text('PEKSAN (52)')
+   if locale=='tr' and width==390 and os.environ.get('WERKAR_SCREENSHOTS'):page.screenshot(path='/tmp/p2c-template-download-mobile.png')
+   with page.expect_download() as got:download.click()
+   assert got.value.suggested_filename=='WERKAR-PEKSAN-Fiyat-Talebi.xlsx' and got.value.path().read_bytes()==DATA
+   assert downloads==['PEKSAN'];expect(dlg).to_be_visible();expect(sel).to_have_value('')
    sel.select_option('s1');file.set_input_files({'name':'synthetic.xlsx','mimeType':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','buffer':DATA});expect(go).to_be_enabled();go.click()
    expect(dlg.locator('.price-preview-card')).to_have_count(1)
    expect(dlg.locator('.price-preview-card')).to_contain_text(labels[locale][2]);expect(dlg.locator('.price-preview-price')).to_contain_text('123.456789 CAD')

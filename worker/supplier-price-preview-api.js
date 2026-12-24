@@ -4,8 +4,10 @@ import "../js/project-catalog-data.js";
 import {permits} from "./access-policy.js";
 import {readPriceXlsx,MAX_XLSX_BYTES,WorkbookRejected} from "./supplier-price-xlsx.js";
 import {previewParsedPriceWorkbook} from "./supplier-price-list.js";
-const catalogue=Object.freeze(globalThis.werkarCatalog.map(({sku,brand,code,series})=>Object.freeze({sku,brand,code,series})));
-const MIME="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+import {buildNativePriceTemplate,priceTemplateFilename,XLSX_MIME} from "./supplier-price-template-xlsx.js";
+const catalogue=Object.freeze(globalThis.werkarCatalog.map(({sku,brand,code,series,source})=>Object.freeze({sku,brand,code,series,source})));
+const MIME=XLSX_MIME;
+const brandCounts=Object.freeze(Object.fromEntries([...new Set(catalogue.map(p=>p.brand))].map(brand=>[brand,catalogue.filter(p=>p.brand===brand).length])));
 const reply=(payload,status=200)=>new Response(JSON.stringify(payload),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"private, no-store","x-content-type-options":"nosniff"}});
 const err=(code,status)=>reply({error:code},status);
 const validId=s=>typeof s==="string"&&s.length>0&&s.length<=80&&s.trim()===s&&!/[\u0000-\u001f\u007f]/.test(s);
@@ -33,10 +35,19 @@ export async function supplierPricePreviewApi(request,env,user){
  if(!permits(user,"supplier_price_preview",request.method))return err("FORBIDDEN",403);
  if(!env.DB)return err("DATABASE_UNAVAILABLE",503);
  if(request.method==="GET"){
-  if(url.search)return err("INVALID_QUERY",400);
+  // Download the blank manufacturer catalogue template only. A brand is not a supplier ID.
+  if(url.search){
+   if(Array.from(url.searchParams.keys()).join(",")!=="brand")return err("INVALID_QUERY",400);
+   const brand=url.searchParams.get("brand");
+   if(!Object.hasOwn(brandCounts,brand))return err("UNKNOWN_MANUFACTURER",404);
+   try{
+    const file=buildNativePriceTemplate(catalogue,brand);
+    return new Response(file,{headers:{"content-type":MIME,"content-disposition":'attachment; filename="'+priceTemplateFilename(brand)+'"',"cache-control":"private, no-store","x-content-type-options":"nosniff"}});
+   }catch{return err("TEMPLATE_UNAVAILABLE",503)}
+  }
   const results=(await env.DB.prepare(supplierSql+" ORDER BY s.name COLLATE NOCASE,s.id LIMIT 501").all()).results||[];
   if(results.length>500)return err("SUPPLIER_LIST_LIMIT",409);
-  return reply({suppliers:results.map(({id,name,status})=>({id,name,status})),brands:[...new Set(catalogue.map(p=>p.brand))]});
+  return reply({suppliers:results.map(({id,name,status})=>({id,name,status})),brands:Object.keys(brandCounts),brand_counts:brandCounts});
  }
  if(request.headers.get("origin")!==url.origin)return err("INVALID_ORIGIN",403);
  if(request.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!==MIME)return err("XLSX_REQUIRED",415);

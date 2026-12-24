@@ -17,9 +17,11 @@ const inclusion=new Set(["yes","no","not_applicable"]);
 const emptyPrice=row=>row.net_unit_price==null||(typeof row.net_unit_price==="string"&&!text(row.net_unit_price));
 // Template is only a request for prices, not an assertion that the manufacturer supplies each configuration.
 export function templateRows(catalogue,brand){
- return catalogue.filter(p=>p.brand===brand).map(p=>Object.fromEntries(PRICE_COLUMNS.map(k=>[k,({
+ const products=catalogue.filter(p=>p.brand===brand),codes=new Map();
+ for(const p of products){const id=key(p.code);if(id)codes.set(id,(codes.get(id)||0)+1)}
+ return products.map(p=>Object.fromEntries(PRICE_COLUMNS.map(k=>[k,({
   werkar_sku:p.sku,manufacturer:p.brand,manufacturer_code:p.code,series_finish:p.series,
-  remarks:p.code==="PKS 012"?"Duplicate manufacturer code — confirm series and unique supplier reference before pricing.":""
+  remarks:codes.get(key(p.code))>1?"Duplicate manufacturer code — confirm series and unique supplier reference before pricing.":""
  })[k]||""])));
 }
 // CSV opened by Excel; suppress formula interpretation for any spreadsheet-controlled text.

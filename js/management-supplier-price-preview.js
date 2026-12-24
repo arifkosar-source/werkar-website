@@ -3,6 +3,12 @@
 'use strict';
 const lang=window.werkarRequestedLanguage||'en',t=(en,tr,de,fr)=>({en,tr,de,fr}[lang]||en);
 const L={
+ templateTitle:t('1. Download a blank manufacturer template','1. Boş üretici şablonunu indir','1. Leere Herstellervorlage laden','1. Télécharger le modèle fabricant vierge'),
+ templateHint:t('Select a catalogue brand. This contains its catalogue codes only; supplier relationships are reviewed separately.','Katalog markasını seçin. Şablonda yalnız o markanın katalog kodları bulunur; tedarikçi ilişkisi ayrıca incelenir.','Katalogmarke wählen. Die Vorlage enthält nur deren Katalogcodes; Lieferantenzuordnungen werden separat geprüft.','Sélectionnez une marque catalogue. Seuls ses codes sont inclus ; les liens fournisseurs sont examinés séparément.'),
+ brand:t('Manufacturer catalogue','Üretici kataloğu','Herstellerkatalog','Catalogue fabricant'),
+ chooseBrand:t('Choose manufacturer','Üretici seçin','Hersteller wählen','Choisir le fabricant'),
+ download:t('Download Excel (.xlsx)','Excel (.xlsx) indir','Excel (.xlsx) herunterladen','Télécharger Excel (.xlsx)'),
+ importTitle:t('2. Review a completed price list','2. Doldurulan fiyat listesini incele','2. Ausgefüllte Preisliste prüfen','2. Examiner le tarif complété'),
  title:t('Excel supplier price preview','Excel tedarikçi fiyat önizlemesi','Excel-Lieferantenpreisvorschau','Aperçu des prix fournisseurs Excel'),
  intro:t('Choose the supplier and its completed WERKAR .xlsx template. The server checks the original file. Nothing is saved.','Tedarikçiyi ve doldurulan WERKAR .xlsx şablonunu seçin. Sunucu özgün dosyayı kontrol eder. Hiçbir kayıt yapılmaz.','Lieferanten und ausgefüllte WERKAR-.xlsx-Vorlage wählen. Der Server prüft die Originaldatei. Nichts wird gespeichert.','Choisissez le fournisseur et son modèle WERKAR .xlsx complété. Le serveur contrôle le fichier original. Rien n’est enregistré.'),
  supplier:t('Selected supplier','Seçilen tedarikçi','Gewählter Lieferant','Fournisseur sélectionné'),
@@ -81,7 +87,11 @@ function resetPreview(){cancel();if(status)status.textContent='';enable()}
 async function open(){
  if(!access()||dialog.open)return;
  clear();const header=n('header',null,dialog);header.className='price-preview-header';n('h2',L.title,header);button(header,L.close,()=>dialog.close());
- n('p',L.intro,dialog);n('p',L.scope,dialog).className='price-preview-note';
+ const template=n('section',null,dialog);template.className='price-template-block';n('h3',L.templateTitle,template);n('p',L.templateHint,template);
+ const templateControls=n('div',null,template);templateControls.className='price-template-controls';const brand=n('select',null,n('label',L.brand,templateControls));brand.id='supplier-price-template-brand';brand.add(new Option(L.chooseBrand,''));brand.disabled=true;
+ const download=n('a',L.download,templateControls);download.id='supplier-price-template-download';download.setAttribute('aria-disabled','true');download.addEventListener('click',e=>{if(!access()||!brand.value||download.getAttribute('aria-disabled')==='true')e.preventDefault()});
+ brand.onchange=()=>{if(brand.value&&access()){download.href='/api/admin/supplier_price_preview?brand='+encodeURIComponent(brand.value);download.setAttribute('aria-disabled','false')}else{download.removeAttribute('href');download.setAttribute('aria-disabled','true')}};
+ n('h3',L.importTitle,dialog).className='price-import-heading';n('p',L.intro,dialog);n('p',L.scope,dialog).className='price-preview-note';
  const controls=n('div',null,dialog);controls.className='price-preview-controls';
  const sLabel=n('label',L.supplier,controls);supplier=n('select',null,sLabel);supplier.add(new Option(L.choose,''));supplier.disabled=true;
  const fileWrap=n('div',null,controls);fileWrap.className='price-file-wrap';n('label',L.file,fileWrap).htmlFor='supplier-price-input';file=n('input',null,fileWrap);file.id='supplier-price-input';file.className='price-native-file';file.type='file';file.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';file.disabled=true;file.setAttribute('aria-label',L.file);fileButton=button(fileWrap,L.chooseFile,()=>file.click());fileButton.disabled=true;fileName=n('small',L.noFile,fileWrap);fileName.setAttribute('aria-live','polite');
@@ -93,6 +103,9 @@ async function open(){
  dialog.showModal();const id=epoch;const own=new AbortController();controller=own;
  try{const r=await iconFetch('/api/admin/supplier_price_preview',{signal:own.signal});if(!r.ok)throw Error();const a=await r.json();if(!allowed(id))return;
   const eligible=Array.isArray(a.suppliers)?a.suppliers.filter(x=>validId(x.id)&&typeof x.name==='string'):[];for(const s of eligible)supplier.add(new Option(s.name,s.id));
+  const catalogueBrands=Array.isArray(a.brands)?[...new Set(a.brands.filter(b=>typeof b==='string'&&b.length>0&&b.length<=100))]:[];
+  for(const b of catalogueBrands){const count=Object.hasOwn(a.brand_counts||{},b)?a.brand_counts[b]:null;brand.add(new Option(b+(Number.isSafeInteger(count)&&count>0?' ('+count+')':''),b))}
+  brand.disabled=!catalogueBrands.length;
   supplier.disabled=file.disabled=fileButton.disabled=!eligible.length;status.textContent=eligible.length?'':L.noSuppliers;
  }catch{if(allowed(id))status.textContent=L.error}finally{if(controller===own){controller=null;enable()}}
 }
