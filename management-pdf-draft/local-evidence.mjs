@@ -61,11 +61,28 @@ export function compareCandidates(a,b){
  const grouped=new Map();if(a.quantity===null||b.quantity===null)return {schema:'werkar-device-comparison-draft-v1',requested:a.quantity,offered:b.quantity,difference:null,geometryCandidates:[],verified:false,priceComparable:false};for(const [side,c] of [['request',a],['offer',b]])for(const r of c.rows){if(!r.geometry)continue;const k=r.geometry,g=grouped.get(k)||{requested:0,offered:0,rfqPositions:[],offerPositions:[]};g[side==='request'?'requested':'offered']+=r.qty;g[side==='request'?'rfqPositions':'offerPositions'].push(r.position);grouped.set(k,g)}
  return {schema:'werkar-device-comparison-draft-v1',requested:a.quantity,offered:b.quantity,difference:a.quantity===null||b.quantity===null?null:b.quantity-a.quantity,geometryCandidates:[...grouped.values()],verified:false,priceComparable:false}
 }
+const commercialFields=['currency','incoterm','destination','glassSupply','factoryGlazing','siteInstallation','freight','insurance','glassBreakage','tax','customs','unloading','grossWeight','netWeight','leadStart','leadEnd','leadDuration','validUntil'];
+const scopes=['glassSupply','factoryGlazing','siteInstallation','freight','insurance','glassBreakage','tax','customs','unloading'];
+export function manualCommercialChoices(field){
+ if(field==='currency')return ['CAD','USD','EUR','TRY','CNY','GBP'];
+ if(field==='incoterm')return ['EXW','FCA','CPT','CIP','DAP','DPU','DDP','FAS','FOB','CFR','CIF'];
+ if(scopes.includes(field))return ['included','excluded','separately-priced','required'];
+ return null
+}
+// A local user annotation is evidence to inspect, never a replacement for the
+// extractor or a trusted price value. Explicit source page and document are
+// re-bound by the caller to the current result/snapshot.
+export function manualCommercialCandidate({field,value,page,selectedPages,pageCount}){
+ if(!commercialFields.includes(field)||typeof value!=='string'||value.length>240||/[\x00-\x1f\x7f\ufffd]/.test(value)||!value.trim())throw Error('manual-invalid');
+ validatePageSelection(selectedPages,pageCount);if(!Number.isInteger(page)||!selectedPages.includes(page))throw Error('manual-invalid');
+ const clean=value.trim(),choices=manualCommercialChoices(field);
+ if(choices&&!choices.includes(clean))throw Error('manual-invalid');
+ return {field,value:clean,page,manual:true,verified:false,priceComparable:false}
+}
 export function localCommercial(e,pages){
  if(e?.schema!=='werkar-device-pdf-candidate-v1')throw Error('candidate');
  if(pages.length)validatePageSelection(pages,e.pageCount);
- const fields=['currency','incoterm','destination','glassSupply','factoryGlazing','siteInstallation','freight','insurance','glassBreakage','tax','customs','unloading','grossWeight','netWeight','leadStart','leadEnd','leadDuration','validUntil'];
- const result=Object.fromEntries(fields.map(k=>[k,{value:null,page:null,conflict:false}]));
+ const result=Object.fromEntries(commercialFields.map(k=>[k,{value:null,page:null,conflict:false}]));
  if(pages.some(n=>{const p=e.pages.find(x=>x.page===n);return !p?.lines.length||p.issues?.length||p.lines.some(l=>bad(l.text))}))return result;
  const names={'glass supply':'glassSupply','factory glazing':'factoryGlazing','site installation':'siteInstallation','freight':'freight','insurance':'insurance','glass breakage cover':'glassBreakage','tax':'tax','customs':'customs','unloading':'unloading'};
  const add=(k,v,p)=>{const z=result[k];if(z.conflict)return;if(z.value!==null&&z.value!==v){z.conflict=true;z.value=null;z.page=null}else{z.value=v;z.page=p}};

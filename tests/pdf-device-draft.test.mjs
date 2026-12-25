@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {deviceDraftRoute,matchesDeviceDraft,deviceDraftLink} from '../worker/device-draft-route.js';
-import {browserEvidence,candidateRows,compareCandidates,localCommercial} from '../management-pdf-draft/local-evidence.mjs';
+import {browserEvidence,candidateRows,compareCandidates,localCommercial,manualCommercialCandidate} from '../management-pdf-draft/local-evidence.mjs';
 function ev(pages){return browserEvidence({sha256:'a'.repeat(64),byteLength:100,pageCount:pages.length,pages:pages.map((rows,i)=>({page:i+1,lines:rows.map((text,j)=>({text,line:j+1}))}))})}
 test('device draft never returns trusted evidence, unknown quantity stays held, historical terms excluded',()=>{
  const a=ev([['Item #: 6','SAMPLE','Quantity: 2','Frame Dimensions:','W: 12 1/2 x H: 33 inch'],['Currency CAD','Delivery destination: Sample office'],['Currency EUR','Delivery destination: Historical depot']]);
@@ -74,4 +74,13 @@ test('source drawing pairs preserve provenance but an incomplete page cannot sup
  e.pages[0].drawingIncomplete=true;
  const r=candidateRows(e,'drawing-system',[1]);assert.equal(r.quantity,null);assert.equal(r.rows.length,1);assert.equal(r.rows[0].page,1);assert.equal(r.rows[0].geometry,null);assert.ok(r.issues.includes('drawing-review'));
  const x=compareCandidates(r,r);assert.equal(x.difference,null);assert.deepEqual(x.geometryCandidates,[]);
+});
+
+
+test('manual commercial candidate is bounded, page-selected, separate and untrusted',()=>{
+ const a={field:'currency',value:'CAD',page:2,selectedPages:[2,3],pageCount:4};
+ const v=manualCommercialCandidate(a);assert.equal(v.value,'CAD');assert.equal(v.page,2);assert.equal(v.manual,true);assert.equal(v.verified,false);assert.equal(v.priceComparable,false);
+ for(const x of [{value:''},{page:1},{page:5},{value:'INVALID'},{field:'arbitrary'},{selectedPages:[]},{selectedPages:[2,2]},{field:'destination',value:'a'.repeat(241)},{field:'destination',value:'bad\nvalue'}])assert.throws(()=>manualCommercialCandidate({...a,...x}));
+ assert.equal(manualCommercialCandidate({...a,field:'destination',value:'  Sample location  '}).value,'Sample location');
+ const e=ev([['Currency CAD'],['Currency EUR']]);const c=localCommercial(e,[1,2]);assert.equal(c.currency.conflict,true);manualCommercialCandidate({...a,value:'USD'});assert.equal(c.currency.conflict,true);assert.equal(c.currency.value,null);
 });
