@@ -1,0 +1,29 @@
+# Project document archive — decision and rollout gates (review only, 25 December 2026)
+
+## Decision
+The current protected management panel has D1 and static asset bindings, not a verified private object-storage binding. PDF/Excel device-only reviews are not a shared archive. A shared archive requires separately authorized storage and a trusted source-processing path. Do not use the public repository, public bucket URLs, browser caches, or D1 file chunking as a substitute.
+
+| Path | What it provides | Recommendation |
+| --- | --- | --- |
+| Current device-only review | Private local file inspection; no persistent shared record | Continue current tests without new service or fees. Retain originals in the operator's existing authorized storage; draft results are not authoritative. |
+| Existing organization-managed private storage (if available) | Shared files under separately verified organization roles | Verify account ownership, existing allocation, access/retention, API access, object versioning, and licensing before selecting it. A private link is not proof of immutable bytes or permission. Do not upload or add subscriptions. |
+| Private object store + D1 metadata | Project-level retrieval, immutable document revisions, authorization and audit | Preferred technical long-term path if zero/additional-cost requirements can actually be met or owner later authorizes costs. R2 Standard is a candidate, not an activated service. |
+| D1 as document-byte store or native extraction in free Worker | Attempt to combine registry and original PDF/XLSX bytes | Reject: per-row size, aggregate storage, CPU, recovery and complexity limits. D1 is appropriate for bounded registry metadata only. |
+
+## Verified constraints and cost gate
+Read-only staging settings checked on 25 December: D1 and ASSETS are present; PDF device draft enabled; no R2 or trusted native parser binding. The account's R2 subscription and remaining included quota were not established by previously available account-level reads. No subscription, bucket, data or infrastructure changes.
+
+- [R2 pricing](https://developers.cloudflare.com/r2/pricing/) describes included monthly Standard usage: 10 GB-month storage, 1 million Class A and 10 million Class B operations. It bills overages, rounds usage units, and does not extend that allowance to Infrequent Access. The [8 December pricing announcement](https://developers.cloudflare.com/changelog/post/2026-12-08-r2-pricing-update/) states new/restarted pay-as-you-go subscriptions from 1 January 2027 use $0.0185 per GB-month, with existing pay-as-you-go subscriptions transitioning 15 March 2027. This is not a verified bill or plan. Product-level app quotas alone cannot guarantee total account cost if other buckets or external access consume allowance.
+- [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) state free-tier maximum 500 MB per DB, 5 GB per account, 2 MB per row/string/blob, seven-day Time Travel. Querying/writing chunked source files would consume quota and complicate recovery and atomicity. Do not modify existing D1 migrations for this workaround.
+- [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) indicate free HTTP CPU 10 ms with 128 MB isolate memory. Existing trusted Poppler/PyMuPDF extraction is local native runtime, not a Cloudflare Worker process. Native service/paid compute is a separate decision; browser-parsed data cannot stand in for trusted evidence.
+
+Before any shared archive rollout, obtain owner's confirmation of the storage location and access audience, verified plan/remaining allocation and whether any bill exposure is acceptable. If account-wide limits cannot be verified or enforced for the agreed no-extra-charge requirement, keep the shared upload gate off. An application budget must reserve bytes and operation counts atomically before storage, meter against the account allocation, stop new writes fail-closed before headroom is exhausted, and never delete existing records automatically to make room.
+
+## Phased acceptance (use synthetic files)
+1. Confirm private account/store and server-side per-project membership. No public access or permanent public URLs; distinguish read/ingest/review/revoke roles. Verify session revocation and cross-project access deny.
+2. Reuse the isolated P4F/G immutable revision, source reservation and receipt model; require exact bytes SHA-256, length, MIME/format, unique versioned object and confirmation by readback. Commit metadata only after all checks; failed/ambiguous receipt remains held. Do not activate candidate migrations until schema collision, backup, rollback and exact authorization are reviewed.
+3. Test source-page evidence and reviewer interpretation using P4H–K; trustworthy parser integration and isolation must be proven on the selected runtime. The local device draft remains separately labeled unverified and cannot create authoritative registry entries. Test tampered bytes, changed source and access, wrong project or supplier, expired quote, retry, replay, race/collision, and no access after revocation.
+4. Link only current, immutable reviewed RFQ and approved supplier offer/price-list versions to the project and preserve prior revisions. Compare exact scope, price, currency and evidence, without inventing missing values. Never permit quote-to-order authorization from a browser draft.
+5. Set explicit retention, backup and deletion policies with the owner; test restore with synthetic records. Verify usage counters, quota fail-closed, cleanup of temporary bytes, audit and actual phone/desktop acceptance. Only then propose a separately approved staging pilot. No production changes or order release are part of this design.
+
+Decision pending: choose and verify an existing approved private storage option or retain no-new-service local review. No charge or shared archive activation is authorized by this record.
