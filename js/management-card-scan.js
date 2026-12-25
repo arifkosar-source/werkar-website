@@ -47,6 +47,8 @@ const L={
  batchSaved:t('Saved','Kaydedilen','Gespeichert','Enregistrées'),
  reportTitle:t('Skipped cards report','Atlanan kartların raporu','Bericht übersprungener Karten','Rapport des cartes ignorées'),
  reportSelected:t('Selected valid candidates','Seçili uygun kart','Ausgewählte geeignete Karten','Cartes admissibles sélectionnées'),
+ reportCumulative:t('Totals for the current photo selection, including earlier confirmed saves.','Toplamlar, önceki doğrulanmış kayıtlar dahil mevcut fotoğraf seçimine aittir.','Gesamtergebnis der aktuellen Fotoauswahl einschließlich früherer bestätigter Speicherungen.','Totaux de la sélection de photos actuelle, en incluant les enregistrements confirmés précédents.'),
+ reportThisOperation:t('Selected in this operation','Bu işlemde seçilen','In diesem Vorgang ausgewählt','Sélectionnées pour cette opération'),
  reportUnreadable:t('Unreadable / blurry','Okunamayan / bulanık','Unlesbar / unscharf','Illisible / floue'),
  reportExcluded:t('Not selected','Seçilmedi','Nicht ausgewählt','Non sélectionnée'),
  reportError:t('Write error / result unknown','Kayıt hatası / sonuç belirsiz','Schreibfehler / Ergebnis unklar','Erreur d’enregistrement / résultat incertain'),
@@ -349,8 +351,9 @@ window.werkarCardScan={
    const counts={};for(const entry of batchReport.entries)counts[entry.status]=(counts[entry.status]||0)+1;
    const values=[[L.batchConfirmed,counts.duplicate],[L.reportUnreadable,counts.unreadable],[L.batchManual,counts.review],[L.reportExcluded,counts.excluded],[L.reportError,counts.error],[L.reportNotAttempted,counts.notAttempted],[L.reportAlready,counts.already]];
    const text=[t('Total cards','Toplam kart','Karten gesamt','Total cartes')+': '+batchReport.entries.length,L.reportSelected+': '+batchReport.selected,L.batchSaved+': '+(counts.saved||0),...values.filter(([,count])=>count>0).map(([label,count])=>label+': '+count)].join(' · ');
-   const mixed=counts.saved>0&&counts.saved<batchReport.entries.length;announce(mixed?'mixed':counts.error||counts.notAttempted?'error':counts.saved?'success':counts.duplicate?'duplicate':'review',batchReport.single?t('Individual card result — photo summary','Tek kart işlem sonucu — fotoğraf özeti','Einzelkartenergebnis — Fotoübersicht','Résultat individuel — aperçu photo'):L.noticeBatch,text+'\n'+L.noticeBatchBody);
-   if(mixed&&notice){const description=notice.querySelector('#scan-result-description');description.replaceChildren();element('span',t('Total cards','Toplam kart','Karten gesamt','Total cartes')+': '+batchReport.entries.length+' · '+L.reportSelected+': '+batchReport.selected+' · ',description);element('strong',L.batchSaved+': '+counts.saved,description).className='scan-count-saved';for(const [label,count] of values.filter(([,count])=>count>0)){element('span',' · ',description);element('strong',label+': '+count,description).className='scan-count-skipped'}element('span','\n'+L.noticeBatchBody,description)}
+   const scope=reportScope(batchReport);
+   const mixed=counts.saved>0&&counts.saved<batchReport.entries.length;announce(mixed?'mixed':counts.error||counts.notAttempted?'error':counts.saved?'success':counts.duplicate?'duplicate':'review',batchReport.single?t('Individual card result — photo summary','Tek kart işlem sonucu — fotoğraf özeti','Einzelkartenergebnis — Fotoübersicht','Résultat individuel — aperçu photo'):L.noticeBatch,text+'\n'+scope+'\n'+L.noticeBatchBody);
+   if(mixed&&notice){const description=notice.querySelector('#scan-result-description');description.replaceChildren();element('span',t('Total cards','Toplam kart','Karten gesamt','Total cartes')+': '+batchReport.entries.length+' · '+L.reportSelected+': '+batchReport.selected+' · ',description);element('strong',L.batchSaved+': '+counts.saved,description).className='scan-count-saved';for(const [label,count] of values.filter(([,count])=>count>0)){element('span',' · ',description);element('strong',label+': '+count,description).className='scan-count-skipped'}element('span','\n'+scope+'\n'+L.noticeBatchBody,description)}
   }
 
   const close=button(controls,L.cancel,dispose);
@@ -506,6 +509,9 @@ window.werkarCardScan={
   }
   function scheduleMatches(item){
    if(!lookupCards||stopped||running||batchSaving)return;
+   // A deliberate identity edit after a review response may be checked again.
+   // Never clear a duplicate or uncertain-write block this way.
+   if(item.state==='review'&&item.reportReviewReason&&item.saveNode)delete item.saveNode.dataset.blocked;
    item.preflight=null;item.preflightPending=true;if(batchReport?.preflightOnly)batchReport=null;matchGeneration++;clearTimeout(matchTimer);matchNotice(item);renderBatch();
    matchTimer=setTimeout(()=>refreshMatches(),250);
   }
@@ -545,12 +551,33 @@ window.werkarCardScan={
    const found=item.preflight?.matches?.find(x=>x.confirmed)||item.preflight?.matches?.[0];
    return found?[item.name,[found.first_name,found.last_name,found.company].filter(Boolean).join(' · ')].filter(Boolean).join(' — '):[item.name,item.data?.company&&(item.low?t('Company candidate','Firma adayı','Firmenkandidat','Entreprise candidate')+': '+item.data.company:item.data.company)].filter(Boolean).join(' — ');
   }
+  // Outcomes are cumulative only within the current in-memory card selection.
+  // A confirmed save is never demoted to 'previously processed', and a mere
+  // attempt (including an ambiguous response) is never counted as saved.
+  function reportScope(report){
+   return L.reportCumulative+(report.operationSelected!==report.selected?' '+L.reportThisOperation+': '+report.operationSelected+'.':'');
+  }
+  function makePhotoReport(operationSelected,entries,extra={}){
+   return {selected:queue.filter(item=>item.reportSelected).length,operationSelected,entries,...extra};
+  }
+  function photoEntry(item){
+   const name=preflightLabel(item),result=(status,reason='')=>({name,status,reason});
+   if(item.state==='saved')return result('saved');
+   if(item.preflight?.status==='confirmed'||item.state==='duplicate-confirmed')return result('duplicate');
+   if(item.state==='batch-error'||item.state==='conflict')return result('error',item.batchMessage||L.failed);
+   if(item.preflight?.status==='possible'||item.state==='batch-review'||item.reportReviewReason)return result('review',item.reportReviewReason||item.batchMessage||L.preflightPossible);
+   if(item.low||item.engineFailed||item.state==='error')return result('unreadable',batchReason(item));
+   if(item.reportNotAttempted)return result('notAttempted');
+   if(item.batchAttempted)return result('already',batchReason(item));
+   const reason=batchReason(item);
+   return reason?result('review',reason):result('excluded');
+  }
   function renderReport(){
    if(!batchReport)return;
    const {selected,entries}=batchReport,counts={};for(const entry of entries)counts[entry.status]=(counts[entry.status]||0)+1;
    const report=element('section',null,batchHost);report.className='scan-batch-report';
    const labels={saved:L.batchSaved,duplicate:L.batchConfirmed,unreadable:L.reportUnreadable,review:L.batchManual,excluded:L.reportExcluded,error:L.reportError,notAttempted:L.reportNotAttempted,already:L.reportAlready};
-   const total=element('p',[t('Total cards','Toplam kart','Karten gesamt','Total cartes')+': '+entries.length,L.reportSelected+': '+selected,...Object.keys(labels).map(k=>labels[k]+': '+(counts[k]||0))].join(' · '),report);total.setAttribute('role','status');
+   const total=element('p',[t('Total cards','Toplam kart','Karten gesamt','Total cartes')+': '+entries.length,L.reportSelected+': '+selected,...Object.keys(labels).map(k=>labels[k]+': '+(counts[k]||0))].join(' · '),report);total.setAttribute('role','status');element('small',reportScope(batchReport),report);
    const skipped=entries.filter(x=>x.status!=='saved'),details=element('details',null,report);details.open=Boolean(skipped.length);element('summary',L.reportTitle+' ('+skipped.length+')',details);
    const list=element('ul',null,details);
    for(const entry of skipped){const row=element('li',null,list);element('strong',entry.name,row);element('span',' — '+labels[entry.status]+(entry.reason?' · '+entry.reason:''),row);const i=entries.indexOf(entry),item=queue[i];if(item&&item.file&&['unreadable','review','excluded'].includes(entry.status)){if(item.thumbnail){const img=element('img',null,row);img.src=item.thumbnail;img.alt=L.processed;img.className='scan-report-thumbnail'}const retry=button(row,L.assisted,()=>{const crop=item.cardNode?.querySelector('.scan-assisted-button');if(crop&&!crop.disabled){crop.scrollIntoView({block:'center'});crop.click()}});retry.className='scan-report-retry'}}
@@ -560,7 +587,7 @@ window.werkarCardScan={
    element('h4',L.batchHeading,batchHost);element('p',L.batchCheck,batchHost);
    const eligible=queue.filter(item=>!batchReason(item)),selected=eligible.filter(item=>!item.batchOptOut),preflightDuplicates=queue.filter(x=>(x.preflight?.status==='confirmed'||x.state==='duplicate-confirmed')&&x.state!=='saved');
    if(!batchReport&&!eligible.length&&!batchSaving&&queue.every(x=>x.state!=='pending'&&!x.preflightPending)){
-    batchReport={selected:0,preflightOnly:true,entries:queue.map(x=>({name:preflightLabel(x),status:x.preflight?.status==='confirmed'||x.state==='duplicate-confirmed'?'duplicate':x.preflight?.status==='possible'?'review':x.low||x.state==='error'?'unreadable':'review',reason:x.preflight?.status==='possible'?L.preflightPossible:batchReason(x)}))};
+    batchReport=makePhotoReport(0,queue.map(photoEntry),{preflightOnly:true});
    }else if(batchReport?.preflightOnly&&eligible.length)batchReport=null;
    const count=element('p',L.batchEligible+': '+selected.length+' / '+eligible.length+' · '+L.batchConfirmed+': '+preflightDuplicates.length+' · '+L.batchSkipped+': '+(queue.filter(x=>!['saved','duplicate-confirmed','batch-error'].includes(x.state)&&x.preflight?.status!=='confirmed'&&Boolean(batchReason(x))).length),batchHost);count.setAttribute('role','status');
    if(batchSaving)element('p',L.batchWorking,batchHost);
@@ -579,32 +606,29 @@ window.werkarCardScan={
   async function saveBatch(selection){
    if(running||batchSaving||stopped||queue.some(x=>x.resourceReviewActive)||!selection.length)return;
    const id=epoch,items=selection.filter(x=>!batchReason(x));
-   const reportEntries=new Map(queue.map(item=>{
-    const d=batchDraft(item),name=items.includes(item)&&!item.low?[item.name,[d.first_name,d.last_name,d.company].filter(Boolean).join(' · ')].filter(Boolean).join(' — '):preflightLabel(item);
-    let status='notAttempted',reason='';
-    if(!items.includes(item)){reason=batchReason(item);status=item.preflight?.status==='confirmed'||item.state==='duplicate-confirmed'?'duplicate':item.state==='saved'||item.batchAttempted?'already':!reason?'excluded':item.preflight?.status==='possible'?'review':item.low||item.engineFailed||item.state==='error'?'unreadable':'review'}
-    return [item,{name,status,reason:status==='excluded'?'':reason}];
-   }));
-   batchReport={selected:items.length,entries:[...reportEntries.values()]};
+   if(!items.length){renderBatch();return}
+   for(const item of items){item.reportSelected=true;item.reportNotAttempted=false}
+   const reportEntries=new Map(queue.map(item=>[item,items.includes(item)?{name:preflightLabel(item),status:'notAttempted',reason:''}:photoEntry(item)]));
+   batchReport=makePhotoReport(items.length,[...reportEntries.values()]);
    batchSaving=true;run.disabled=camera.disabled=gallery.disabled=language.disabled=close.disabled=true;batchResult='';render();
    let saved=0,duplicates=0,manual=0,failed=false;
    try{
     for(const item of items){
      if(stopped||id!==epoch)break;
      if(batchReason(item)){manual++;Object.assign(reportEntries.get(item),{status:'review',reason:batchReason(item)});continue}
-     item.batchAttempted=true;try{
+     item.batchAttempted=true;item.reportReviewReason='';try{
       const result=await saveCard(batchDraft(item),{batch:true,scanner:true,evidence:evidence(item)});
       if(stopped||id!==epoch)break;
       if(result==='duplicate'){const snap={...item.data};if(lookupCards)try{const [match]=await lookupCards([snap]);if(!stopped&&id===epoch&&match?.status==='confirmed')item.preflight=match}catch{}finishDuplicate(item,false);duplicates++;Object.assign(reportEntries.get(item),{status:'duplicate',reason:''});continue}
       if(result==='review'){item.state='batch-review';item.batchMessage=L.batchExistingReview;manual++;Object.assign(reportEntries.get(item),{status:'review',reason:L.batchExistingReview});continue}
       if(result!=='saved'){item.state='batch-error';item.batchMessage=L.noticeErrorBody;failed=true;Object.assign(reportEntries.get(item),{status:'error',reason:L.noticeErrorBody});break}
-      saved++;Object.assign(reportEntries.get(item),{status:'saved',reason:''});clearSaved(item);
+      saved++;Object.assign(reportEntries.get(item),{name:item.name,status:'saved',reason:''});clearSaved(item);
      }catch(error){
       if(stopped||id!==epoch)break;
       item.state='batch-error';item.conflict=error;item.batchMessage=L.failed;failed=true;Object.assign(reportEntries.get(item),{status:'error',reason:L.failed});break;
      }
     }
-   }finally{if(!stopped&&id===epoch){batchSaving=false;run.disabled=camera.disabled=gallery.disabled=language.disabled=close.disabled=false;batchResult=t('Selected-card result','Seçilen kartların sonucu','Ergebnis der ausgewählten Karten','Résultat des cartes choisies')+' · '+L.batchSaved+': '+saved+' · '+L.batchNotSaved+': '+(items.length-saved)+(failed?' · '+L.batchStopped:'');render();announceBatch()}}
+   }finally{if(!stopped&&id===epoch){for(const item of items)if(reportEntries.get(item).status==='notAttempted')item.reportNotAttempted=true;batchSaving=false;run.disabled=camera.disabled=gallery.disabled=language.disabled=close.disabled=false;batchResult=t('Selected-card result','Seçilen kartların sonucu','Ergebnis der ausgewählten Karten','Résultat des cartes choisies')+' · '+L.batchSaved+': '+saved+' · '+L.batchNotSaved+': '+(items.length-saved)+(failed?' · '+L.batchStopped:'');render();announceBatch()}}
   }
   function readyState(){
    const done=queue.length>0&&queue.every(x=>['saved','duplicate-confirmed'].includes(x.state));
@@ -632,8 +656,13 @@ window.werkarCardScan={
    if(queue.length===1)element('p',L.noticeNext,card);
    const target=element('div',null,card);target.className='scan-qr-resource-host';resourceAction(item,card,target);
   }
-  function singlePhotoResult(item){
-   batchResult='';batchReport={selected:1,single:true,entries:queue.map(other=>{const d=batchDraft(other);if(other===item)return {name:[other.name,[d.first_name,d.last_name,d.company].filter(Boolean).join(' · ')].filter(Boolean).join(' — '),status:'saved',reason:''};const reason=batchReason(other);return {name:preflightLabel(other),status:other.state==='saved'?'already':other.preflight?.status==='confirmed'||other.state==='duplicate-confirmed'?'duplicate':other.state==='batch-error'?'error':other.low||other.engineFailed||other.state==='error'?'unreadable':other.batchOptOut||!reason?'excluded':'review',reason:other.state==='saved'?'':reason}})};
+  function singlePhotoResult(item,status='saved',reason=''){
+   if(queue.length<2)return;
+   item.reportSelected=true;item.reportNotAttempted=false;item.reportReviewReason=status==='review'?reason:'';
+   batchResult='';
+   // Use only the file/crop label for a successful card. The raw OCR and
+   // personal fields are released by clearSaved; no extra copy is retained.
+   batchReport=makePhotoReport(1,queue.map(other=>other===item?{name:status==='saved'?item.name:preflightLabel(item),status,reason}:photoEntry(other)),{single:true});
   }
   function clearSaved(item){if(['https','catalog'].includes(item.qr?.type)&&item.qr.reference&&!item.qrRepeated)item.resourceReference={type:item.qr.type,reference:item.qr.reference};item.resourceReviewActive=false;item.state='saved';item.raw='';item.data={};item.file=null;item.thumbnail=null;item.original=null;item.recoveredRaw=null;item.qr=null;item.preflight=null;item.preflightPending=false}
   function resourceAction(item,actions,target){
@@ -730,7 +759,7 @@ window.werkarCardScan={
     const save=element('button',L.use,form);save.type='submit';item.saveNode=save;save.disabled=running||batchSaving;if(item.state==='duplicate-confirmed'){save.disabled=true;save.dataset.blocked='true'}if(item.state==='conflict'||item.state==='batch-error'){save.disabled=true;save.dataset.blocked='true';if(showConflict)showConflict(item.conflict,feedback)}
     form.addEventListener('change',()=>{if(!batchSaving)renderBatch()});
     if(running||batchSaving)for(const control of form.elements)control.disabled=true;
-    form.onsubmit=async e=>{e.preventDefault();if(stopped||running||batchSaving||item.saving||matchBlocked(item)||save.dataset.blocked==='true')return;item.saving=true;armSound();save.disabled=true;try{const result=await saveCard(Object.fromEntries(new FormData(form)),{photoKey:item.photoKey||null,scanner:true,evidence:evidence(item)});if(result==='duplicate'){feedback.textContent=L.duplicate;item.noticeKind='duplicate';save.dataset.blocked='true';announce('duplicate',L.noticeDuplicate,countBody(L.noticeDuplicateBody),()=>finishDuplicate(item,true));refreshMatches().catch(()=>{});return}if(result==='review'||result==='review-firm'||result==='review-person'){const reason=result==='review-firm'?L.noticeFirmMatch:result==='review-person'?L.preflightPossible:L.noticeSaveBlocked;feedback.textContent=reason;save.dataset.blocked='true';announce('review',L.noticeReview,reason);refreshMatches().catch(()=>{});return}if(result!=='saved'){feedback.textContent=L.noticeErrorBody;save.dataset.blocked='true';item.state='batch-error';item.batchMessage=L.noticeErrorBody;announce('error',L.noticeError,countBody(L.noticeErrorBody));return}if(queue.length>1){singlePhotoResult(item);clearSaved(item);render();announceBatch()}else{clearSaved(item);render();announce('success',L.noticeSaved,countBody(L.noticeSavedBody))}}catch(error){if(!stopped&&feedback.isConnected){const handled=showConflict?await showConflict(error,feedback):false;if(handled){save.dataset.blocked='true';item.state='conflict';item.conflict=error}else {feedback.textContent=L.noticeErrorBody;save.dataset.blocked='true';item.state='batch-error';item.batchMessage=L.noticeErrorBody}const personDuplicate=error?.code==='directory-person-duplicate'&&!error?.createdCompanyId;if(personDuplicate&&error.existingId)item.duplicateMatches=[{id:error.existingId}];announce(personDuplicate?'duplicate':'error',personDuplicate?L.noticeDuplicate:L.noticeError,countBody(personDuplicate?L.noticeDuplicateBody:error?.createdCompanyId?L.noticeCompanyPartial:L.noticeErrorBody),personDuplicate?()=>finishDuplicate(item,true):null)}}finally{item.saving=false;save.disabled=matchBlocked(item)||save.dataset.blocked==='true'}};
+    form.onsubmit=async e=>{e.preventDefault();if(stopped||running||batchSaving||item.saving||matchBlocked(item)||save.dataset.blocked==='true')return;item.saving=true;armSound();save.disabled=true;try{const result=await saveCard(Object.fromEntries(new FormData(form)),{photoKey:item.photoKey||null,scanner:true,evidence:evidence(item)});if(result==='duplicate'){feedback.textContent=L.duplicate;item.noticeKind='duplicate';save.dataset.blocked='true';singlePhotoResult(item,'duplicate');renderBatch();announce('duplicate',L.noticeDuplicate,countBody(L.noticeDuplicateBody),()=>finishDuplicate(item,true));refreshMatches().catch(()=>{});return}if(result==='review'||result==='review-firm'||result==='review-person'){const reason=result==='review-firm'?L.noticeFirmMatch:result==='review-person'?L.preflightPossible:L.noticeSaveBlocked;feedback.textContent=reason;save.dataset.blocked='true';singlePhotoResult(item,'review',reason);renderBatch();announce('review',L.noticeReview,reason);refreshMatches().catch(()=>{});return}if(result!=='saved'){feedback.textContent=L.noticeErrorBody;save.dataset.blocked='true';item.state='batch-error';item.batchMessage=L.noticeErrorBody;singlePhotoResult(item,'error',L.noticeErrorBody);renderBatch();announce('error',L.noticeError,countBody(L.noticeErrorBody));return}if(queue.length>1){singlePhotoResult(item);clearSaved(item);render();announceBatch()}else{clearSaved(item);render();announce('success',L.noticeSaved,countBody(L.noticeSavedBody))}}catch(error){if(!stopped&&feedback.isConnected){const handled=showConflict?await showConflict(error,feedback):false;if(handled){save.dataset.blocked='true';item.state='conflict';item.conflict=error}else {feedback.textContent=L.noticeErrorBody;save.dataset.blocked='true';item.state='batch-error';item.batchMessage=L.noticeErrorBody}const personDuplicate=error?.code==='directory-person-duplicate'&&!error?.createdCompanyId;if(personDuplicate&&error.existingId)item.duplicateMatches=[{id:error.existingId}];singlePhotoResult(item,personDuplicate?'duplicate':'error',personDuplicate?'':error?.createdCompanyId?L.noticeCompanyPartial:L.noticeErrorBody);renderBatch();announce(personDuplicate?'duplicate':'error',personDuplicate?L.noticeDuplicate:L.noticeError,countBody(personDuplicate?L.noticeDuplicateBody:error?.createdCompanyId?L.noticeCompanyPartial:L.noticeErrorBody),personDuplicate?()=>finishDuplicate(item,true):null)}}finally{item.saving=false;save.disabled=matchBlocked(item)||save.dataset.blocked==='true'}};
     matchNotice(item);
    });readyState();
   }

@@ -8,6 +8,7 @@
   "vars": {
     "JOB_QUEUE_ENABLED": "true",
     "PDF_DEVICE_DRAFT_ENABLED": "true",
+    "XLSX_DEVICE_DRAFT_ENABLED": "false",
     "INQUIRY_ALLOWED_ORIGIN": "https://arifkosar-source.github.io"
   },
   "triggers": { "crons": ["* * * * *"] },
@@ -23,7 +24,9 @@
       "/management",
       "/management/",
       "/management-pdf-draft",
-      "/management-pdf-draft/*"
+      "/management-pdf-draft/*",
+      "/management-xlsx-draft",
+      "/management-xlsx-draft/*"
     ]
   },
   "previews": {},
