@@ -1,3 +1,4 @@
+import {packageXlsxDraft} from './xlsx-draft-assets.mjs';
 import {checkDatabase,ensureReady} from './schema-audit.mjs';
 import {prepareDeviceDraft} from './device-draft-assets.mjs';
 import {packagePanel} from './panel-assets.mjs';
@@ -57,6 +58,7 @@ try {
   const assets = join(temp, 'assets');
   packagePanel(root,assets);
   if(config.vars.PDF_DEVICE_DRAFT_ENABLED === 'true')prepareDeviceDraft(root,assets);
+  if(config.vars.XLSX_DEVICE_DRAFT_ENABLED === 'true')packageXlsxDraft(root,assets);
   const stagedAssets = ['--assets', assets];
 
   if (mode === '--verify-db') {
