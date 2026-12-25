@@ -12,26 +12,31 @@ export function validatePageSelection(v,count){if(!Array.isArray(v)||v.length<1|
 export function browserEvidence({sha256,byteLength,pageCount,pages}){
  if(!/^[a-f0-9]{64}$/.test(sha256)||!Number.isSafeInteger(byteLength)||byteLength<5||byteLength>12*1024*1024||!Number.isInteger(pageCount)||pageCount<1||pageCount>80||!Array.isArray(pages)||pages.length>pageCount)throw Error('evidence');
  let size=0;const selected=new Set();
- for(const p of pages){if(!Number.isInteger(p.page)||p.page<1||p.page>pageCount||selected.has(p.page)||!Array.isArray(p.lines)||p.lines.length>10000)throw Error('page');selected.add(p.page);for(const l of p.lines){if(typeof l.text!=='string'||l.text.length>10000||!Number.isSafeInteger(l.line)||l.line<1)throw Error('text');size+=new TextEncoder().encode(l.text).length;if(size>MAX_TEXT)throw Error('text-limit')}}
+ for(const p of pages){if(!Number.isInteger(p.page)||p.page<1||p.page>pageCount||selected.has(p.page)||!Array.isArray(p.lines)||p.lines.length>10000)throw Error('page');if(p.issues!==undefined&&(!Array.isArray(p.issues)||p.issues.length>1||p.issues.some(i=>i!=='rotated-text-review')))throw Error('page-issues');if(p.itemBlockLines!=null&&(!Array.isArray(p.itemBlockLines)||p.itemBlockLines.length>1000))throw Error('item-block-lines');if(p.drawingBlockLines!=null&&(!Array.isArray(p.drawingBlockLines)||p.drawingBlockLines.length>400||typeof p.drawingIncomplete!=='boolean'))throw Error('drawing-block-lines');selected.add(p.page);for(const l of [...p.lines,...(p.itemBlockLines??[]),...(p.drawingBlockLines??[])]){if(typeof l.text!=='string'||l.text.length>10000||!Number.isSafeInteger(l.line)||l.line<1)throw Error('text');size+=new TextEncoder().encode(l.text).length;if(size>MAX_TEXT)throw Error('text-limit')}}
  return {schema:'werkar-device-pdf-candidate-v1',sha256,byteLength,pageCount,pages,verified:false,priceComparable:false}
 }
 const table=/^(\d{1,3})\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+)\s+(\d+)\s+(.+?)\s+(\d+\.\d+)\s+(\d{1,3})\s+set\s+\d+(?:\.\d+)?\s*m²\s+\d+(?:\.\d+)?\s*(?:㎡|m²)\s+\$([\d,.]+)$/i;
 export function candidateRows(e,layout,selectedPages){
  if(e?.schema!=='werkar-device-pdf-candidate-v1'||e.verified!==false||!['item-block','inch-table','drawing-system'].includes(layout))throw Error('candidate');
  validatePageSelection(selectedPages,e.pageCount);
- const rows=[],issues=[],services=[],map=new Map();let header=false;
- const add=(row,dedup=false)=>{if(rows.length>=MAX_ROWS){issues.push('row-limit');return}const old=map.get(row.position);
+ const rows=[],issues=[],services=[],map=new Map(),serviceMap=new Map();let header=false;
+ const add=(row,dedup=false)=>{if(rows.length>=MAX_ROWS){issues.push('row-limit');return}if(serviceMap.has(row.position)){issues.push('duplicate-position');return}const old=map.get(row.position);
   if(old){if(dedup&&[old.qty,old.width,old.height,old.unit,old.description].join('|')===[row.qty,row.width,row.height,row.unit,row.description].join('|'))return;issues.push('duplicate-position');return}
   map.set(row.position,row);rows.push(row)};
  const geom=(w,h,u)=>({width:w,height:h,unit:u,geometry:[exact(w,u),exact(h,u)].every(Boolean)?exact(w,u)+'|'+exact(h,u):null});
  for(const page of selectedPages){const p=e.pages.find(x=>x.page===page);if(!p?.lines.length){issues.push('no-text');continue}
   if(p.lines.some(l=>bad(l.text))){issues.push('anomaly');continue}
-  const ls=p.lines.map(x=>x.text.trim());
+  if(p.issues?.length)issues.push(...p.issues);if(layout==='drawing-system'&&p.drawingIncomplete)issues.push('drawing-review');const ls=(layout==='item-block'&&p.itemBlockLines?p.itemBlockLines:layout==='drawing-system'&&p.drawingBlockLines?p.drawingBlockLines:p.lines).map(x=>x.text.trim());
   if(layout==='item-block'){
+   if(Object.hasOwn(p,'itemBlockLines')&&!p.itemBlockLines){issues.push('column-review');continue}
+   if(!ls.some(x=>/Item #:/i.test(x))){issues.push('position-review');continue}
+   // Do not infer reading order for mixed visual columns. An embedded or composite
+   // item marker/quantity/label can belong to another column; hold the page.
+   if(ls.some(x=>/Item #:/i.test(x)&&!/^Item #:\s*\d{1,3}$/i.test(x)||/Quantity:/i.test(x)&&!/^Quantity:\s*\d{1,3}$/i.test(x)||/Frame Dimensions:/i.test(x)&&!/^Frame Dimensions:$/i.test(x))){issues.push('column-review');continue}
    for(let i=0;i<ls.length;i++){const m=/^Item #:\s*(\d{1,3})$/i.exec(ls[i]);if(!m)continue;let end=i+1;while(end<ls.length&&!/^Item #:/i.test(ls[end]))end++;
     const block=ls.slice(i,end),q=block.map(x=>/^Quantity:\s*(\d{1,3})$/i.exec(x)).filter(Boolean),frames=block.flatMap((x,j)=>/^Frame Dimensions:$/i.test(x)?[j]:[]);
     if(q.length!==1||!qty(q[0][1])){issues.push('position-review');continue}
-    if(/^INSTALLATION$/i.test(block[1]||'')&&!frames.length){services.push({position:pos(m[1]),qty:qty(q[0][1]),page});continue}
+    if(/^INSTALLATION$/i.test(block[1]||'')&&!frames.length){const position=pos(m[1]),count=qty(q[0][1]),old=serviceMap.get(position);if(map.has(position)||old&&old.qty!==count){issues.push('duplicate-position');continue}if(!old){const service={position,qty:count,page};services.push(service);serviceMap.set(position,service)}continue}
     const dim=frames.length===1?/^W:\s*([\d ./]+)\s*x\s*H:\s*([\d ./]+)\s*(inch|in|mm|cm)$/i.exec(block[frames[0]+1]||''):null;
     if(!dim){issues.push('position-review');continue}const g=geom(dim[1].trim(),dim[2].trim(),dim[3].toLowerCase()==='inch'?'in':dim[3].toLowerCase());
     if(!g.geometry){issues.push('position-review');continue}add({position:pos(m[1]),description:block[1],qty:qty(q[0][1]),page,...g,amount:null},true)
@@ -53,7 +58,7 @@ export function candidateRows(e,layout,selectedPages){
  return {schema:'werkar-device-row-candidate-v1',rows,services,quantity:issues.length?null:rows.reduce((n,r)=>n+r.qty,0),issues:[...new Set(issues)],verified:false,priceComparable:false}
 }
 export function compareCandidates(a,b){
- const grouped=new Map();for(const [side,c] of [['request',a],['offer',b]])for(const r of c.rows){if(!r.geometry)continue;const k=r.geometry,g=grouped.get(k)||{requested:0,offered:0,rfqPositions:[],offerPositions:[]};g[side==='request'?'requested':'offered']+=r.qty;g[side==='request'?'rfqPositions':'offerPositions'].push(r.position);grouped.set(k,g)}
+ const grouped=new Map();if(a.quantity===null||b.quantity===null)return {schema:'werkar-device-comparison-draft-v1',requested:a.quantity,offered:b.quantity,difference:null,geometryCandidates:[],verified:false,priceComparable:false};for(const [side,c] of [['request',a],['offer',b]])for(const r of c.rows){if(!r.geometry)continue;const k=r.geometry,g=grouped.get(k)||{requested:0,offered:0,rfqPositions:[],offerPositions:[]};g[side==='request'?'requested':'offered']+=r.qty;g[side==='request'?'rfqPositions':'offerPositions'].push(r.position);grouped.set(k,g)}
  return {schema:'werkar-device-comparison-draft-v1',requested:a.quantity,offered:b.quantity,difference:a.quantity===null||b.quantity===null?null:b.quantity-a.quantity,geometryCandidates:[...grouped.values()],verified:false,priceComparable:false}
 }
 export function localCommercial(e,pages){
@@ -61,6 +66,7 @@ export function localCommercial(e,pages){
  if(pages.length)validatePageSelection(pages,e.pageCount);
  const fields=['currency','incoterm','destination','glassSupply','factoryGlazing','siteInstallation','freight','insurance','glassBreakage','tax','customs','unloading','grossWeight','netWeight','leadStart','leadEnd','leadDuration','validUntil'];
  const result=Object.fromEntries(fields.map(k=>[k,{value:null,page:null,conflict:false}]));
+ if(pages.some(n=>{const p=e.pages.find(x=>x.page===n);return !p?.lines.length||p.issues?.length||p.lines.some(l=>bad(l.text))}))return result;
  const names={'glass supply':'glassSupply','factory glazing':'factoryGlazing','site installation':'siteInstallation','freight':'freight','insurance':'insurance','glass breakage cover':'glassBreakage','tax':'tax','customs':'customs','unloading':'unloading'};
  const add=(k,v,p)=>{const z=result[k];if(z.conflict)return;if(z.value!==null&&z.value!==v){z.conflict=true;z.value=null;z.page=null}else{z.value=v;z.page=p}};
  for(const n of pages){const p=e.pages.find(x=>x.page===n);for(const l of p?.lines||[]){const s=l.text.trim();if(bad(s))continue;

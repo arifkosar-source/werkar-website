@@ -47,3 +47,31 @@ test('management entry link only appears when enabled and authorized, with four 
  assert.equal(deviceDraftLink(env,{roles:['finance']},new URL('https://stage.example/management?lang=tr')),null);
  for(const lang of ['tr','en','de','fr']){const x=deviceDraftLink(env,actor,new URL('https://stage.example/management?lang='+lang));assert.equal(x.href,'/management-pdf-draft/index.html?lang='+lang);assert.ok(x.label)}
 });
+
+test('mixed visual columns and rotated annotations hold quantities and geometry while preserving source candidates',()=>{
+ const e=ev([['Item #: 1   Item #: 2','Quantity: 1   Quantity: 2','Frame Dimensions:   Frame Dimensions:','W: 12 x H: 24 inch W: 14 x H: 28 inch'],['Item #: 3','SAMPLE','Quantity: 2','Frame Dimensions:','W: 12 x H: 24 inch']]);
+ const a=candidateRows(e,'item-block',[1,2]);
+ assert.deepEqual(a.issues,['column-review']);assert.equal(a.rows.length,1);assert.equal(a.quantity,null);
+ const b=ev([['Poz: 003, SAMPLE','Adt: 2']]);b.pages[0].issues=['rotated-text-review'];
+ const c=candidateRows(b,'drawing-system',[1]);assert.equal(c.quantity,null);assert.equal(c.rows.length,1);assert.ok(c.issues.includes('rotated-text-review'));
+ assert.deepEqual(compareCandidates(a,c).geometryCandidates,[]);
+ assert.equal(compareCandidates(a,c).difference,null);
+ const d=ev([['Currency CAD']]);d.pages[0].issues=['rotated-text-review'];
+ assert.equal(localCommercial(d,[1]).currency.value,null);
+});
+
+test('explicit installation service is deduplicated without contributing to item quantity; conflicts hold',()=>{
+ const item=['Item #: 1','SAMPLE','Quantity: 2','Frame Dimensions:','W: 12 x H: 24 inch'];
+ const service=['Item #: 2','INSTALLATION','Quantity: 1'];
+ const r=candidateRows(ev([[...item,...service,...service]]),'item-block',[1]);
+ assert.equal(r.quantity,2);assert.equal(r.services.length,1);assert.equal(r.services[0].page,1);
+ const bad=candidateRows(ev([[...item,...service,'Item #: 2','INSTALLATION','Quantity: 2']]),'item-block',[1]);assert.equal(bad.quantity,null);assert.ok(bad.issues.includes('duplicate-position'));
+});
+
+test('source drawing pairs preserve provenance but an incomplete page cannot supply a total or geometry comparison',()=>{
+ const e=ev([['Poz: 001, SAMPLE Poz: 002, SAMPLE','Adt: 1 Adt: 2']]);
+ e.pages[0].drawingBlockLines=[{line:1,text:'Poz: 001, SAMPLE'},{line:2,text:'Adt: 1'}];
+ e.pages[0].drawingIncomplete=true;
+ const r=candidateRows(e,'drawing-system',[1]);assert.equal(r.quantity,null);assert.equal(r.rows.length,1);assert.equal(r.rows[0].page,1);assert.equal(r.rows[0].geometry,null);assert.ok(r.issues.includes('drawing-review'));
+ const x=compareCandidates(r,r);assert.equal(x.difference,null);assert.deepEqual(x.geometryCandidates,[]);
+});
