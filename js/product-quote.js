@@ -25,7 +25,7 @@
     windows:['Highline Classic','Klasline Classic']
   };
   const showroom=window.werkarShowroomModels||{};
-  for(const key of ['doors','windows'])if(showroom[key]?.length)models[key]=showroom[key].map(row=>row.name);
+  for(const key of ['doors','windows'])if(showroom[key]?.length)models[key]=showroom[key].flatMap(row=>row.codedVariants?row.codedVariants.map(v=>row.brand+' '+v.code):[row.name]);
   // Kleidco 2026 mobile spread numbers. Each overview precedes its specification sheet.
   const ranges={
     'sliding-folding':[['Kleidco PANORAMA',28,28,77],['Kleidco SMART SLIDE',33,80,155]],
@@ -186,14 +186,16 @@
     const controls=node('div','',panel); controls.className='showroom-filters';
     const doorType=r=>r.series==='Lake'||r.series==='Mono Lake 2026'?'lacquer':
       ({'Ahşap kaplama':'veneer','PVC membran':'membrane','Melamin':'melamine','Panel':'panel','Laminant':'laminate','Aluminum–wood':'aluminium-wood','WPC':'wpc'})[r.series]||
-      (r.brand==='KLEIDCO'?'aluminium-system':'other-series');
+      (r.brand==='Kent Kapı'?'steel-compact':r.brand==='KLEIDCO'?'aluminium-system':'other-series');
     const types={
       lacquer:l('Lake','Lacquer','Lack','Laque'),veneer:l('Ahşap kaplama','Wood veneer','Holzfurnier','Placage bois'),
       membrane:l('PVC membran','PVC membrane','PVC-Membran','Membrane PVC'),melamine:l('Melamin','Melamine','Melamin','Mélaminé'),
       panel:l('Panel','Panel','Paneel','Panneau'),laminate:l('Laminant','Laminate','Laminat','Stratifié'),
       'aluminium-wood':l('Alüminyum–ahşap','Aluminium–wood','Aluminium–Holz','Aluminium–bois'),
+      'steel-compact':l('Çelik kapı · kompakt yüzey','Steel door · compact finish','Stahltür · Kompaktoberfläche','Porte acier · surface compacte'),
       wpc:'WPC','aluminium-system':l('Alüminyum kapı sistemleri','Aluminium door systems','Aluminium-Türsysteme','Systèmes de portes aluminium'),
       'other-series':l('Diğer katalog serileri (yüzey türü teyitli değil)','Other catalogue series (finish unconfirmed)','Weitere Katalogserien (Oberfläche unbestätigt)','Autres séries catalogue (finition non confirmée)')};
+    const hasDoorType=(r,k)=>r.surfaceVariants?r.surfaceVariants.some(v=>v.type===k):doorType(r)===k;
     const typeLabel=l('Kapı türü / yüzey','Door type / finish','Türart / Oberfläche','Type de porte / finition');
     const typeExplanations={
       lacquer:l('Lake, kapı yüzeyine uygulanan boyalı/lake bitişi ifade eder.','Lacquer describes a painted/lacquered door-surface finish.','Lack bezeichnet eine lackierte Türblattoberfläche.','La laque désigne une finition peinte/laquée de la surface de porte.'),
@@ -204,17 +206,32 @@
       laminate:l('Laminant, yüzeye uygulanan tabakalı dekoratif kaplamayı ifade eder.','Laminate describes a layered decorative surface finish.','Laminat bezeichnet einen schichtartigen dekorativen Oberflächenbelag.','Le stratifié désigne un revêtement décoratif en couches.'),
       'aluminium-wood':l('Alüminyum–ahşap, üreticinin iki malzemeyi bir araya getirdiği kapı ailesi adıdır.','Aluminium–wood is the manufacturer’s family designation combining the two materials.','Aluminium–Holz ist die Herstellerbezeichnung einer Familie, die beide Materialien verbindet.','Aluminium–bois est la famille du fabricant associant les deux matériaux.'),
       wpc:l('WPC, ahşap-plastik kompozit malzemeyi ifade eder. Katalogda farklı gövde tipleri bulunur.','WPC means wood–plastic composite. The catalogue lists different body types.','WPC bedeutet Holz-Kunststoff-Verbundwerkstoff. Der Katalog enthält unterschiedliche Konstruktionstypen.','WPC signifie composite bois-plastique. Le catalogue présente différents types de structure.'),
+      'steel-compact':l('Kent Urban kataloğu çelik kapı ailesini kompakt yüzey olarak tanımlar. Kompakt yüzey, reçine emdirilmiş katmanların preslenmesiyle oluşur.','The Kent Urban catalogue identifies these steel doors with a compact finish, made of pressed resin-impregnated layers.','Der Kent-Urban-Katalog beschreibt diese Stahltüren mit einer Kompaktoberfläche aus verpressten harzgetränkten Schichten.','Le catalogue Kent Urban identifie ces portes acier à surface compacte, formée de couches imprégnées de résine puis pressées.'),
       'aluminium-system':l('Alüminyum kapı sistemi, profil esaslı kapı ailesini ifade eder; profil ve açılım modele göre seçilir.','Aluminium door systems are profile-based door families; profile and opening depend on the model.','Aluminium-Türsysteme sind profilbasierte Türfamilien; Profil und Öffnung sind modellabhängig.','Les systèmes de portes aluminium sont des familles à profilés ; profil et ouverture dépendent du modèle.'),
       'other-series':l('Üreticinin katalog seri adları belgeli; yüzey malzemesi ve kullanım modele göre teyit edilir.','Catalogue series names are documented; finish and use require model-level confirmation.','Katalogserien sind belegt; Oberfläche und Nutzung müssen je Modell bestätigt werden.','Les noms de série sont documentés ; finition et usage sont à confirmer par modèle.')};
     let type=null,typeHelp=null;
+    let material='',materialStatus=null,materialButtons=null;
+    const materialLabels={all:l('Tümü','All','Alle','Tous'),aluminium:l('Alüminyum','Aluminium','Aluminium','Aluminium'),pvc:'PVC',wood:l('Ahşap','Wood','Holz','Bois'),melamine:l('Melamin kaplama','Melamine finish','Melaminbeschichtung','Finition mélaminée')};
+    const materialLabel=l('Malzeme / yüzey','Material / finish','Material / Oberfläche','Matériau / finition');
+    const materialGeneral=l('Malzeme, doğrulanmış pencere profilinin türünü gösterir. Melamin kaplama ayrı bir yüzey seçeneğidir; kasa malzemesi değildir.','Material identifies the verified window profile type. Melamine is a separate surface finish, not a frame material.','Das Material bezeichnet die bestätigte Fensterprofilart. Melamin ist eine separate Oberflächenoption, kein Rahmenmaterial.','Le matériau désigne le type de profilé de fenêtre vérifié. La mélamine est une finition de surface distincte, pas un matériau de cadre.');
+    if(product==='windows'){
+      const box=node('section','',panel);box.className='wk-window-materials';panel.insertBefore(box,controls);
+      node('h3',materialLabel,box);
+      materialButtons=node('div','',box);materialButtons.className='wk-material-buttons';materialButtons.setAttribute('role','group');materialButtons.setAttribute('aria-label',materialLabel);
+      for(const key of ['all','aluminium','pvc','wood','melamine']){
+        const b=node('button',materialLabels[key],materialButtons);b.type='button';b.dataset.material=key;
+        b.setAttribute('aria-pressed',String(key==='all'));b.onclick=()=>{material=key==='all'?'':key;render()};
+      }
+      materialStatus=node('p',materialGeneral,box);materialStatus.className='wk-material-status';materialStatus.setAttribute('role','status');
+    }
     if(product==='doors'){
       const typeBox=node('div','',panel);typeBox.className='showroom-filters';panel.insertBefore(typeBox,controls);
       const label=node('label',typeLabel+' ',typeBox);
       type=node('select','',label);type.setAttribute('aria-label',typeLabel);
       type.add(new Option(l('Tüm türler','All types','Alle Arten','Tous les types')+' · '+rows.length,''));
-      for(const [k,label] of Object.entries(types)){const n=rows.filter(r=>doorType(r)===k).length;if(n)type.add(new Option(label+' · '+n,k));}
+      for(const [k,label] of Object.entries(types)){const n=rows.filter(r=>hasDoorType(r,k)).length;if(n)type.add(new Option(label+' · '+n,k));}
       typeHelp=node('p','',panel);typeHelp.className='wk-type-note';typeHelp.setAttribute('role','status');panel.insertBefore(typeHelp,controls);
-      const note=node('p',l('Amerikan/çelik kapı, WC/oda kullanımı, 90 cm ölçü ve kasa seçeneği ürün bazında henüz doğrulanmadı. Ölçü, kullanım ve kasa üretici/proje teyidi gerektirir.','American-style/steel doors, WC/room use, 90 cm sizing and frame options are not yet verified by model. Confirm use, dimensions and frame with the manufacturer for the project.','Amerikanische/Stahltüren, WC-/Zimmernutzung, 90-cm-Maß und Zargenoptionen sind je Modell noch nicht bestätigt. Nutzung, Maße und Zarge sind projektbezogen mit dem Hersteller zu prüfen.','Portes américaines/acier, usage WC/pièce, largeur 90 cm et huisserie non encore vérifiés par modèle. Confirmer usage, dimensions et huisserie avec le fabricant pour le projet.'),panel);note.className='wk-type-note';panel.insertBefore(note,controls);
+      const note=node('p',l('Amerikan kapı henüz doğrulanmadı. VarioDor ölçü ve kilit seçenekleri katalog ailesine göre belirtilir; model, kasa ve kullanım üreticiyle teyit edilir.','American-style doors are not yet verified. VarioDor dimensions and locks are described at catalogue family level; confirm model, frame and use with the manufacturer.','Amerikanische Türen sind noch nicht bestätigt. VarioDor-Maße und Schlösser werden je Katalogfamilie angegeben; Modell, Zarge und Nutzung sind mit dem Hersteller zu prüfen.','Les portes américaines ne sont pas encore vérifiées. Les dimensions et serrures VarioDor sont indiquées par famille de catalogue ; modèle, huisserie et usage à confirmer auprès du fabricant.'),panel);note.className='wk-type-note';panel.insertBefore(note,controls);
     }
     const brand=node('select','',controls);brand.setAttribute('aria-label',l('Üretici','Manufacturer','Hersteller','Fabricant'));
     brand.add(new Option(l('Tüm üreticiler','All manufacturers','Alle Hersteller','Tous les fabricants'),''));
@@ -222,53 +239,145 @@
     const brandRows=allBrands.map(b=>[b,rows.filter(r=>r.brand===b)]);
     for(const [b] of brandRows)brand.add(new Option(b,b));
     const initial=params.get('brand');if(allBrands.includes(initial))brand.value=initial;
-    const vendorHeading=node('h3',l('Markalar','Manufacturers','Hersteller','Fabricants'),panel);panel.insertBefore(vendorHeading,controls);
-    const vendors=node('div','',panel);vendors.className='wk-vendor-grid';panel.insertBefore(vendors,controls);
-    const all=node('button',l('Tüm markalar','All manufacturers','Alle Hersteller','Tous les fabricants')+' · '+rows.length,vendors);all.type='button';all.dataset.brand='';
-    for(const [b,rs] of brandRows){
-      const v=node('button','',vendors);v.type='button';v.dataset.brand=b;
-      const row=rs.find(r=>r.file);if(row){const im=node('img','',v);im.src=row.file;im.alt='';im.loading='lazy';}
-      const name=node('strong',b,v);const countText=b==='TALI DOORS'?l(' ürün ailesi',' families',' Familien',' familles'):l(' katalog girdisi',' entries',' Katalogeinträge',' entrées');
-      node('span',rs.length+countText,v);
-    }
-    vendors.addEventListener('click',e=>{const button=e.target.closest('button[data-brand]');if(!button)return;brand.value=button.dataset.brand;search.value='';render();});
-
     const search=node('input','',controls);search.type='search';search.placeholder=l('Model veya seri ara','Search model or series','Modell oder Serie suchen','Rechercher un modèle ou une série');search.setAttribute('aria-label',search.placeholder);
     const count=node('p','',panel);count.setAttribute('role','status');
+    if(product==='doors')node('p',l('Kent Urban: 14 koleksiyon, 55 doğrulanmış katalog kodu. Kodlu görsel seçenekleri koleksiyon kartlarının içindedir.','Kent Urban: 14 collections, 55 verified catalogue codes. Coded image options are inside collection cards.','Kent Urban: 14 Kollektionen, 55 geprüfte Katalogcodes. Codierte Bildoptionen befinden sich in den Kollektionskarten.','Kent Urban : 14 collections, 55 codes catalogue vérifiés. Les illustrations par code figurent dans les fiches de collection.'),panel);
     const list=node('div','',panel);list.className='spec-cards showroom-model-grid';
     const kindLabels={'İç kapı':l('İç kapı','Interior door','Innentür','Porte intérieure'),'PVC profil':l('PVC profil','PVC profile','PVC-Profil','Profilé PVC'),'window-system':l('Alüminyum pencere sistemi','Aluminium window system','Aluminium-Fenstersystem','Système de fenêtre aluminium'),'shared-window-application':l('Pencere uygulaması · ortak kapı/pencere sistemi','Window application · shared door/window system','Fensteranwendung · gemeinsames Tür-/Fenstersystem','Application fenêtre · système commun porte/fenêtre'),'Kapı':l('Kapı sistemi','Door system','Türsystem','Système de porte'),'Katlanır kapı':l('Katlanır kapı','Folding door','Falttür','Porte pliante'),family:l('Kapı ailesi','Door family','Türfamilie','Famille de portes')};
     const seriesLabels={'Lake':l('Lake','Lacquer','Lack','Laque'),'Ahşap kaplama':l('Ahşap kaplama','Wood veneer','Holzfurnier','Placage bois'),'PVC membran':l('PVC membran','PVC membrane','PVC-Membran','Membrane PVC'),'Melamin':'Melamin','Laminant':l('Laminant','Laminate','Laminat','Stratifié'),'Panel':'Panel','Doğrama':l('Doğrama','Joinery','Rahmensystem','Menuiserie')};
     const fold=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
     function render(){
       list.replaceChildren();
+      if(materialButtons){
+        panel.dataset.wkWindowComparison=(!material||material==='pvc')&&(!brand.value||brand.value==='Enderpen')&&!search.value.trim()?'visible':'hidden';
+        for(const b of materialButtons.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.material===(material||'all')));
+        materialStatus.textContent=material==='wood'||material==='melamine'?l('Bu malzeme/yüzey için henüz doğrulanmış pencere katalog ürünü yok. Tedarikçi bilgisi doğrulandığında eklenecek.','No verified window catalogue item for this material/finish yet. It will be added when supplier evidence is verified.','Noch kein bestätigter Fenster-Katalogeintrag für dieses Material/diese Oberfläche. Nach Bestätigung durch den Lieferanten wird er ergänzt.','Aucun produit fenêtre vérifié pour ce matériau/cette finition. Il sera ajouté après vérification auprès du fournisseur.')+' '+materialGeneral:materialGeneral;
+      }
       if(typeHelp)typeHelp.textContent=type?.value?typeExplanations[type.value]:l('Bir kapı türü seçerek yüzeyin genel açıklamasını görün.','Select a door type to see a general finish explanation.','Wählen Sie eine Türart für eine allgemeine Oberflächenerklärung.','Sélectionnez un type de porte pour voir une explication générale de la finition.');
-      for(const b of vendors.querySelectorAll('button[data-brand]'))b.setAttribute('aria-pressed',String(b.dataset.brand===brand.value));
       const ordered=[];for(let n=0;n<Math.max(...brandRows.map(([,rs])=>rs.length));n++)for(const [,rs] of brandRows)if(rs[n])ordered.push(rs[n]);
-      const matching=ordered.filter(r=>(!brand.value||r.brand===brand.value)&&(!type?.value||doorType(r)===type.value)&&fold(r.name+' '+r.series).includes(fold(search.value)));
+      const matching=ordered.filter(r=>(!brand.value||r.brand===brand.value)&&(!type?.value||hasDoorType(r,type.value))&&(!material||r.material===material)&&fold(r.name+' '+r.series+' '+(r.codedVariants||[]).map(v=>v.code).join(' ')).includes(fold(search.value)));
       count.textContent=matching.length+' / '+rows.length;
+      if(!matching.length){
+        const empty=node('p',l('Bu seçimle eşleşen doğrulanmış katalog ürünü yok.','No verified catalogue item matches this selection.','Kein bestätigter Katalogeintrag entspricht dieser Auswahl.','Aucun article catalogue vérifié ne correspond à cette sélection.'),list);empty.className='wk-empty-models';
+        const clear=node('button',l('Filtreleri temizle','Clear filters','Filter zurücksetzen','Effacer les filtres'),list);clear.type='button';clear.className='wk-clear-filters';clear.onclick=()=>{material='';if(type)type.value='';brand.value='';search.value='';render();};
+      }
       for(const r of matching){
-        const art=node('article','',list);art.dataset.model=r.name;
+        const art=node('article','',list);art.dataset.model=r.name;let selectedCode=r.name;
         if(r.file){const a=node('a','',art);a.className='model-photo';a.href=r.file;
           const image=node('img','',a);image.src=r.file;image.alt=r.name;image.loading='lazy';node('span','＋ '+l('Büyüt','Enlarge','Vergrößern','Agrandir'),a);}
-        node('small',r.brand,art);node('h3',r.name,art);const info=(kindLabels[r.kind]||l('Katalog ürünü','Catalogue item','Katalogartikel','Article du catalogue'))+' · '+(seriesLabels[r.series]||r.series);node('p',info,art);
+        node('small',r.brand,art);const modelHeading=node('h3',r.name,art);
+        if(product==='windows'&&r.material){const mat=node('p',materialLabels[r.material],art);mat.className='wk-model-material';mat.dataset.material=r.material;mat.setAttribute('aria-label',materialLabel+': '+materialLabels[r.material]);}
+        const info=(kindLabels[r.kind]||l('Katalog ürünü','Catalogue item','Katalogartikel','Article du catalogue'))+' · '+(r.surfaceVariants?l('Lake / Ahşap kaplama','Lacquer / wood veneer','Lack / Holzfurnier','Laque / placage bois'):(seriesLabels[r.series]||r.series));node('p',info,art);
         if(product==='doors'){
           const k=doorType(r);
-          if(k!=='other-series')node('p',l('Katalog türü / yüzey: ','Catalogue type / finish: ','Katalogart / Oberfläche: ','Type catalogue / finition : ')+types[k]+'.',art);
+          if(r.surfaceVariants)node('p',l('Aynı katalog kodu iki yüzey serisinde yer alır.','The same catalogue code appears in two finish series.','Derselbe Katalogcode erscheint in zwei Oberflächenserien.','Le même code catalogue figure dans deux séries de finition.'),art);
+          else if(k!=='other-series')node('p',l('Katalog türü / yüzey: ','Catalogue type / finish: ','Katalogart / Oberfläche: ','Type catalogue / finition : ')+types[k]+'.',art);
           else node('p',l('Katalogda seri adı belgeli; yüzey ve kullanım ayrıca teyit edilir.','Catalogue series recorded; finish and use require confirmation.','Katalogserie belegt; Oberfläche und Nutzung separat bestätigen.','Série catalogue documentée ; finition et usage à confirmer.'),art);
         }
-        if(r.kind==='PVC profil')node('small',l('Seri görseli','Series image','Serienbild','Illustration de série'),art);
+        const imageLabel=r.file?(r.kind==='PVC profil'||r.brand==='KLEIDCO'?l('Katalog seri / sistem görseli','Catalogue series / system image','Katalog-Serien-/Systembild','Illustration de série / système du catalogue'):l('Katalog model görseli','Catalogue model image','Katalog-Modellbild','Illustration de modèle du catalogue')):l('Doğrulanmış model görseli yok','No verified model image','Kein bestätigtes Modellbild','Aucune illustration de modèle vérifiée');
+        node('small',imageLabel,art);
+        if(r.brand==='VarioDor'){
+          const mono=r.series==='Mono Lake 2026',reader='catalogs/turkey/variodor/'+(mono?'mono-lake-2026.html':'concept-2024.html');
+          node('p',l('Katalog ailesi kanat eni: 700 / 800 / 900 mm · Boy: 1980 / 2050 mm','Catalogue family leaf width: 700 / 800 / 900 mm · Height: 1980 / 2050 mm','Katalogfamilie Türblattbreite: 700 / 800 / 900 mm · Höhe: 1980 / 2050 mm','Largeur de vantail de la famille : 700 / 800 / 900 mm · Hauteur : 1980 / 2050 mm'),art);
+          const technical=node('details','',art);technical.className='wk-family-technical';
+          node('summary',l('Aileye ait ölçü / kasa / kilit bilgileri','Family dimensions / frame / lock details','Maße / Zarge / Schloss der Familie','Dimensions / huisserie / serrure de la famille'),technical);
+          node('p',l('900 mm kanat, 895 mm kasa içi, 966 mm kasa dışı; bitmiş duvar açıklığı 986–1076 mm. 90 cm kanat, 90 cm net geçiş anlamına gelmez.','900 mm leaf, 895 mm inner frame, 966 mm outer frame; finished wall opening 986–1076 mm. A 90 cm leaf does not mean a 90 cm clear passage.','900 mm Türblatt, 895 mm Zargeninnenmaß, 966 mm Außenmaß; fertige Wandöffnung 986–1076 mm. Ein 90-cm-Türblatt bedeutet nicht 90 cm lichte Durchgangsbreite.','Vantail 900 mm, intérieur du dormant 895 mm, extérieur 966 mm ; baie finie 986–1076 mm. Un vantail de 90 cm ne signifie pas un passage libre de 90 cm.'),technical);
+          node('p',mono?l('2200 mm boy proje bazında. Standart kasa boyutları: 100 / 120 / 160 / 220 mm. Pervaz çalışma payı 0–60 mm.','2200 mm height project-based. Standard frame sizes: 100 / 120 / 160 / 220 mm. Jamb adjustment 0–60 mm.','2200 mm Höhe projektbezogen. Standard-Zargenmaße: 100 / 120 / 160 / 220 mm. Verstellbereich 0–60 mm.','Hauteur 2200 mm sur projet. Dormants standard : 100 / 120 / 160 / 220 mm. Ajustement 0–60 mm.'):l('2200 / 2400 mm boy proje bazında. M-01, M-05 ve M-06 pervaz modelleri katalogda gösterilir.','2200 / 2400 mm heights project-based. M-01, M-05 and M-06 trim models shown in catalogue.','2200 / 2400 mm Höhen projektbezogen. Zierleistenmodelle M-01, M-05 und M-06 im Katalog.','Hauteurs 2200 / 2400 mm sur projet. Modèles de couvre-joints M-01, M-05 et M-06 présentés.'),technical);
+          if(mono)node('p',l('Oda ve WC kilidi: sessiz veya manyetik seçenek katalogda yer alır. Kapı kolu ve cam kapı takımına dahil değildir.','Room and WC locks: silent or magnetic options are listed. Handles and glass are excluded from the door set.','Zimmer- und WC-Schlösser: leise oder magnetische Optionen aufgeführt. Griffe und Glas nicht im Türset enthalten.','Serrures chambre et WC : options silencieuses ou magnétiques. Poignées et vitrage exclus du bloc-porte.'),technical);
+          node('p',l('Bu teknik tablo aile kapsamındadır; her model, renk, cam ve ölçü kombinasyonu teyit edilmelidir.','This table applies to the family; confirm each model, colour, glazing and size combination.','Diese Tabelle gilt für die Familie; jede Modell-, Farb-, Glas- und Maßkombination ist zu bestätigen.','Ce tableau concerne la famille ; chaque combinaison modèle, couleur, vitrage et dimension reste à confirmer.'),technical);
+          for(const page of mono?[51,52,53,54]:[177]){
+            const a=node('a',l('Katalog teknik sayfası','Catalogue technical page','Technische Katalogseite','Page technique du catalogue')+' '+page+' ↗',technical);a.href=reader+'?'+new URLSearchParams({lang,page});a.target='_blank';a.rel='noopener noreferrer';technical.append(' ');
+          }
+        }
+        if(r.brand==='Kent Kapı'){
+          const a=node('a',l('Çelik kapı / kompakt yüzey açıklaması','Steel door / compact finish description','Stahltür / Kompaktoberfläche','Porte acier / surface compacte')+' ↗',art);a.href='catalogs/turkey/kent-kapi-urban/30.jpg';a.target='_blank';a.rel='noopener noreferrer';
+        }
         if(r.thickness)node('p',l('Belgelenen kanat kalınlıkları (aileye göre)','Documented leaf thicknesses (by family)','Dokumentierte Türblattdicken (je Familie)','Épaisseurs documentées (selon la famille)')+': '+r.thickness,art);
         if(r.thicknessGroups){const groupLabels={skin:l('WPC yüzeyli','WPC skin','WPC-Deckschicht','Parement WPC'),hollow:l('Boşluklu WPC','Hollow WPC','WPC-Hohlprofil','WPC creux'),assembly:l('Montajlı WPC','Assembly WPC','WPC-Montagetür','WPC assemblé')};for(const [key,mm] of r.thicknessGroups)node('p',groupLabels[key]+': '+mm,art);}
         if(r.glazed)node('p',l('Camlı / camsız katalog seçenekleri','Glazed / solid catalogue options','Katalogoptionen mit / ohne Glas','Options catalogue vitrées / pleines'),art);
         const src=node('a',l('Kaynak ve teknik bilgi','Source and technical details','Quelle und technische Angaben','Source et données techniques')+' ↗',art);
         src.href=r.reader?r.reader+'?'+new URLSearchParams({lang,page:r.page}):r.source;src.target='_blank';src.rel='noopener noreferrer';
         const photo=art.querySelector('.model-photo');if(photo){
-          photo.dataset.modelInfo=info+(r.kind==='PVC profil'?' · '+l('Seri görseli','Series image','Serienbild','Illustration de série'):'');
+          photo.dataset.modelInfo=info+(r.material?' · '+materialLabels[r.material]:'')+' · '+imageLabel;
           photo.dataset.modelSource=src.href;photo.dataset.modelSourceLabel=src.textContent;
+        }
+        if(photo&&r.colourVariants?.length){
+          const names={
+            pearl:l('İnci Beyaz','Pearly White','Perlweiß','Blanc nacré'),
+            beige:l('Doğal Bej','Natural Beige','Naturbeige','Beige naturel'),
+            silk:l('İpek Gri','Silk Gray','Seidengrau','Gris soie'),
+            natural:l('Naturel Gri','Natural Gray','Naturgrau','Gris naturel')};
+          const palette=node('div','',art);palette.className='wk-colour-palette';
+          art.insertBefore(palette,art.querySelector('.wk-family-technical')||src);
+          node('strong',l('Katalog renkleri','Catalogue colours','Katalogfarben','Couleurs du catalogue'),palette);
+          const buttons=node('div','',palette);buttons.className='wk-colour-buttons';buttons.setAttribute('role','group');buttons.setAttribute('aria-label',l('Katalog görseli rengini seç','Choose catalogue image colour','Farbe des Katalogbildes wählen','Choisir la couleur de l’illustration catalogue'));
+          const selected=node('p','',palette);selected.className='wk-colour-selected';selected.setAttribute('role','status');
+          node('small',l('Görsel seçimi yalnız gösterim içindir. Teklif listesine model eklenir; renk ve cam ayrıca teyit edilir.','Image selection is for viewing only. The quote list stores the model; colour and glazing are confirmed separately.','Die Bildauswahl dient nur der Ansicht. Die Angebotsliste speichert das Modell; Farbe und Verglasung separat bestätigen.','Le choix de l’illustration sert à la visualisation. La sélection enregistre le modèle ; couleur et vitrage à confirmer séparément.'),palette);
+          const options=[];
+          function selectColour(variant){
+            const label=names[variant.key];
+            const image=photo.querySelector('img');
+            image.src=variant.file;image.alt=r.name+' · '+label;photo.href=variant.file;
+            src.href=r.reader+'?'+new URLSearchParams({lang,page:variant.page});
+            photo.dataset.modelSource=src.href;photo.dataset.modelInfo=info+' · '+imageLabel+' · '+label+' · '+l('Katalog sayfası','Catalogue page','Katalogseite','Page catalogue')+' '+variant.page;
+            selected.textContent=label+' · '+l('katalog sayfası','catalogue page','Katalogseite','page catalogue')+' '+variant.page;
+            for(const [button,v] of options)button.setAttribute('aria-pressed',String(v.key===variant.key));
+          }
+          for(const variant of r.colourVariants){
+            if(!Object.hasOwn(names,variant.key))continue;
+            const button=node('button','',buttons);button.type='button';button.dataset.colour=variant.key;button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',names[variant.key]);
+            const swatch=node('img','',button);swatch.src='images/catalogue-products/variodor-mono-colours/swatch-'+variant.key+'.webp';swatch.alt='';swatch.loading='lazy';
+            node('span',names[variant.key],button);options.push([button,variant]);button.onclick=()=>selectColour(variant);
+          }
+          const defaultVariant=r.colourVariants.find(v=>v.key===r.photoColour)||r.colourVariants[0];selectColour(defaultVariant);
+        }
+        if(photo&&r.codedVariants?.length){
+          const block=node('div','',art);block.className='wk-colour-palette wk-coded-variants';art.insertBefore(block,src);
+          node('strong',l('Katalog kodlu görsel seçenekleri','Catalogue-coded image options','Katalogcodierte Bildoptionen','Illustrations par code catalogue'),block);
+          const buttons=node('div','',block);buttons.className='wk-coded-buttons';buttons.setAttribute('role','group');buttons.setAttribute('aria-label',l('Üretici katalog kodunu seç','Choose manufacturer catalogue code','Hersteller-Katalogcode auswählen','Choisir le code catalogue fabricant'));
+          const selected=node('p','',block);selected.className='wk-colour-selected';selected.setAttribute('role','status');
+          node('small',l('Her kodun üretici kataloğundaki görseli gösterilir. Aynı koleksiyonun kodlu seçenekleri ayrı tasarım sayılmaz. Seçilen kod teklif listesine eklenir; ölçü ve stok ayrıca teyit edilir.','Each code uses its actual manufacturer catalogue image. Coded options in one collection are not counted as different designs. The selected code is added to the quote list; confirm dimensions and stock separately.','Jeder Code zeigt das Original-Katalogbild. Codierte Optionen einer Kollektion zählen nicht als eigene Designs. Der gewählte Code wird der Angebotsliste hinzugefügt; Maße und Bestand separat bestätigen.','Chaque code affiche son illustration catalogue d’origine. Les options codées d’une collection ne sont pas comptées comme des designs distincts. Le code choisi est ajouté à la sélection ; dimensions et stock à confirmer.'),block);
+          const options=[];
+          let addButton=null;
+          function selectCode(variant){
+            selectedCode=r.brand+' '+variant.code;
+            art.dataset.model=selectedCode;modelHeading.textContent=r.brand+' '+r.collection+' · '+variant.code;
+            const image=photo.querySelector('img');image.src=variant.file;image.alt=selectedCode;photo.href=variant.file;src.href=variant.source;
+            photo.dataset.modelSource=src.href;photo.dataset.modelInfo=info+' · '+imageLabel+' · '+variant.code+' · '+l('Katalog sayfası','Catalogue page','Katalogseite','Page catalogue')+' '+variant.page;
+            selected.textContent=variant.code+' · '+l('katalog sayfası','catalogue page','Katalogseite','page catalogue')+' '+variant.page;
+            if(addButton)addButton.textContent=l('Teklif listesine ekle','Add to quote list','Zur Angebotsliste hinzufügen','Ajouter à la sélection');
+            for(const [button,v] of options)button.setAttribute('aria-pressed',String(v.code===variant.code));
+          }
+          for(const variant of r.codedVariants){
+            const button=node('button','',buttons);button.type='button';button.dataset.code=variant.code;button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',variant.code);
+            const thumb=node('img','',button);thumb.src=variant.file;thumb.alt='';thumb.loading='lazy';
+            node('span',variant.code,button);options.push([button,variant]);button.onclick=()=>selectCode(variant);
+          }
+          const q=fold(search.value),matches=q?r.codedVariants.filter(v=>fold(r.brand+' '+v.code).includes(q)):[];
+          selectCode(matches.length===1?matches[0]:r.codedVariants[0]);art.onwerkarSetAddButton=b=>{addButton=b};
+        }
+        if(photo&&r.surfaceVariants?.length){
+          const block=node('div','',art);block.className='wk-colour-palette wk-surface-variants';art.insertBefore(block,src);
+          node('strong',l('Katalogdaki iki yüzey görseli','Two catalogue finish images','Zwei Katalog-Oberflächenbilder','Deux illustrations de finition catalogue'),block);
+          const buttons=node('div','',block);buttons.className='wk-coded-buttons';buttons.setAttribute('role','group');buttons.setAttribute('aria-label',l('Yüzey görselini seç','Choose finish image','Oberflächenbild auswählen','Choisir la finition'));
+          const selected=node('p','',block);selected.className='wk-colour-selected';selected.setAttribute('role','status');
+          node('small',l('İki katalog kaydı aynı PKS 012 kodunu taşır. Yüzey seçimi görseldir; teklif listesi model kodunu kaydeder. Üreticiden ayrı referans ve yüzey teyidi alınır.','Both catalogue entries use PKS 012. Finish selection is visual; the quote list records the model code. Confirm distinct references and finish with manufacturer.','Beide Katalogeinträge tragen PKS 012. Die Oberflächenauswahl ist visuell; die Angebotsliste speichert den Modellcode. Separate Referenz und Oberfläche beim Hersteller bestätigen.','Les deux entrées catalogue portent PKS 012. Le choix de finition est visuel ; la sélection enregistre le code modèle. Référence et finition à confirmer auprès du fabricant.'),block);
+          const options=[];
+          function selectSurface(variant){
+            const image=photo.querySelector('img');image.src=variant.file;image.alt=r.name+' · '+types[variant.type];photo.href=variant.file;src.href=variant.source;
+            photo.dataset.modelSource=src.href;photo.dataset.modelInfo=info+' · '+imageLabel+' · '+types[variant.type];
+            selected.textContent=types[variant.type]+' · '+l('katalog sayfası','catalogue page','Katalogseite','page catalogue')+' '+variant.page;
+            for(const [button,v] of options)button.setAttribute('aria-pressed',String(v.type===variant.type));
+          }
+          for(const variant of r.surfaceVariants){
+            const button=node('button','',buttons);button.type='button';button.dataset.surface=variant.type;button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',types[variant.type]);
+            const thumb=node('img','',button);thumb.src=variant.file;thumb.alt='';thumb.loading='lazy';node('span',types[variant.type],button);options.push([button,variant]);button.onclick=()=>selectSurface(variant);
+          }
+          selectSurface(r.surfaceVariants.find(v=>v.type===type?.value)||r.surfaceVariants[0]);
         }
         if(r.manufacturerSource){const manufacturer=node('a',l('Üretici doğrulaması','Manufacturer verification','Herstellerangabe','Source fabricant')+' ↗',art);manufacturer.href=r.manufacturerSource;manufacturer.target='_blank';manufacturer.rel='noopener noreferrer';}
         const add=node('button',l('Teklif listesine ekle','Add to quote list','Zur Angebotsliste hinzufügen','Ajouter à la sélection'),art);
-        add.type='button';add.className='showroom-add';add.onclick=()=>{document.getElementById('quote-list')?.onwerkaradd?.(product+':'+r.name);add.textContent=l('Listeye eklendi','Added to list','Zur Liste hinzugefügt','Ajouté à la sélection')};
+        add.type='button';add.className='showroom-add';art.onwerkarSetAddButton?.(add);add.onclick=()=>{document.getElementById('quote-list')?.onwerkaradd?.(product+':'+selectedCode);add.textContent=l('Listeye eklendi','Added to list','Zur Liste hinzugefügt','Ajouté à la sélection')};
       }
     }
     brand.onchange=search.oninput=render;if(type)type.onchange=render;render();
@@ -286,7 +395,7 @@
           if(document.documentElement.lang!==lang||panel.dataset.lang!==lang)return;
           const root=lang==='tr'?doc:doc.getElementById('lang-'+lang).content;
           const table=root.querySelector('#pencereler table')?.cloneNode(true);
-          if(table)panel.append(table);
+          if(table){table.classList.add('wk-window-comparison');panel.append(table);}
         }
       }return;
     }
@@ -336,6 +445,23 @@
         const url=new URL(online.href);
         url.searchParams.set('basket',[...basket].join('|'));
         online.href=url.href;
+        // The separately deployed online-form site may have an older catalogue.
+        // Do not claim that every chosen code was carried over to that site.
+        if(!document.getElementById('quote-basket-transfer')){
+          const selectedText=listLabels[i][0]+'\n'+[...basket].map(id=>'• '+label(id,i)).join('\n')+'\n';
+          const box=document.createElement('div');box.id='quote-basket-transfer';box.style.margin='12px 0';
+          const note=document.createElement('p');note.className='small';note.textContent=[
+            'Çevrimiçi formda ürün kodlarının tamamının göründüğünü kontrol edin. Eksikse listeyi kopyalayıp mesaj alanına yapıştırın.',
+            'Check that all product codes appear in the online form. If any are missing, copy the list and paste it into the message field.',
+            'Prüfen Sie, ob alle Produktcodes im Online-Formular erscheinen. Falls etwas fehlt, kopieren Sie die Liste in das Nachrichtenfeld.',
+            'Vérifiez que tous les codes produits figurent dans le formulaire en ligne. Si nécessaire, copiez la liste dans le champ message.'
+          ][i];
+          const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent=['Ürün listesini kopyala','Copy product list','Produktliste kopieren','Copier la liste de produits'][i];
+          const status=document.createElement('p');status.className='small';status.setAttribute('role','status');
+          copy.onclick=async()=>{try{await navigator.clipboard.writeText(selectedText);status.textContent=['Liste kopyalandı','List copied','Liste kopiert','Liste copiée'][i];}
+            catch{field.focus();field.select();status.textContent=['Listeyi mesaj alanından elle kopyalayın.','Copy the list manually from the message field.','Kopieren Sie die Liste manuell aus dem Nachrichtenfeld.','Copiez manuellement la liste depuis le champ message.'][i];}};
+          box.append(note,copy,status);online.after(box);
+        }
       }
       return;
     }

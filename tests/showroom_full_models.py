@@ -16,7 +16,7 @@ with sync_playwright() as w:
     if route.request.method!='GET':return route.abort()
     return route.fulfill(path=str(f)) if u.netloc=='werkar.test' and f.is_relative_to(root) and f.is_file() else route.abort()
    p.route('**/*',serve)
-   for category,number,model in [('doors',99,'VarioDor Atlas'),('windows',12,'Highline Classic')]:
+   for category,number,model in [('doors',107,'VarioDor Atlas'),('windows',12,'Highline Classic')]:
     p.goto(base+'product-detail.html?product='+category+'&lang='+lang+'#specs',wait_until='domcontentloaded')
     expect(p.locator('.showroom-model-grid article')).to_have_count(number)
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -36,7 +36,7 @@ with sync_playwright() as w:
     expect(p.locator('.showroom-model-grid article')).to_have_count(1)
     a=p.locator('.showroom-model-grid article')
     expect(a).to_have_attribute('data-model',model)
-    img=a.locator('img');img.scroll_into_view_if_needed()
+    img=a.locator('.model-photo img');img.scroll_into_view_if_needed()
     expect(img).to_be_visible()
     assert img.evaluate('(x)=>x.complete && x.naturalWidth>0')
     a.locator('.model-photo').click()
@@ -44,9 +44,9 @@ with sync_playwright() as w:
     expect(p.locator('#model-info')).to_be_visible()
     expect(p.locator('#model-source')).to_be_visible()
     p.locator('#model-view button').click()
-    a.locator('button').click()
+    a.locator('.showroom-add').click()
     expect(p.locator('#quote-list li')).to_have_count(1 if category=='doors' else 2)
-    assert p.locator('#quote-list select option').count()==number+1
+    assert p.locator('#quote-list select option').count()==(149 if category=='doors' else number+1)
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
    p.locator('#quote-list .list-links a').last.click()
    p.wait_for_selector('#message')
