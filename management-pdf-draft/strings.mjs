@@ -38,3 +38,10 @@ advanced:['Gelişmiş kaynak seçenekleri','Advanced source options','Erweiterte
 subtotal:['Ara toplam','Subtotal','Zwischensumme','Sous-total'],discount:['İndirim','Discount','Rabatt','Remise'],netTotal:['Net toplam','Net total','Nettosumme','Total net'],taxAmount:['Vergi tutarı','Tax amount','Steuerbetrag','Montant de taxe'],total:['Belgedeki genel toplam','Document grand total','Gesamtsumme laut Dokument','Total général du document'],reportedQty:['Belgede belirtilen adet','Reported quantity','Angegebene Menge','Quantité déclarée'],
 stepOffers:['En az iki tedarikçi PDF’si ekleyin; üçüncü isteğe bağlı.','Add at least two supplier PDFs; the third is optional.','Mindestens zwei Lieferanten-PDFs hinzufügen; das dritte ist optional.','Ajoutez au moins deux offres PDF ; la troisième est facultative.'],
 stepCompare:['Tüm teklifleri otomatik olarak yan yana inceleyin.','Automatically review all offers side by side.','Alle Angebote automatisch nebeneinander prüfen.','Examinez automatiquement toutes les offres côte à côte.'],compare:['Teklifleri karşılaştır','Compare offers','Angebote vergleichen','Comparer les offres']});
+
+Object.assign(copy,{
+ duplicateFiles:['Aynı PDF birden fazla alana seçilmiş. Fiyat talebi ve farklı teklifleri ayrı seçin.','The same PDF was selected more than once. Select the request and distinct offers.','Dieselbe PDF wurde mehrfach ausgewählt. Anfrage und unterschiedliche Angebote separat wählen.','Le même PDF a été sélectionné plusieurs fois. Choisissez la demande et des offres distinctes.'],
+ partialRead:['Kısmi okuma · okunan sayfa','Partial reading · pages read','Teilweise gelesen · Seiten','Lecture partielle · pages lues'],
+ unreadablePages:['Okunamayan / görsel sayfalar','Unreadable / image pages','Nicht lesbare / Bildseiten','Pages illisibles / images'],
+ 'request-review':['Fiyat talebi pozisyonları bulunamadı. Doğru belgeyi seçtiğinizi kontrol edin.','Request positions not found. Check that this is the correct document.','Anfragepositionen nicht gefunden. Bitte Dokument prüfen.','Positions de demande introuvables. Vérifiez le document.']
+});

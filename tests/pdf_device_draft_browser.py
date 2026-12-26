@@ -95,6 +95,10 @@ try:
                     r=route.request
                     if r.method!='GET' or not r.url.startswith(origin+'/management-pdf-draft/'):
                         denied.append(r.url);route.abort()
+                    elif r.url.endswith('/pdf-engine.mjs'):
+                        source=(ROOT/'management-pdf-draft/pdf-engine.mjs').read_text()
+                        source=source.replace('const remaining=budget-(Date.now()-started);','if(partial&&n===3&&globalThis.__WERKAR_TEST_PAGE_FAILURE)throw Error("synthetic-page-error");const remaining=budget-(Date.now()-started);')
+                        route.fulfill(status=200,body=source,content_type='text/javascript')
                     else:route.continue_()
                 page.route('**/*',restrict)
                 page.goto(origin+'/management-pdf-draft/index.html?lang='+lang)
@@ -113,6 +117,17 @@ try:
                 assert '999.00' not in page.locator('#commercial').inner_text()
                 expect(page.locator('#commercial tr').nth(1)).to_contain_text('CAD')
                 expect(page.locator('#commercial tr').nth(1)).to_contain_text('USD')
+                page.evaluate('globalThis.__WERKAR_TEST_PAGE_FAILURE=true')
+                page.locator('#compare').click()
+                expect(page.locator('#overview article').first.locator('.warning')).to_contain_text('2/3')
+                expect(page.locator('#commercial tr').nth(1)).to_contain_text('CAD')
+                unknown={'tr':'Belirsiz','en':'Unknown','de':'Unklar','fr':'Inconnu'}[lang]
+                assert page.locator('#overview .value').first.inner_text().endswith(unknown)
+                page.evaluate('globalThis.__WERKAR_TEST_PAGE_FAILURE=false')
+                page.locator('#third-file').set_input_files(d/'summary.pdf')
+                expect(page.locator('#third-open')).to_be_enabled()
+                page.locator('#compare').click();expect(page.locator('#result')).to_be_hidden()
+                expect(page.locator('#status')).not_to_be_empty()
                 page.locator('#third-file').set_input_files(d/'table.pdf')
                 expect(page.locator('#third-open')).to_be_enabled()
                 page.locator('#compare').click();expect(page.locator('#overview article')).to_have_count(4)

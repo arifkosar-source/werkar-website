@@ -79,7 +79,7 @@ export function manualCommercialCandidate({field,value,page,selectedPages,pageCo
  if(choices&&!choices.includes(clean))throw Error('manual-invalid');
  return {field,value:clean,page,manual:true,verified:false,priceComparable:false}
 }
-export function localCommercial(e,pages,readableOnly=false){
+export function localCommercial(e,pages,readableOnly=false,request=false){
  if(e?.schema!=='werkar-device-pdf-candidate-v1')throw Error('candidate');
  if(pages.length)validatePageSelection(pages,e.pageCount);
  const result=Object.fromEntries(commercialFields.map(k=>[k,{value:null,page:null,conflict:false}]));
@@ -88,6 +88,18 @@ export function localCommercial(e,pages,readableOnly=false){
  const names={'glass supply':'glassSupply','factory glazing':'factoryGlazing','site installation':'siteInstallation','freight':'freight','insurance':'insurance','glass breakage cover':'glassBreakage','tax':'tax','customs':'customs','unloading':'unloading'};
  const add=(k,v,p)=>{const z=result[k];if(z.conflict)return;if(z.value!==null&&z.value!==v){z.conflict=true;z.value=null;z.page=null}else{z.value=v;z.page=p}};
  for(const n of pages){const p=e.pages.find(x=>x.page===n);for(const l of p?.lines||[]){const s=l.text.trim();if(bad(s))continue;
+  if(request){
+   if(/^Base quotation:\s*DAP,\s*Incoterms 2020\b/i.test(s))add('incoterm','DAP',n);
+   if(/^Door-to-door cargo insurance is mandatory\b/i.test(s))add('insurance','required',n);
+   if(/^Include and itemize export crating,.*international freight/i.test(s))add('freight','required',n);
+  }else{
+   if(/(?:^|\s)Supply Only\s*$/i.test(s))add('siteInstallation','excluded',n);
+   if(/✕\s*Factory glazing\b/i.test(s))add('factoryGlazing','excluded',n);
+   if(/✕\s*Installation labor\b/i.test(s))add('siteInstallation','excluded',n);
+   if(/Site survey, shipping insurance, customs clearance and duties at destination are not included\.?/i.test(s)){add('insurance','excluded',n);add('customs','excluded',n)}
+  }
+  let date=/^Prices valid until\s+([A-Za-z]{3,9}\s+\d{1,2}\s+\d{4})\.?$/i.exec(s);if(date)add('validUntil',date[1],n);
+  date=/^Validity\s+(.{1,120})$/i.exec(s);if(date)add('validUntil',date[1],n);
   let m=/^(?:Quotation currency:|Currency)\s*:?\s*(CAD|USD|EUR|TRY|CNY|GBP)\b/i.exec(s);if(m){add('currency',m[1].toUpperCase(),n);if(/VAT excluded/i.test(s))add('tax','excluded',n);continue}
   m=/^Delivery term\s*:?\s+(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)\b/i.exec(s);if(m){add('incoterm',m[1].toUpperCase(),n);continue}
   const money='(-?\\$?\\s*[0-9][0-9,]*\\.[0-9]{2})';

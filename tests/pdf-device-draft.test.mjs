@@ -90,3 +90,10 @@ test('labelled supplier aggregate totals do not imply currency from dollar sign,
  const d=localCommercial(ev([['Currency USD — VAT excluded (export)','Delivery term EXW Sample','QTY (pcs) AMOUNT (USD)','TOTAL 3 4.50 10.00 890.00','GRAND TOTAL (USD, VAT 890.00']]),[1]);assert.equal(d.reportedQty.value,'3');assert.equal(d.total.value,'890.00');assert.equal(d.currency.value,'USD');assert.equal(d.tax.value,'excluded');
  const x=localCommercial(ev([['Total 1,000.00'],['Total 2,000.00']]),[1,2]);assert.ok(x.total.conflict);assert.equal(x.total.value,null);
 });
+test('explicit request terms and supplier exclusions are role-sensitive and retain source candidates only',()=>{
+ const e=ev([['Base quotation: DAP, Incoterms 2020. If possible, provide an alternative DDP quotation including Canadian import','Door-to-door cargo insurance is mandatory. Clearly specify coverage','Include and itemize export crating, loading, international freight']]);
+ const r=localCommercial(e,[1],true,true);assert.equal(r.incoterm.value,'DAP');assert.equal(r.insurance.value,'required');assert.equal(r.freight.value,'required');
+ assert.equal(localCommercial(e,[1],true,false).incoterm.value,null);
+ const s=localCommercial(ev([['Customer: Sample Supply Only','Prices valid until Jan 1 2027.','✕ Factory glazing','Site survey, shipping insurance, customs clearance and duties at destination are not included.']]),[1],true,false);
+ assert.equal(s.siteInstallation.value,'excluded');assert.equal(s.factoryGlazing.value,'excluded');assert.equal(s.insurance.value,'excluded');assert.equal(s.customs.value,'excluded');assert.equal(s.validUntil.value,'Jan 1 2027');
+});

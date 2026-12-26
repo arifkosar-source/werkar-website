@@ -83,11 +83,17 @@ export async function openLocalPdf(file){
   // Explicit module worker; no fake-worker fallback into the main UI thread.
   port=new Worker(workerUrl,{type:'module'});worker=PDFWorker.create({port});task=getDocument({data:bytes,worker,isEvalSupported:false,enableScripting:false,useWasm:false,disableRange:true,disableStream:true,disableAutoFetch:true,maxImageSize:4_000_000,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,enableXfa:false,stopAtErrors:true,useSystemFonts:true,verbosity:0});
   task.onPassword=()=>{void close()};doc=await timed(task.promise);if(doc.numPages<1||doc.numPages>MAX_PAGES)throw Error('page-limit');
-  async function evidence(selected){
-   if(closed)throw Error('closed');const list=validatePageSelection(selected,doc.numPages),pages=[];let size=0,rawSize=0,started=Date.now();
-   try{for(const n of list){const page=await timed(doc.getPage(n),Math.max(1,TIME-(Date.now()-started)));const content=await timed(page.getTextContent(),Math.max(1,TIME-(Date.now()-started)));const {lines,issues,itemBlockLines,drawingBlockLines,drawingIncomplete,rawBytes}=linesFromItems(content.items);rawSize+=rawBytes;if(rawSize>MAX_TEXT)throw Error('text-limit');for(const l of [...lines,...(itemBlockLines??[]),...drawingBlockLines]){size+=new TextEncoder().encode(l.text).length;if(size>MAX_TEXT)throw Error('text-limit')}pages.push({page:n,lines,issues,itemBlockLines,drawingBlockLines,drawingIncomplete});page.cleanup()}
-    return browserEvidence({sha256:digest,byteLength:file.size,pageCount:doc.numPages,pages})
-   }catch(e){throw e}
+  async function evidence(selected,{partial=false}={}){
+   if(closed)throw Error('closed');const list=validatePageSelection(selected,doc.numPages),pages=[],failed=[];let size=0,rawSize=0,started=Date.now(),budget=partial?90000:TIME;
+   for(const n of list){let page;try{
+    const remaining=budget-(Date.now()-started);if(remaining<=0)throw Error('timeout');
+    page=await timed(doc.getPage(n),Math.min(partial?12000:TIME,remaining));const content=await timed(page.getTextContent(),Math.max(1,Math.min(partial?12000:TIME,budget-(Date.now()-started))));const {lines,issues,itemBlockLines,drawingBlockLines,drawingIncomplete,rawBytes}=linesFromItems(content.items);
+    const bytes=[...lines,...(itemBlockLines??[]),...drawingBlockLines].reduce((sum,l)=>sum+new TextEncoder().encode(l.text).length,0);
+    if(rawSize+rawBytes>MAX_TEXT||size+bytes>MAX_TEXT)throw Error('text-limit');rawSize+=rawBytes;size+=bytes;
+    pages.push({page:n,lines,issues,itemBlockLines,drawingBlockLines,drawingIncomplete});
+   }catch(e){if(!partial)throw e;failed.push(n)}finally{try{page?.cleanup()}catch{}}}
+   const out=browserEvidence({sha256:digest,byteLength:file.size,pageCount:doc.numPages,pages:pages.sort((a,b)=>a.page-b.page)});
+   return {...out,failedPages:failed.sort((a,b)=>a-b),emptyPages:pages.filter(p=>!p.lines.length).map(p=>p.page)}
   }
   async function render(n,canvas){if(closed||!Number.isInteger(n)||n<1||n>doc.numPages)throw Error('page');let renderTask;try{const page=await timed(doc.getPage(n));const v=page.getViewport({scale:1});if(!Number.isFinite(v.width)||!Number.isFinite(v.height)||v.width<=0||v.height<=0)throw Error('size');
     const scale=Math.min(2,(MAX_SIDE-2)/Math.max(v.width,v.height)),viewport=page.getViewport({scale});canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);if(canvas.width<1||canvas.height<1||canvas.width>MAX_SIDE||canvas.height>MAX_SIDE)throw Error('size');
