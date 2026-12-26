@@ -24,8 +24,8 @@ with sync_playwright() as w:
    expect(p.locator('#wk-category-entry')).to_have_count(0)
    expect(p.locator('#urunler .category-grid a.category')).to_have_count(15)
    p.locator('#urunler .category[href*="product=doors"]').click(position={'x':20,'y':20})
-   expect(p.locator('.showroom-model-grid article')).to_have_count(107)
-   typ=p.locator('.showroom-filters select').first;typ.select_option('lacquer');expect(p.locator('.showroom-model-grid article')).to_have_count(42);typ.select_option('wpc');expect(p.locator('.showroom-model-grid article')).to_have_count(1);typ.select_option('');expect(p.locator('.showroom-model-grid article')).to_have_count(107)
+   expect(p.locator('.showroom-model-grid article')).to_have_count(104)
+   typ=p.locator('.showroom-filters select').first;typ.select_option('lacquer');expect(p.locator('.showroom-model-grid article')).to_have_count(42);typ.select_option('wpc');expect(p.locator('.showroom-model-grid article')).to_have_count(1);typ.select_option('');expect(p.locator('.showroom-model-grid article')).to_have_count(104)
    p.goto(base+home+'?lang='+lang,wait_until='domcontentloaded')
    # The original E-catalogue and showroom links from the home page both lead to clear categories.
    catalog_link=p.locator('main a[href*="catalogues.html"]').first
@@ -33,22 +33,22 @@ with sync_playwright() as w:
    expect(p.locator('#wk-category-entry .wk-category-choice')).to_have_count(3)
    expect(p.locator('.wk-global-grid')).to_be_hidden()
    p.locator('#wk-category-entry [data-category=doors]').click()
-   expect(p.locator('.showroom-model-grid article')).to_have_count(107)
+   expect(p.locator('.showroom-model-grid article')).to_have_count(104)
    expect(p.locator('#projectGallerySection')).to_be_hidden()
    expect(p.locator('#technicalSection')).to_be_hidden()
-   expected=['PEKSAN','VarioDor','Kent Kapı','TALI DOORS','KLEIDCO']
+   expected=['PEKSAN','VarioDor','Kent Kapı','TALI DOORS']
    assert p.locator('.wk-vendor-grid').count()==0; assert p.locator('.showroom-filters select').last.locator('option').evaluate_all('(e)=>e.map(x=>x.value).slice(1)')==expected
-   first=p.locator('.showroom-model-grid article > small:first-of-type').evaluate_all('(e)=>e.slice(0,5).map(x=>x.textContent)')
+   first=p.locator('.showroom-model-grid article > small:first-of-type').evaluate_all('(e)=>e.slice(0,4).map(x=>x.textContent)')
    assert first==expected,(first,expected)
-   for brand,count in [('PEKSAN',51),('VarioDor',37),('Kent Kapı',14),('TALI DOORS',2),('KLEIDCO',3)]:
+   for brand,count in [('PEKSAN',51),('VarioDor',37),('Kent Kapı',14),('TALI DOORS',2)]:
     p.locator('.showroom-filters select').last.select_option(brand)
     expect(p.locator('.showroom-model-grid article')).to_have_count(count)
     assert p.locator('.showroom-model-grid article > small:first-of-type').first.text_content()==brand
    p.locator('.showroom-filters select').last.select_option('')
-   expect(p.locator('.showroom-model-grid article')).to_have_count(107)
+   expect(p.locator('.showroom-model-grid article')).to_have_count(104)
    p.locator('.showroom-filters input').fill('VarioDor Atlas')
    expect(p.locator('.showroom-model-grid article')).to_have_count(1)
-   a=p.locator('.showroom-model-grid article');a.locator('.model-photo img').evaluate('(x)=>x.decode()')
+   a=p.locator('.showroom-model-grid article');a.locator('.model-photo img').scroll_into_view_if_needed();p.wait_for_function("document.querySelector('.showroom-model-grid article .model-photo img')?.naturalWidth > 0")
    a.locator('.model-photo').click()
    expect(p.locator('#model-view')).to_be_visible()
    expect(p.locator('#model-info')).to_be_visible()
@@ -69,7 +69,7 @@ with sync_playwright() as w:
    assert p.locator('#specs').inner_text().find('VarioDor')==-1
    assert p.locator('#specs').inner_text().find('KLEIDCO')==-1
    p.locator('.wk-category-switch a[href*="product=doors"]').click()
-   expect(p.locator('.showroom-model-grid article')).to_have_count(107)
+   expect(p.locator('.showroom-model-grid article')).to_have_count(104)
    expect(p.locator('#quote-list li')).to_have_count(2)
    p.locator('#quote-list .list-links a').last.click()
    expect(p.locator('#message')).to_have_value(__import__('re').compile('VarioDor Atlas[\\s\\S]*KLEIDCO PRIME 90'))
@@ -80,7 +80,7 @@ with sync_playwright() as w:
    expect(p.locator('#wk-category-entry .wk-category-choice')).to_have_count(3)
    expect(p.locator('#kapilar')).to_be_hidden();expect(p.locator('#pencereler')).to_be_hidden();expect(p.locator('#urun')).to_be_hidden()
    p.locator('#wk-category-entry [data-category=doors]').click()
-   expect(p.locator('.showroom-model-grid article')).to_have_count(107)
+   expect(p.locator('.showroom-model-grid article')).to_have_count(104)
    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),(lang,width,'doors')
    # Legacy deep links are redirected, and manufacturer link opens exact filter.
    p.goto(base+'catalogues.html?lang='+lang+'&maker=variodor#products')

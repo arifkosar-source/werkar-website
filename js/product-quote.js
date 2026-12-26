@@ -25,6 +25,9 @@
     windows:['Highline Classic','Klasline Classic']
   };
   const showroom=window.werkarShowroomModels||{};
+  const profileView=product==='doors'&&(params.get('view')==='profiles'||params.get('brand')==='KLEIDCO');
+  const visibleRows=product==='doors'?(profileView?showroom.doorProfiles:showroom.doorModels):showroom[product];
+  const modelKeys=rows=>(rows||[]).flatMap(row=>row.codedVariants?row.codedVariants.map(v=>row.brand+' '+v.code):[row.name]);
   for(const key of ['doors','windows'])if(showroom[key]?.length)models[key]=showroom[key].flatMap(row=>row.codedVariants?row.codedVariants.map(v=>row.brand+' '+v.code):[row.name]);
   // Kleidco 2026 mobile spread numbers. Each overview precedes its specification sheet.
   const ranges={
@@ -72,7 +75,8 @@
     if(!box||box.dataset.lang===lang)return;
     box.dataset.lang=lang;
     const [title,add,remove,browse,request,added]=listLabels[i];
-    const local=Array.from(choices.keys()).filter(id=>choices.get(id).key===product);
+    const visibleKeys=new Set(modelKeys(visibleRows));
+    const local=Array.from(choices.keys()).filter(id=>choices.get(id).key===product&&(product!=='doors'||!choices.get(id).model||visibleKeys.has(choices.get(id).model)));
     let selected=new Set();
     function restore(){
       try{selected=parse(sessionStorage.getItem(storageKey))}catch{}
@@ -168,21 +172,26 @@
   function categorySwitch(lang,i){
     const l=(...v)=>v[i],nav=document.createElement('nav');nav.className='wk-category-switch';nav.setAttribute('aria-label',l('Ürün grubu','Product category','Produktgruppe','Catégorie'));
     for(const [key,label] of [['doors',l('Kapılar','Doors','Türen','Portes')],['windows',l('Pencereler','Windows','Fenster','Fenêtres')],['winter-gardens',l('Kış bahçesi','Winter gardens','Wintergärten','Jardins d’hiver')]]){
-      const a=document.createElement('a');a.textContent=label+(showroom[key]?.length?' ('+showroom[key].length+')':'');nav.append(a);
+      const count=key==='doors'?showroom.doorModels?.length:showroom[key]?.length;const a=document.createElement('a');a.textContent=label+(count?' ('+count+')':'');nav.append(a);
       a.href='product-detail.html?'+new URLSearchParams({lang,product:key})+'#specs';
       if(key===product)a.setAttribute('aria-current','page');
     }return nav;
   }
   function categoryCards(panel,lang,i){
-    const l=(...v)=>v[i],rows=showroom[product];
+    const l=(...v)=>v[i],rows=visibleRows||showroom[product];
     const node=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
     panel.replaceChildren();
     document.body.dataset.wkFocusedCategory=product;
     panel.append(categorySwitch(lang,i));
-    node('h2',product==='doors'?l('Kapı modelleri','Door models','Türmodelle','Modèles de portes'):l('Pencere profilleri ve sistemleri','Window profiles and systems','Fensterprofile und -systeme','Profilés et systèmes de fenêtre'),panel);
+    node('h2',profileView?l('Kapı profilleri ve teknik sistemler','Door profiles and technical systems','Türprofile und technische Systeme','Profilés de portes et systèmes techniques'):product==='doors'?l('Kapı modelleri','Door models','Türmodelle','Modèles de portes'):l('Pencere profilleri ve sistemleri','Window profiles and systems','Fensterprofile und -systeme','Profilés et systèmes de fenêtre'),panel);
     node('p',l('Katalogdaki doğrulanmış modeller ve sistem aileleri. Fiyat, ölçü, renk, cam ve uygunluk proje bazında doğrulanır.','Catalogue models and system families. Price, dimensions, finish, glazing and suitability are confirmed per project.','Katalogmodelle und Systemfamilien. Preis, Maße, Farbe, Verglasung und Eignung werden projektbezogen bestätigt.','Modèles et familles de systèmes du catalogue. Prix, dimensions, finition, vitrage et conformité à confirmer par projet.'),panel);
     const back=node('a',l('Dijital showrooma dön','Back to digital showroom','Zurück zum digitalen Showroom','Retour au showroom numérique')+' →',panel);
     back.href='showroom.html?lang='+lang;
+    if(product==='doors'){
+      const link=node('a',profileView?l('Bitmiş kapı modellerine dön','Back to finished door models','Zurück zu fertigen Türmodellen','Retour aux modèles de portes finies'):l('Kapı profilleri ve teknik sistemler','Door profiles and technical systems','Türprofile und technische Systeme','Profilés de portes et systèmes techniques'),panel);
+      link.className='wk-door-profile-link';link.href='product-detail.html?'+new URLSearchParams({lang,product:'doors',...(profileView?{}:{view:'profiles'} )})+'#specs';
+      if(profileView)node('p',l('Bu bölüm teknik alüminyum kapı profilleri ve katlanır kapı sistemlerini içerir. Bitmiş kapı görselleri ve pencere profilleri ayrı bölümlerdedir.','This section contains technical aluminium door profiles and folding door systems. Finished door photographs and window profiles are in separate sections.','Dieser Bereich enthält technische Aluminium-Türprofile und Falttürsysteme. Fertige Türbilder und Fensterprofile befinden sich in getrennten Bereichen.','Cette section contient des profilés techniques de portes aluminium et des systèmes de portes pliantes. Les portes finies et les profilés de fenêtres sont dans des sections distinctes.'),panel);
+    }
     const controls=node('div','',panel); controls.className='showroom-filters';
     const doorType=r=>r.series==='Lake'||r.series==='Mono Lake 2026'?'lacquer':
       ({'Ahşap kaplama':'veneer','PVC membran':'membrane','Melamin':'melamine','Panel':'panel','Laminant':'laminate','Aluminum–wood':'aluminium-wood','WPC':'wpc'})[r.series]||
@@ -224,7 +233,7 @@
       }
       materialStatus=node('p',materialGeneral,box);materialStatus.className='wk-material-status';materialStatus.setAttribute('role','status');
     }
-    if(product==='doors'){
+    if(product==='doors'&&!profileView){
       const typeBox=node('div','',panel);typeBox.className='showroom-filters';panel.insertBefore(typeBox,controls);
       const label=node('label',typeLabel+' ',typeBox);
       type=node('select','',label);type.setAttribute('aria-label',typeLabel);
@@ -235,7 +244,7 @@
     }
     const brand=node('select','',controls);brand.setAttribute('aria-label',l('Üretici','Manufacturer','Hersteller','Fabricant'));
     brand.add(new Option(l('Tüm üreticiler','All manufacturers','Alle Hersteller','Tous les fabricants'),''));
-    const allBrands=product==='doors'?['PEKSAN','VarioDor','Kent Kapı','TALI DOORS','KLEIDCO']:['Enderpen','KLEIDCO'];
+    const allBrands=(product==='doors'?['PEKSAN','VarioDor','Kent Kapı','TALI DOORS','KLEIDCO']:['Enderpen','KLEIDCO']).filter(b=>rows.some(r=>r.brand===b));
     const brandRows=allBrands.map(b=>[b,rows.filter(r=>r.brand===b)]);
     for(const [b] of brandRows)brand.add(new Option(b,b));
     const initial=params.get('brand');if(allBrands.includes(initial))brand.value=initial;
@@ -265,9 +274,9 @@
         if(r.file){const a=node('a','',art);a.className='model-photo';a.href=r.file;
           const image=node('img','',a);image.src=r.file;image.alt=r.name;image.loading='lazy';node('span','＋ '+l('Büyüt','Enlarge','Vergrößern','Agrandir'),a);}
         node('small',r.brand,art);const modelHeading=node('h3',r.collection||r.name,art);const modelCode=r.collection?node('small','',art):null;if(modelCode)modelCode.className='wk-door-model-code';
-        if(product==='windows'&&r.material){const mat=node('p',materialLabels[r.material],art);mat.className='wk-model-material';mat.dataset.material=r.material;mat.setAttribute('aria-label',materialLabel+': '+materialLabels[r.material]);}
-        const info=(kindLabels[r.kind]||l('Katalog ürünü','Catalogue item','Katalogartikel','Article du catalogue'))+' · '+(r.surfaceVariants?l('Lake / Ahşap kaplama','Lacquer / wood veneer','Lack / Holzfurnier','Laque / placage bois'):(seriesLabels[r.series]||r.series));node('p',info,art);
-        if(product==='doors'){
+        if((product==='windows'||profileView)&&r.material){const mat=node('p',materialLabels[r.material],art);mat.className='wk-model-material';mat.dataset.material=r.material;mat.setAttribute('aria-label',materialLabel+': '+materialLabels[r.material]);}
+        const info=(profileView&&r.kind==='Kapı'?l('Alüminyum kapı profili','Aluminium door profile','Aluminium-Türprofil','Profilé de porte aluminium'):kindLabels[r.kind]||l('Katalog ürünü','Catalogue item','Katalogartikel','Article du catalogue'))+' · '+(r.surfaceVariants?l('Lake / Ahşap kaplama','Lacquer / wood veneer','Lack / Holzfurnier','Laque / placage bois'):(seriesLabels[r.series]||r.series));node('p',info,art);
+        if(product==='doors'&&!profileView){
           const k=doorType(r);
           if(r.surfaceVariants)node('p',l('Aynı katalog kodu iki yüzey serisinde yer alır.','The same catalogue code appears in two finish series.','Derselbe Katalogcode erscheint in zwei Oberflächenserien.','Le même code catalogue figure dans deux séries de finition.'),art);
           else if(k!=='other-series')node('p',l('Katalog türü / yüzey: ','Catalogue type / finish: ','Katalogart / Oberfläche: ','Type catalogue / finition : ')+types[k]+'.',art);

@@ -27,10 +27,10 @@ with sync_playwright() as w:
     p.locator('#urunler .category[href*="product='+key+'"]').click(position={'x':20,'y':20})
     p.wait_for_url('**product='+key+'**')
     if key=='doors':
-     expect(p.locator('.showroom-model-grid article')).to_have_count(107)
+     expect(p.locator('.showroom-model-grid article')).to_have_count(104)
      expect(p.locator('.wk-vendor-grid')).to_have_count(0)
      brand=p.locator('.showroom-filters select').last
-     assert brand.locator('option').count()==6
+     assert brand.locator('option').count()==5
      brand.select_option('VarioDor');expect(p.locator('.showroom-model-grid article')).to_have_count(37)
      palettes=p.locator('.wk-colour-palette')
      expect(palettes).to_have_count(8)
@@ -60,7 +60,7 @@ with sync_playwright() as w:
      expect(atlas.locator('.wk-family-technical')).to_contain_text('220 mm')
      expect(atlas.locator('.wk-family-technical a')).to_have_count(4)
      assert 'page=51' in atlas.locator('.wk-family-technical a').first.get_attribute('href')
-     brand.select_option('');expect(p.locator('.showroom-model-grid article')).to_have_count(107)
+     brand.select_option('');expect(p.locator('.showroom-model-grid article')).to_have_count(104)
      typ=p.locator('.showroom-filters select').first;typ.select_option('lacquer')
      expect(p.locator('.showroom-model-grid article')).to_have_count(42)
      expect(p.locator('.wk-type-note').first).to_contain_text(expected[lang])
@@ -104,7 +104,7 @@ with sync_playwright() as w:
      expect(p.locator('#quote-list li')).to_contain_text('URB SF 1002')
      p.locator('.showroom-filters input').fill('')
 
-     typ.select_option('');expect(p.locator('.showroom-model-grid article')).to_have_count(107)
+     typ.select_option('');expect(p.locator('.showroom-model-grid article')).to_have_count(104)
      p.locator('.showroom-model-grid article').first.locator('.showroom-add').click()
      expect(p.locator('#quote-list li')).to_have_count(2)
      p.locator('#quote-list .list-links a').last.click()
