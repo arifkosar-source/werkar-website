@@ -21,6 +21,6 @@ export async function deviceDraftRoute(request,env,authenticate){
 export function deviceDraftLink(env,actor,url){
  if(env.PDF_DEVICE_DRAFT_ENABLED!=='true'||!actor?.roles?.some(r=>roles.includes(r)))return null;
  const lang=['tr','en','de','fr'].includes(url.searchParams.get('lang'))?url.searchParams.get('lang'):'en';
- const label={tr:'PDF teklif karşılaştırma (cihazda taslak)',en:'PDF quotation comparison (local draft)',de:'PDF-Angebotsvergleich (lokaler Entwurf)',fr:'Comparer les offres PDF (brouillon local)'}[lang];
+ const label={tr:'PDF teklif karşılaştırma',en:'PDF quotation comparison',de:'PDF-Angebotsvergleich',fr:'Comparer les offres PDF'}[lang];
  return {href:'/management-pdf-draft/index.html?lang='+lang,label}
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {deviceDraftRoute,matchesDeviceDraft,deviceDraftLink} from '../worker/device-draft-route.js';
-import {browserEvidence,candidateRows,compareCandidates,localCommercial} from '../management-pdf-draft/local-evidence.mjs';
+import {browserEvidence,candidateRows,compareCandidates,localCommercial,manualCommercialCandidate} from '../management-pdf-draft/local-evidence.mjs';
 function ev(pages){return browserEvidence({sha256:'a'.repeat(64),byteLength:100,pageCount:pages.length,pages:pages.map((rows,i)=>({page:i+1,lines:rows.map((text,j)=>({text,line:j+1}))}))})}
 test('device draft never returns trusted evidence, unknown quantity stays held, historical terms excluded',()=>{
  const a=ev([['Item #: 6','SAMPLE','Quantity: 2','Frame Dimensions:','W: 12 1/2 x H: 33 inch'],['Currency CAD','Delivery destination: Sample office'],['Currency EUR','Delivery destination: Historical depot']]);
@@ -46,4 +46,41 @@ test('management entry link only appears when enabled and authorized, with four 
  assert.equal(deviceDraftLink({},actor,new URL('https://stage.example/management?lang=tr')),null);
  assert.equal(deviceDraftLink(env,{roles:['finance']},new URL('https://stage.example/management?lang=tr')),null);
  for(const lang of ['tr','en','de','fr']){const x=deviceDraftLink(env,actor,new URL('https://stage.example/management?lang='+lang));assert.equal(x.href,'/management-pdf-draft/index.html?lang='+lang);assert.ok(x.label)}
+});
+
+test('mixed visual columns and rotated annotations hold quantities and geometry while preserving source candidates',()=>{
+ const e=ev([['Item #: 1   Item #: 2','Quantity: 1   Quantity: 2','Frame Dimensions:   Frame Dimensions:','W: 12 x H: 24 inch W: 14 x H: 28 inch'],['Item #: 3','SAMPLE','Quantity: 2','Frame Dimensions:','W: 12 x H: 24 inch']]);
+ const a=candidateRows(e,'item-block',[1,2]);
+ assert.deepEqual(a.issues,['column-review']);assert.equal(a.rows.length,1);assert.equal(a.quantity,null);
+ const b=ev([['Poz: 003, SAMPLE','Adt: 2']]);b.pages[0].issues=['rotated-text-review'];
+ const c=candidateRows(b,'drawing-system',[1]);assert.equal(c.quantity,null);assert.equal(c.rows.length,1);assert.ok(c.issues.includes('rotated-text-review'));
+ assert.deepEqual(compareCandidates(a,c).geometryCandidates,[]);
+ assert.equal(compareCandidates(a,c).difference,null);
+ const d=ev([['Currency CAD']]);d.pages[0].issues=['rotated-text-review'];
+ assert.equal(localCommercial(d,[1]).currency.value,null);
+});
+
+test('explicit installation service is deduplicated without contributing to item quantity; conflicts hold',()=>{
+ const item=['Item #: 1','SAMPLE','Quantity: 2','Frame Dimensions:','W: 12 x H: 24 inch'];
+ const service=['Item #: 2','INSTALLATION','Quantity: 1'];
+ const r=candidateRows(ev([[...item,...service,...service]]),'item-block',[1]);
+ assert.equal(r.quantity,2);assert.equal(r.services.length,1);assert.equal(r.services[0].page,1);
+ const bad=candidateRows(ev([[...item,...service,'Item #: 2','INSTALLATION','Quantity: 2']]),'item-block',[1]);assert.equal(bad.quantity,null);assert.ok(bad.issues.includes('duplicate-position'));
+});
+
+test('source drawing pairs preserve provenance but an incomplete page cannot supply a total or geometry comparison',()=>{
+ const e=ev([['Poz: 001, SAMPLE Poz: 002, SAMPLE','Adt: 1 Adt: 2']]);
+ e.pages[0].drawingBlockLines=[{line:1,text:'Poz: 001, SAMPLE'},{line:2,text:'Adt: 1'}];
+ e.pages[0].drawingIncomplete=true;
+ const r=candidateRows(e,'drawing-system',[1]);assert.equal(r.quantity,null);assert.equal(r.rows.length,1);assert.equal(r.rows[0].page,1);assert.equal(r.rows[0].geometry,null);assert.ok(r.issues.includes('drawing-review'));
+ const x=compareCandidates(r,r);assert.equal(x.difference,null);assert.deepEqual(x.geometryCandidates,[]);
+});
+
+
+test('manual commercial candidate is bounded, page-selected, separate and untrusted',()=>{
+ const a={field:'currency',value:'CAD',page:2,selectedPages:[2,3],pageCount:4};
+ const v=manualCommercialCandidate(a);assert.equal(v.value,'CAD');assert.equal(v.page,2);assert.equal(v.manual,true);assert.equal(v.verified,false);assert.equal(v.priceComparable,false);
+ for(const x of [{value:''},{page:1},{page:5},{value:'INVALID'},{field:'arbitrary'},{selectedPages:[]},{selectedPages:[2,2]},{field:'destination',value:'a'.repeat(241)},{field:'destination',value:'bad\nvalue'}])assert.throws(()=>manualCommercialCandidate({...a,...x}));
+ assert.equal(manualCommercialCandidate({...a,field:'destination',value:'  Sample location  '}).value,'Sample location');
+ const e=ev([['Currency CAD'],['Currency EUR']]);const c=localCommercial(e,[1,2]);assert.equal(c.currency.conflict,true);manualCommercialCandidate({...a,value:'USD'});assert.equal(c.currency.conflict,true);assert.equal(c.currency.value,null);
 });

@@ -36,6 +36,9 @@ with sync_playwright() as pw:
    projects=nav.locator('[data-menu-group=project]')
    operations=nav.locator('[data-menu-group=operations]')
    projects.locator('summary').click();expect(projects).to_have_attribute('open','')
+   label={'tr':'Yeni proje oluştur','en':'Create new project','de':'Neues Projekt erstellen','fr':'Créer un nouveau projet'}[lang]
+   expect(projects.locator('[data-operational-link=new-project]')).to_have_text(label)
+   expect(page.locator('[data-operational-page=new-project] h2')).to_contain_text(label)
    operations.locator('summary').click();expect(projects).not_to_have_attribute('open','')
    operations.locator('[data-operational-link=suppliers]').click()
    expect(page.locator('#route-status')).to_be_hidden()
@@ -43,6 +46,12 @@ with sync_playwright() as pw:
    expect(page.locator('#supplier-context-toolbar')).to_be_visible()
    assert page.locator('#panel').evaluate("(p)=>getComputedStyle(p).gridTemplateColumns.split(' ').length")==1
    active=page.locator('#supplier-active-sidebar');saved=page.locator('#supplier-saved-sidebar')
+   expect(saved).to_have_attribute('open','')
+   expect(saved.locator('#supplier-directory button')).to_have_count(2)
+   expect(page.locator('#suppliers-form')).to_be_hidden()
+   createLabel={'tr':'Yeni tedarikçi oluştur','en':'Create new supplier','de':'Neuen Lieferanten erstellen','fr':'Créer un nouveau fournisseur'}[lang]
+   expect(saved.locator('#supplier-create')).to_have_text(createLabel)
+   saved.locator('summary').click()
    for width in [1280,390,320]:
     page.set_viewport_size({'width':width,'height':844})
     active.locator('summary').click();expect(active.locator('button')).to_have_count(1)

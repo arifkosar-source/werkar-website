@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const keys=["title","token","connect","new","code","name","country","city","type","residential","commercial","industrial","other","currency","responsible","save","list","status","logout"],dict={"tr":["Proje yönetimi","Yönetici erişim anahtarı","Bağlan","Yeni proje","Proje kodu","Proje adı","Ülke kodu (ISO)","Şehir","Proje türü","Konut","Ticari","Endüstriyel","Diğer","Ana para birimi (ISO)","Proje sorumlusu","Projeyi kaydet","Projeler","Durum","Çıkış"],"de":["Projektverwaltung","Administrator-Zugangsschlüssel","Verbinden","Neues Projekt","Projektcode","Projektname","Ländercode (ISO)","Stadt","Projekttyp","Wohnbau","Gewerbe","Industrie","Sonstige","Basiswährung (ISO)","Projektverantwortlicher","Projekt speichern","Projekte","Status","Abmelden"],"fr":["Gestion de projets","Jeton d’accès administrateur","Connexion","Nouveau projet","Code projet","Nom du projet","Code pays (ISO)","Ville","Type de projet","Résidentiel","Commercial","Industriel","Autre","Devise de référence (ISO)","Responsable du projet","Enregistrer","Projets","Statut","Déconnexion"]};let saved="";try{saved=localStorage.getItem("werkarLang")}catch{}const requested=new URLSearchParams(location.search).get("lang");const lang=[requested,saved,"en"].find(x=>["en","tr","de","fr"].includes(x));document.documentElement.lang=lang;window.werkarRequestedLanguage=lang;try{localStorage.setItem("werkarLang",lang)}catch{}if(dict[lang])document.querySelectorAll("[data-t]").forEach(el=>{const i=keys.indexOf(el.dataset.t);if(i>=0)el.textContent=dict[lang][i]});
+const keys=["title","token","connect","new","code","name","country","city","type","residential","commercial","industrial","other","currency","responsible","save","list","status","logout"],dict={"tr":["Proje yönetimi","Yönetici erişim anahtarı","Bağlan","Yeni proje oluştur","Proje kodu","Proje adı","Ülke kodu (ISO)","Şehir","Proje türü","Konut","Ticari","Endüstriyel","Diğer","Ana para birimi (ISO)","Proje sorumlusu","Projeyi kaydet","Projeler","Durum","Çıkış"],"de":["Projektverwaltung","Administrator-Zugangsschlüssel","Verbinden","Neues Projekt erstellen","Projektcode","Projektname","Ländercode (ISO)","Stadt","Projekttyp","Wohnbau","Gewerbe","Industrie","Sonstige","Basiswährung (ISO)","Projektverantwortlicher","Projekt speichern","Projekte","Status","Abmelden"],"fr":["Gestion de projets","Jeton d’accès administrateur","Connexion","Créer un nouveau projet","Code projet","Nom du projet","Code pays (ISO)","Ville","Type de projet","Résidentiel","Commercial","Industriel","Autre","Devise de référence (ISO)","Responsable du projet","Enregistrer","Projets","Statut","Déconnexion"]};let saved="";try{saved=localStorage.getItem("werkarLang")}catch{}const requested=new URLSearchParams(location.search).get("lang");const lang=[requested,saved,"en"].find(x=>["en","tr","de","fr"].includes(x));document.documentElement.lang=lang;window.werkarRequestedLanguage=lang;try{localStorage.setItem("werkarLang",lang)}catch{}if(dict[lang])document.querySelectorAll("[data-t]").forEach(el=>{const i=keys.indexOf(el.dataset.t);if(i>=0)el.textContent=dict[lang][i]});
 
 
 const masterKeys=["suppliers","suppliers.name","suppliers.country_code","suppliers.city","suppliers.website","suppliers.contact_name","suppliers.email","suppliers.phone","products","products.sku","products.name","products.category","products.model","products.technical_specs","products.catalogue_url","products.image_url","save"],masterDict={"tr":["Tedarikçiler","Firma adı *","Ülke kodu *","Şehir *","İnternet sitesi","Yetkili kişi","E-posta","Telefon","Ürünler","Ürün kodu *","Ürün adı *","Ürün grubu *","Model","Teknik özellikler","Katalog bağlantısı","Görsel bağlantısı","Kaydet"],"de":["Lieferanten","Firmenname *","Ländercode *","Stadt *","Website","Kontaktperson","E-Mail","Telefon","Produkte","Artikelnummer *","Produktname *","Kategorie *","Modell","Technische Daten","Katalog-URL","Bild-URL","Speichern"],"fr":["Fournisseurs","Nom de société *","Code pays *","Ville *","Site web","Contact","Courriel","Téléphone","Produits","Référence *","Nom du produit *","Catégorie *","Modèle","Caractéristiques techniques","URL du catalogue","URL de l’image","Enregistrer"]};
@@ -200,7 +200,7 @@ Object.assign(uiTranslations,{
  "Active project":["Aktif Proje","Aktives Projekt","Projet actif"],
  "Choose active project":["Aktif Proje Seç","Aktives Projekt wählen","Choisir le projet actif"],
  "Choose a project to see its details.":["Bilgilerini görmek için bir proje seçin.","Wählen Sie ein Projekt aus.","Sélectionnez un projet."],
- "+ Create new project":["+ Yeni Proje Oluştur","+ Neues Projekt erstellen","+ Créer un projet"],
+ "+ Create new project":["+ Yeni proje oluştur","+ Neues Projekt erstellen","+ Créer un nouveau projet"],
  "Saved projects":["Kayıtlı Projeler","Gespeicherte Projekte","Projets enregistrés"],
  "Search by project name or code":["Proje adı veya kodu ara","Projektname oder Code suchen","Rechercher par nom ou code"],
  "Certification requirements":["Sertifika Gereklilikleri","Zertifizierungsanforderungen","Exigences de certification"],
@@ -753,7 +753,8 @@ function showPanelPage(page,operation="",writeUrl=true) {
    else link.removeAttribute("aria-current");
  }
  if(operation)document.querySelector('[data-panel-page="entry-center"]').removeAttribute("aria-current");
- supplierRoute=operation==="suppliers";if(!supplierRoute){supplierCreating=false;supplierEditingId="";}if(supplierRoute&&records.suppliers)renderSupplierWorkspace();else syncSupplierSidebars();
+ const enteringSuppliers=operation==="suppliers"&&!supplierRoute;
+ supplierRoute=operation==="suppliers";if(!supplierRoute){supplierCreating=false;supplierEditingId="";supplierListPending=false;}else if(enteringSuppliers){supplierListPending=true;}if(supplierRoute&&records.suppliers)renderSupplierWorkspace();else syncSupplierSidebars();
  $("route-status").hidden=true;
  if(writeUrl && location.hash!=="#"+(operation||page)) history.pushState(null,"","#"+(operation||page));
  if(page==="cockpit-center")document.dispatchEvent(new Event("werkar:cockpit-open"));
@@ -881,7 +882,7 @@ function refreshProjectRows(){
  for(const resource of Object.keys(masterFields))if(records[resource])renderMasterRows(resource);
 }
 let selectedSupplierId="", supplierCreating=false, supplierEditingId="";
-let supplierRoute=false;
+let supplierRoute=false,supplierListPending=false;
 function syncSupplierSidebars(){
  const allowed=Boolean(capabilities?.read.includes("suppliers")),active=supplierRoute&&allowed;
  $("project-picker").hidden=$("project-directory").hidden=!capabilities?.read.includes("projects");
@@ -896,12 +897,13 @@ function syncSupplierSidebars(){
   document.addEventListener("click",event=>{if(toolbar.isConnected&&!event.target.closest("#supplier-context-toolbar"))for(const el of toolbar.querySelectorAll("details[open]"))el.open=false});
  }
  toolbar.hidden=!active;if(!active){for(const el of toolbar.querySelectorAll("details"))el.open=false;return;}
- const labels={en:["Active suppliers","Saved suppliers","Search suppliers","New supplier"],tr:["Aktif tedarikçiler","Kayıtlı tedarikçiler","Tedarikçi ara","Yeni tedarikçi"],de:["Aktive Lieferanten","Gespeicherte Lieferanten","Lieferanten suchen","Neuer Lieferant"],fr:["Fournisseurs actifs","Fournisseurs enregistrés","Rechercher","Nouveau fournisseur"]}[lang];
+ const labels={en:["Active suppliers","Saved suppliers","Search suppliers","Create new supplier"],tr:["Aktif tedarikçiler","Kayıtlı tedarikçiler","Tedarikçi ara","Yeni tedarikçi oluştur"],de:["Aktive Lieferanten","Gespeicherte Lieferanten","Lieferanten suchen","Neuen Lieferanten erstellen"],fr:["Fournisseurs actifs","Fournisseurs enregistrés","Rechercher","Créer un nouveau fournisseur"]}[lang];
  const left=$("supplier-active-sidebar"),right=$("supplier-saved-sidebar");
  left.querySelector("summary").textContent=labels[0];right.querySelector("summary").textContent=labels[1];const activeList=document.createElement("div");activeList.className="project-list";
  for(const p of (records.suppliers||[]).filter(p=>!p.archived_at&&["approved","active"].includes(String(p.status||"").toLowerCase()))){const btn=document.createElement("button");btn.type="button";btn.textContent=p.name;btn.setAttribute("aria-pressed",String(p.id===selectedSupplierId));btn.onclick=()=>{selectedSupplierId=p.id;supplierCreating=false;supplierEditingId="";renderSupplierWorkspace();left.open=false;left.querySelector("summary").focus()};activeList.append(btn)}
  left.querySelector(".workspace-menu-popover").replaceChildren(activeList);
- right.querySelector(".workspace-menu-popover").replaceChildren($("supplier-create"),$("supplier-search"),$("supplier-directory"));
+ right.querySelector(".workspace-menu-popover").replaceChildren($("supplier-search"),$("supplier-directory"),$("supplier-create"));
+ if(supplierListPending&&records.suppliers){supplierListPending=false;setTimeout(()=>{if(supplierRoute&&!supplierCreating&&right.isConnected){right.open=true}},0)}
 }
 
 function supplierLinks(products,ids){
@@ -1072,7 +1074,7 @@ function supplierDetails(container,supplier,ids,openStatus){
 }
 function renderSupplierWorkspace(){
  const form=$("suppliers-form"), section=form.closest("section");
- const labels={en:["Supplier information","Choose a supplier","Search suppliers","New supplier","Company","Country","City","Website","Contact","Email","Phone","No matching suppliers"],tr:["Tedarikçi bilgileri","Tedarikçi seçin","Tedarikçi ara","Yeni tedarikçi","Firma","Ülke","Şehir","Web sitesi","Yetkili","E-posta","Telefon","Eşleşen tedarikçi yok"],de:["Lieferanteninformationen","Lieferant auswählen","Lieferanten suchen","Neuer Lieferant","Firma","Land","Stadt","Website","Kontakt","E-Mail","Telefon","Keine passenden Lieferanten"],fr:["Informations fournisseur","Choisir un fournisseur","Rechercher","Nouveau fournisseur","Entreprise","Pays","Ville","Site web","Contact","E-mail","Téléphone","Aucun fournisseur"]}[document.documentElement.lang]||[];
+ const labels={en:["Supplier information","Choose a supplier","Search suppliers","Create new supplier","Company","Country","City","Website","Contact","Email","Phone","No matching suppliers"],tr:["Tedarikçi bilgileri","Tedarikçi seçin","Tedarikçi ara","Yeni tedarikçi oluştur","Firma","Ülke","Şehir","Web sitesi","Yetkili","E-posta","Telefon","Eşleşen tedarikçi yok"],de:["Lieferanteninformationen","Lieferant auswählen","Lieferanten suchen","Neuen Lieferanten erstellen","Firma","Land","Stadt","Website","Kontakt","E-Mail","Telefon","Keine passenden Lieferanten"],fr:["Informations fournisseur","Choisir un fournisseur","Rechercher","Créer un nouveau fournisseur","Entreprise","Pays","Ville","Site web","Contact","E-mail","Téléphone","Aucun fournisseur"]}[document.documentElement.lang]||[];
  let workspace=$("supplier-workspace");
  if(!workspace){
    workspace=document.createElement("div");workspace.id="supplier-workspace";

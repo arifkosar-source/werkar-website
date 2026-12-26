@@ -8,7 +8,7 @@
   "vars": {
     "JOB_QUEUE_ENABLED": "true",
     "PDF_DEVICE_DRAFT_ENABLED": "true",
-    "XLSX_DEVICE_DRAFT_ENABLED": "false",
+    "XLSX_DEVICE_DRAFT_ENABLED": "true",
     "INQUIRY_ALLOWED_ORIGIN": "https://arifkosar-source.github.io"
   },
   "triggers": { "crons": ["* * * * *"] },
