@@ -165,7 +165,7 @@
     const l=(...v)=>v[i],rows=showroom[product];
     const node=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
     panel.replaceChildren();
-    node('h2',product==='doors'?l('Kapı modelleri','Door models','Türmodelle','Modèles de portes'):l('Pencere profilleri','Window profiles','Fensterprofile','Profilés de fenêtre'),panel);
+    node('h2',product==='doors'?l('Kapı modelleri','Door models','Türmodelle','Modèles de portes'):l('Pencere profilleri ve sistemleri','Window profiles and systems','Fensterprofile und -systeme','Profilés et systèmes de fenêtre'),panel);
     node('p',l('Katalogdaki doğrulanmış modeller ve sistem aileleri. Fiyat, ölçü, renk, cam ve uygunluk proje bazında doğrulanır.','Catalogue models and system families. Price, dimensions, finish, glazing and suitability are confirmed per project.','Katalogmodelle und Systemfamilien. Preis, Maße, Farbe, Verglasung und Eignung werden projektbezogen bestätigt.','Modèles et familles de systèmes du catalogue. Prix, dimensions, finition, vitrage et conformité à confirmer par projet.'),panel);
     const back=node('a',l('Dijital showrooma dön','Back to digital showroom','Zurück zum digitalen Showroom','Retour au showroom numérique')+' →',panel);
     back.href='showroom.html?lang='+lang+(product==='doors'?'#kapilar':'#pencereler');
@@ -176,7 +176,7 @@
     const search=node('input','',controls);search.type='search';search.placeholder=l('Model veya seri ara','Search model or series','Modell oder Serie suchen','Rechercher un modèle ou une série');search.setAttribute('aria-label',search.placeholder);
     const count=node('p','',panel);count.setAttribute('role','status');
     const list=node('div','',panel);list.className='spec-cards showroom-model-grid';
-    const kindLabels={'İç kapı':l('İç kapı','Interior door','Innentür','Porte intérieure'),'PVC profil':l('PVC profil','PVC profile','PVC-Profil','Profilé PVC'),'Kapı':l('Kapı sistemi','Door system','Türsystem','Système de porte'),'Katlanır kapı':l('Katlanır kapı','Folding door','Falttür','Porte pliante'),family:l('Kapı ailesi','Door family','Türfamilie','Famille de portes')};
+    const kindLabels={'İç kapı':l('İç kapı','Interior door','Innentür','Porte intérieure'),'PVC profil':l('PVC profil','PVC profile','PVC-Profil','Profilé PVC'),'window-system':l('Alüminyum pencere sistemi','Aluminium window system','Aluminium-Fenstersystem','Système de fenêtre aluminium'),'shared-window-application':l('Pencere uygulaması · ortak kapı/pencere sistemi','Window application · shared door/window system','Fensteranwendung · gemeinsames Tür-/Fenstersystem','Application fenêtre · système commun porte/fenêtre'),'Kapı':l('Kapı sistemi','Door system','Türsystem','Système de porte'),'Katlanır kapı':l('Katlanır kapı','Folding door','Falttür','Porte pliante'),family:l('Kapı ailesi','Door family','Türfamilie','Famille de portes')};
     const seriesLabels={'Lake':l('Lake','Lacquer','Lack','Laque'),'Ahşap kaplama':l('Ahşap kaplama','Wood veneer','Holzfurnier','Placage bois'),'PVC membran':l('PVC membran','PVC membrane','PVC-Membran','Membrane PVC'),'Melamin':'Melamin','Laminant':l('Laminant','Laminate','Laminat','Stratifié'),'Panel':'Panel','Doğrama':l('Doğrama','Joinery','Rahmensystem','Menuiserie')};
     const fold=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
     function render(){
@@ -187,12 +187,18 @@
         const art=node('article','',list);art.dataset.model=r.name;
         if(r.file){const a=node('a','',art);a.className='model-photo';a.href=r.file;
           const image=node('img','',a);image.src=r.file;image.alt=r.name;image.loading='lazy';node('span','＋ '+l('Büyüt','Enlarge','Vergrößern','Agrandir'),a);}
-        node('small',r.brand,art);node('h3',r.name,art);node('p',kindLabels[r.kind]+' · '+(seriesLabels[r.series]||r.series),art);
+        node('small',r.brand,art);node('h3',r.name,art);const info=(kindLabels[r.kind]||l('Katalog ürünü','Catalogue item','Katalogartikel','Article du catalogue'))+' · '+(seriesLabels[r.series]||r.series);node('p',info,art);
+        if(r.kind==='PVC profil')node('small',l('Seri görseli','Series image','Serienbild','Illustration de série'),art);
         if(r.thickness)node('p',l('Belgelenen kanat kalınlıkları (aileye göre)','Documented leaf thicknesses (by family)','Dokumentierte Türblattdicken (je Familie)','Épaisseurs documentées (selon la famille)')+': '+r.thickness,art);
         if(r.thicknessGroups){const groupLabels={skin:l('WPC yüzeyli','WPC skin','WPC-Deckschicht','Parement WPC'),hollow:l('Boşluklu WPC','Hollow WPC','WPC-Hohlprofil','WPC creux'),assembly:l('Montajlı WPC','Assembly WPC','WPC-Montagetür','WPC assemblé')};for(const [key,mm] of r.thicknessGroups)node('p',groupLabels[key]+': '+mm,art);}
         if(r.glazed)node('p',l('Camlı / camsız katalog seçenekleri','Glazed / solid catalogue options','Katalogoptionen mit / ohne Glas','Options catalogue vitrées / pleines'),art);
         const src=node('a',l('Kaynak ve teknik bilgi','Source and technical details','Quelle und technische Angaben','Source et données techniques')+' ↗',art);
         src.href=r.reader?r.reader+'?'+new URLSearchParams({lang,page:r.page}):r.source;src.target='_blank';src.rel='noopener noreferrer';
+        const photo=art.querySelector('.model-photo');if(photo){
+          photo.dataset.modelInfo=info+(r.kind==='PVC profil'?' · '+l('Seri görseli','Series image','Serienbild','Illustration de série'):'');
+          photo.dataset.modelSource=src.href;photo.dataset.modelSourceLabel=src.textContent;
+        }
+        if(r.manufacturerSource){const manufacturer=node('a',l('Üretici doğrulaması','Manufacturer verification','Herstellerangabe','Source fabricant')+' ↗',art);manufacturer.href=r.manufacturerSource;manufacturer.target='_blank';manufacturer.rel='noopener noreferrer';}
         const add=node('button',l('Teklif listesine ekle','Add to quote list','Zur Angebotsliste hinzufügen','Ajouter à la sélection'),art);
         add.type='button';add.className='showroom-add';add.onclick=()=>{document.getElementById('quote-list')?.onwerkaradd?.(product+':'+r.name);add.textContent=l('Listeye eklendi','Added to list','Zur Liste hinzugefügt','Ajouté à la sélection')};
       }

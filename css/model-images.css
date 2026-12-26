@@ -16,3 +16,6 @@ a.model-photo:is(.pks,.kent),#specs a.model-photo:is(.pks,.kent){aspect-ratio:4/
 #model-view a{display:block;padding:12px;color:#a91629;text-decoration:underline}
 @media(max-width:600px){.model-pair{grid-template-columns:1fr}}
 @media print{.model-photo,.model-pair{display:none!important}}
+
+#model-view #model-info{font:600 14px/1.5 system-ui;margin:10px 8px 0;overflow-wrap:anywhere}
+#model-view [hidden]{display:none!important}

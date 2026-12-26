@@ -1,13 +1,19 @@
 // Reuse reviewed catalogue cards. Model requests are not availability or configuration claims.
 (()=>{
  const doors=[],windows=[];
+ // Official KLEIDCO window/door system listing:
+ // https://kleidco.com/en/systems/wds
+ const windowOnly=new Set(['PRIME 90','ICON 70 BV']);
+ const windowAndDoor=new Set(['PRIME 90 +','ICON 84 HI','ICON 70','BASIC 60','BASIC 56']);
  for(const [id,brand,code,series,kind,file,source] of window.werkarPublicCards||[]){
   if(!['peksan','kent-kapi-urban','enderpen','kleidco'].includes(id))continue;
-  const category=id==='enderpen'&&kind==='PVC profil'?'windows':
+  const windowApplication=id==='kleidco'&&(windowOnly.has(code)||windowAndDoor.has(code));
+  const category=id==='enderpen'&&kind==='PVC profil'||windowApplication?'windows':
     ['peksan','kent-kapi-urban'].includes(id)||id==='kleidco'&&['Kapı','Katlanır kapı'].includes(kind)?'doors':null;
   if(!category)continue;
   const name=id==='enderpen'?code:brand+' '+code;
-  const row={brand,name,series,kind,file:'images/catalogue-products/'+file,source};
+  const row={brand,name,series:id==='kent-kapi-urban'?series+' · '+kind:series,kind:id==='kent-kapi-urban'?'Kapı':windowApplication?(windowOnly.has(code)?'window-system':'shared-window-application'):kind,file:'images/catalogue-products/'+file,source};
+  if(windowApplication)row.manufacturerSource='https://kleidco.com/en/systems/wds';
   (category==='doors'?doors:windows).push(row);
  }
  const series={mono:'Mono Lake 2026',premium:'Alize Premium',alize:'Alize',classic:'Classic'};

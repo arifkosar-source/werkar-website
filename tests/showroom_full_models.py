@@ -16,10 +16,22 @@ with sync_playwright() as w:
     if route.request.method!='GET':return route.abort()
     return route.fulfill(path=str(f)) if u.netloc=='werkar.test' and f.is_relative_to(root) and f.is_file() else route.abort()
    p.route('**/*',serve)
-   for category,number,model in [('doors',99,'VarioDor Atlas'),('windows',5,'Highline Classic')]:
+   for category,number,model in [('doors',99,'VarioDor Atlas'),('windows',12,'Highline Classic')]:
     p.goto(base+'product-detail.html?product='+category+'&lang='+lang+'#specs',wait_until='domcontentloaded')
     expect(p.locator('.showroom-model-grid article')).to_have_count(number)
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    assert 'undefined' not in p.locator('.showroom-model-grid').inner_text()
+    models=p.locator('.showroom-model-grid article').evaluate_all("(x)=>x.map(n=>n.dataset.model)")
+    if category=='windows':
+     assert len([m for m in models if m.startswith('KLEIDCO')])==7
+     assert p.locator('article a[href="https://kleidco.com/en/systems/wds"]').count()==7
+     p.locator('.showroom-filters select').select_option('KLEIDCO')
+     expect(p.locator('.showroom-model-grid article')).to_have_count(7)
+     p.locator('.showroom-filters select').select_option('')
+     expect(p.locator('.showroom-model-grid article')).to_have_count(12)
+    else:
+     assert not any(m in models for m in ['KLEIDCO PRIME 90','KLEIDCO ICON 70 BV','KLEIDCO BASIC 60'])
+
     p.locator('.showroom-filters input').fill(model)
     expect(p.locator('.showroom-model-grid article')).to_have_count(1)
     a=p.locator('.showroom-model-grid article')
@@ -29,6 +41,8 @@ with sync_playwright() as w:
     assert img.evaluate('(x)=>x.complete && x.naturalWidth>0')
     a.locator('.model-photo').click()
     expect(p.locator('#model-view')).to_be_visible()
+    expect(p.locator('#model-info')).to_be_visible()
+    expect(p.locator('#model-source')).to_be_visible()
     p.locator('#model-view button').click()
     a.locator('button').click()
     expect(p.locator('#quote-list li')).to_have_count(1 if category=='doors' else 2)
