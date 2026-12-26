@@ -64,3 +64,6 @@ body[data-wk-focused-category] #projectGallerySection,body[data-wk-focused-categ
 .wk-empty-models{grid-column:1/-1}.wk-clear-filters{min-height:44px;padding:8px 12px;border:1px solid #ad1425;color:#ad1425;background:white;border-radius:6px;font-weight:700;cursor:pointer;grid-column:1/-1;justify-self:start}
 
 #specs[data-wk-window-comparison=hidden] .wk-window-comparison{display:none!important}
+
+/* Keep mobile product catalogue cards in the same single-column order as the approved preview. */
+@media(max-width:767px){#specs .showroom-model-grid{grid-template-columns:minmax(0,1fr)}}
