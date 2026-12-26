@@ -10,7 +10,7 @@ with sync_playwright() as pw:
    for key,anchor in [('windows','pencereler'),('doors','kapilar')]:
     p.goto(f'{base}/product-detail.html?product={key}&lang={lang}')
     assert p.locator('html').get_attribute('lang')==lang,(lang,p.title())
-    assert p.locator('#productGuide').evaluate('a=>a.href')==f'{base}/showroom.html?lang={lang}#{anchor}'
+    assert p.locator('#productGuide').evaluate('a=>a.href')==f'{base}/product-detail.html?lang={lang}&product={key}#specs'
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,lang,key)
     if lang=='tr' and key=='windows': p.screenshot(path=f'/tmp/pq{width}.png')
     p.click('#quoteBtn')

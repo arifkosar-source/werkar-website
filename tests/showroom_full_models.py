@@ -1,0 +1,42 @@
+from pathlib import Path
+import os
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright,expect
+root=Path(__file__).resolve().parents[1]
+base='https://werkar.test/werkar-website/'
+with sync_playwright() as w:
+ b=w.chromium.launch(executable_path=os.environ.get('CHROMIUM_BIN'),args=['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking'])
+ for lang in ['tr','en','de','fr']:
+  for width in [320,1280]:
+   p=b.new_page(viewport={'width':width,'height':900})
+   p.set_default_timeout(10000)
+   errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+   def serve(route):
+    u=urlparse(route.request.url);f=(root/u.path.removeprefix('/werkar-website/')).resolve()
+    if route.request.method!='GET':return route.abort()
+    return route.fulfill(path=str(f)) if u.netloc=='werkar.test' and f.is_relative_to(root) and f.is_file() else route.abort()
+   p.route('**/*',serve)
+   for category,number,model in [('doors',99,'VarioDor Atlas'),('windows',5,'Highline Classic')]:
+    p.goto(base+'product-detail.html?product='+category+'&lang='+lang+'#specs',wait_until='domcontentloaded')
+    expect(p.locator('.showroom-model-grid article')).to_have_count(number)
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    p.locator('.showroom-filters input').fill(model)
+    expect(p.locator('.showroom-model-grid article')).to_have_count(1)
+    a=p.locator('.showroom-model-grid article')
+    expect(a).to_have_attribute('data-model',model)
+    img=a.locator('img');img.scroll_into_view_if_needed()
+    expect(img).to_be_visible()
+    assert img.evaluate('(x)=>x.complete && x.naturalWidth>0')
+    a.locator('.model-photo').click()
+    expect(p.locator('#model-view')).to_be_visible()
+    p.locator('#model-view button').click()
+    a.locator('button').click()
+    expect(p.locator('#quote-list li')).to_have_count(1 if category=='doors' else 2)
+    assert p.locator('#quote-list select option').count()==number+1
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   p.locator('#quote-list .list-links a').last.click()
+   p.wait_for_selector('#message')
+   assert 'VarioDor Atlas' in p.locator('#message').input_value() and 'Highline Classic' in p.locator('#message').input_value()
+   assert not errors,errors
+   print(lang,width,'OK',flush=True);p.close()
+ b.close()
