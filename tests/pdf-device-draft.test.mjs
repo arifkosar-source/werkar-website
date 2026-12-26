@@ -84,3 +84,9 @@ test('manual commercial candidate is bounded, page-selected, separate and untrus
  assert.equal(manualCommercialCandidate({...a,field:'destination',value:'  Sample location  '}).value,'Sample location');
  const e=ev([['Currency CAD'],['Currency EUR']]);const c=localCommercial(e,[1,2]);assert.equal(c.currency.conflict,true);manualCommercialCandidate({...a,value:'USD'});assert.equal(c.currency.conflict,true);assert.equal(c.currency.value,null);
 });
+test('labelled supplier aggregate totals do not imply currency from dollar sign, and conflicts remain held',()=>{
+ const e=ev([['Total Qty 4 Subtotal 2,400.00','Discount -200.00','Net Total 2,200.00','GST : 2,200.71 x 5% 110.00','Total $2,310.00']]);
+ const c=localCommercial(e,[1]);assert.equal(c.reportedQty.value,'4');assert.equal(c.subtotal.value,'2,400.00');assert.equal(c.discount.value,'-200.00');assert.equal(c.netTotal.value,'2,200.00');assert.equal(c.taxAmount.value,'110.00');assert.equal(c.total.value,'$2,310.00');assert.equal(c.currency.value,null);assert.equal(c.total.page,1);
+ const d=localCommercial(ev([['Currency USD — VAT excluded (export)','Delivery term EXW Sample','QTY (pcs) AMOUNT (USD)','TOTAL 3 4.50 10.00 890.00','GRAND TOTAL (USD, VAT 890.00']]),[1]);assert.equal(d.reportedQty.value,'3');assert.equal(d.total.value,'890.00');assert.equal(d.currency.value,'USD');assert.equal(d.tax.value,'excluded');
+ const x=localCommercial(ev([['Total 1,000.00'],['Total 2,000.00']]),[1,2]);assert.ok(x.total.conflict);assert.equal(x.total.value,null);
+});

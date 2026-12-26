@@ -61,7 +61,7 @@ export function compareCandidates(a,b){
  const grouped=new Map();if(a.quantity===null||b.quantity===null)return {schema:'werkar-device-comparison-draft-v1',requested:a.quantity,offered:b.quantity,difference:null,geometryCandidates:[],verified:false,priceComparable:false};for(const [side,c] of [['request',a],['offer',b]])for(const r of c.rows){if(!r.geometry)continue;const k=r.geometry,g=grouped.get(k)||{requested:0,offered:0,rfqPositions:[],offerPositions:[]};g[side==='request'?'requested':'offered']+=r.qty;g[side==='request'?'rfqPositions':'offerPositions'].push(r.position);grouped.set(k,g)}
  return {schema:'werkar-device-comparison-draft-v1',requested:a.quantity,offered:b.quantity,difference:a.quantity===null||b.quantity===null?null:b.quantity-a.quantity,geometryCandidates:[...grouped.values()],verified:false,priceComparable:false}
 }
-const commercialFields=['currency','incoterm','destination','glassSupply','factoryGlazing','siteInstallation','freight','insurance','glassBreakage','tax','customs','unloading','grossWeight','netWeight','leadStart','leadEnd','leadDuration','validUntil'];
+const commercialFields=['currency','incoterm','destination','glassSupply','factoryGlazing','siteInstallation','freight','insurance','glassBreakage','tax','customs','unloading','grossWeight','netWeight','leadStart','leadEnd','leadDuration','validUntil','subtotal','discount','netTotal','taxAmount','total','reportedQty'];
 const scopes=['glassSupply','factoryGlazing','siteInstallation','freight','insurance','glassBreakage','tax','customs','unloading'];
 export function manualCommercialChoices(field){
  if(field==='currency')return ['CAD','USD','EUR','TRY','CNY','GBP'];
@@ -79,15 +79,26 @@ export function manualCommercialCandidate({field,value,page,selectedPages,pageCo
  if(choices&&!choices.includes(clean))throw Error('manual-invalid');
  return {field,value:clean,page,manual:true,verified:false,priceComparable:false}
 }
-export function localCommercial(e,pages){
+export function localCommercial(e,pages,readableOnly=false){
  if(e?.schema!=='werkar-device-pdf-candidate-v1')throw Error('candidate');
  if(pages.length)validatePageSelection(pages,e.pageCount);
  const result=Object.fromEntries(commercialFields.map(k=>[k,{value:null,page:null,conflict:false}]));
- if(pages.some(n=>{const p=e.pages.find(x=>x.page===n);return !p?.lines.length||p.issues?.length||p.lines.some(l=>bad(l.text))}))return result;
+ if(!readableOnly&&pages.some(n=>{const p=e.pages.find(x=>x.page===n);return !p?.lines.length||p.issues?.length||p.lines.some(l=>bad(l.text))}))return result;
+
  const names={'glass supply':'glassSupply','factory glazing':'factoryGlazing','site installation':'siteInstallation','freight':'freight','insurance':'insurance','glass breakage cover':'glassBreakage','tax':'tax','customs':'customs','unloading':'unloading'};
  const add=(k,v,p)=>{const z=result[k];if(z.conflict)return;if(z.value!==null&&z.value!==v){z.conflict=true;z.value=null;z.page=null}else{z.value=v;z.page=p}};
  for(const n of pages){const p=e.pages.find(x=>x.page===n);for(const l of p?.lines||[]){const s=l.text.trim();if(bad(s))continue;
-  let m=/^Currency\s*:?\s+(CAD|USD|EUR|TRY|CNY|GBP)$/i.exec(s);if(m){add('currency',m[1].toUpperCase(),n);continue}
+  let m=/^(?:Quotation currency:|Currency)\s*:?\s*(CAD|USD|EUR|TRY|CNY|GBP)\b/i.exec(s);if(m){add('currency',m[1].toUpperCase(),n);if(/VAT excluded/i.test(s))add('tax','excluded',n);continue}
+  m=/^Delivery term\s*:?\s+(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)\b/i.exec(s);if(m){add('incoterm',m[1].toUpperCase(),n);continue}
+  const money='(-?\\$?\\s*[0-9][0-9,]*\\.[0-9]{2})';
+  let a=new RegExp('(?:^|\\s)(Subtotal|Discount|Net Total|GST(?:\\s*:[^$]*?%)?|Grand Total(?:\\s*\\([^)]*\\))?|Total)\\s*:?\\s*'+money+'\\s*$','i').exec(s);
+  if(a){const key=/^subtotal$/i.test(a[1])?'subtotal':/^discount$/i.test(a[1])?'discount':/^net total$/i.test(a[1])?'netTotal':/^gst/i.test(a[1])?'taxAmount':'total';add(key,a[2].replace(/\s/g,''),n)}
+  m=/\b(?:Supplier|Suppler) Pricing\s+(-[\d,]+\.\d{2})\s*$/i.exec(s);if(m)add('discount',m[1],n);
+  m=/^TOTAL\s+(\d{1,3})\s+\d+\.\d+\s+\d+\.\d+\s+[\d,]+\.\d{2}$/i.exec(s);if(m&&p.lines.some(x=>/QTY\s*\(pcs\)/i.test(x.text)&&/AMOUNT\s*\(USD\)/i.test(x.text)))add('reportedQty',m[1],n);
+  if(/Currency\s+USD\s+[—-]\s+VAT excluded/i.test(s)||/Prices are quoted in USD, VAT excluded/i.test(s))add('tax','excluded',n);
+  m=/\bTotal Qty\s+(\d{1,3})\b/i.exec(s);if(m)add('reportedQty',m[1],n);
+  m=/^GRAND TOTAL\s*\(\s*(CAD|USD|EUR|TRY|CNY|GBP)\b.*?([\d,]+\.\d{2})\s*$/i.exec(s);if(m){add('currency',m[1].toUpperCase(),n);add('total',m[2],n)}
+  m=/^Currency\s*:?\s+(CAD|USD|EUR|TRY|CNY|GBP)$/i.exec(s);if(m){add('currency',m[1].toUpperCase(),n);continue}
   m=/^(?:Base delivery term|Delivery term|Trade term|Incoterm)\s*:?\s+(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)$/i.exec(s);if(m){add('incoterm',m[1].toUpperCase(),n);continue}
   m=/^(?:Delivery destination|Named place)\s*:\s*(.{1,240})$/i.exec(s);if(m){add('destination',m[1],n);continue}
   m=/^(glass supply|factory glazing|site installation|freight|insurance|glass breakage cover|tax|customs|unloading)\s*:\s*(included|excluded|separately priced|required)$/i.exec(s);if(m){add(names[m[1].toLowerCase()],m[2].toLowerCase().replaceAll(' ','-'),n);continue}

@@ -680,17 +680,17 @@ const directoryNav=panelPages.find(button=>button.dataset.panelPage==='supplier-
 managementMenu.setAttribute('aria-label',({en:'Management navigation',tr:'Yönetim menüsü',de:'Verwaltungsmenü',fr:'Menu de gestion'})[lang]||'Management navigation');
 const savedProjectMenu=$("project-directory"),savedProjectSummary=$("project-directory-summary");
 savedProjectSummary.textContent=({en:"Saved projects",tr:"Kayıtlı projeler",de:"Gespeicherte Projekte",fr:"Projets enregistrés"})[lang]||"Saved projects";
-const menuActions=[...managementMenu.querySelectorAll('[data-panel-page],[data-operational-link]')];
+const menuActions=[...managementMenu.querySelectorAll('[data-panel-page],[data-operational-link],.management-pdf-menu')];
 const groups=[
  {key:"project",label:{en:"Projects",tr:"Projeler",de:"Projekte",fr:"Projets"},actions:["entry-center","new-project","cockpit-center"]},
- {key:"operations",label:{en:"Operations",tr:"Operasyon",de:"Betrieb",fr:"Opérations"},actions:["suppliers","tracking","products","compliance"]},
+ {key:"operations",label:{en:"Operations",tr:"Operasyon",de:"Betrieb",fr:"Opérations"},actions:["suppliers","tracking","products","compliance","pdf-draft"]},
  {key:"financial",label:{en:"Finance and reports",tr:"Finans ve raporlar",de:"Finanzen und Berichte",fr:"Finances et rapports"},actions:["reports","exchange-rates","costs","orders-center"]},
  {key:"settings",label:{en:"Settings",tr:"Ayarlar",de:"Einstellungen",fr:"Paramètres"},actions:["users-center","brand-center"]}
 ];
-const menuActionKey=button=>button.dataset.panelPage||button.dataset.operationalLink;
+const menuActionKey=button=>button.dataset.panelPage||button.dataset.operationalLink||(button.classList.contains("management-pdf-menu")?"pdf-draft":null);
 const menuRow=button=>button.closest('.help-menu-row')||button;
 function closeWorkspaceMenus(except){for(const el of document.querySelectorAll('#management-nav details[open],#project-directory[open],#project-picker-disclosure[open]'))if(el!==except)el.open=false;}
-function refreshWorkspaceGroups(){for(const group of managementMenu.querySelectorAll('details.workspace-menu-group'))group.hidden=![...group.querySelectorAll('[data-panel-page],[data-operational-link]')].some(button=>!button.hidden);}
+function refreshWorkspaceGroups(){for(const group of managementMenu.querySelectorAll('details.workspace-menu-group'))group.hidden=![...group.querySelectorAll('[data-panel-page],[data-operational-link],.management-pdf-menu')].some(button=>!button.hidden);}
 function arrangeWorkspaceNavigation(){
  const row=menuRow(directoryNav);row.classList.toggle('directory-priority-nav',mobileWorkspace.matches);
  const rows=[row,...menuActions.filter(button=>button!==directoryNav).map(menuRow)];
