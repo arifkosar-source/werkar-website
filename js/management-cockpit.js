@@ -1,174 +1,44 @@
 (() => {
-  const $=id=>document.getElementById(id);
-  const panel=$("panel"), section=$("cockpit-center");
-  const tr=document.documentElement.lang==="tr";
-  const t=(en,turkish)=>tr?turkish:en;
-  const el=(tag,text)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;return node;};
-  const heading=section.querySelector("h2");
-  heading.textContent=t("Project cockpit","Proje kokpiti");
-  const currency=$("cockpit-currency"),filters=$("cockpit-filters");
-  const caption=$("cockpit-caption");
-  const labels=[
-    ["country_code","Target country","Hedef ülke"],["type","Project type","Proje türü"],
-    ["responsible","Responsible person","Sorumlu personel"],["completion","Completion","Tamamlanma"]
-  ];
-  const typeNames={
-    residential_low_rise:["Residential · Part 9","Konut · Bölüm 9"],residential_multi_unit:["Multi-unit / high-rise · Part 3","Çok birimli / yüksek katlı · Bölüm 3"],
-    commercial_retail:["Commercial and retail","Ticari ve perakende"],institutional_assembly:["Institutional and assembly","Kurumsal ve toplu kullanım"],
-    industrial_warehouse:["Industrial and warehouse","Endüstriyel ve depolama"],infrastructure_civil:["Infrastructure and civil works","Altyapı ve kamu işleri"],
-    renovation_tenant_improvement:["Renovation","Tadilat"],residential:["Residential","Konut"],commercial:["Commercial","Ticari"],
-    industrial:["Industrial","Endüstriyel"],other:["Other","Diğer"]
-  };
-  const selectFor=(name,en,turkish)=>{
-    const label=el("label",t(en,turkish));
-    const input=el("select");input.name=name;
-    label.append(input);filters.append(label);return input;
-  };
-  const fields=Object.fromEntries(labels.map(([name,en,turkish])=>[name,selectFor(name,en,turkish)]));
-  fields.completion.add(new Option(t("All","Tümü"),""));
-  for(const [key,en,turkish] of [["complete","100%","%100"],["open","Below 100%","%100 altında"]])fields.completion.add(new Option(t(en,turkish),key));
-  const countryNames=new Intl.DisplayNames(document.documentElement.lang,{type:"region"});
-  const stepNames=[
-    ["Project definition","Proje tanımı","project"],["Suppliers and products","Tedarikçi ve ürün","project_products-form"],
-    ["Certification evidence","Sertifikasyon kanıtı","product_compliance-form"],["Exchange and cost","Döviz ve maliyet","cost_entries-form"],
-    ["Order and shipment","Sipariş ve sevkiyat","order-preview-form"]
-  ];
-  let data,revision=0,selected="";
-  function labelType(code){return typeNames[code]?t(...typeNames[code]):code;}
-  function number(value,code){
-    return value==null?"—":new Intl.NumberFormat(document.documentElement.lang,{style:"currency",currency:code}).format(Number(value));
-  }
-  function card(title,value,detail){
-    const article=el("article");
-    article.append(el("h3",title),el("strong",value));
-    if(detail)article.append(el("p",detail));
-    return article;
-  }
-  function action(label,form,id,product,quotation){
-    const button=el("button",label);
-    button.type="button";
-    button.className="cockpit-action";
-    button.hidden=!window.werkarCockpit?.canOpen(form);
-    button.addEventListener("click",()=>window.werkarCockpit?.open(form,id,product,quotation));
-    return button;
-  }
-  function drawKpis(){
-    const {active,countries,compliance,finance,queue}=data.kpis;
-    const activeCard=card(t("Active projects","Aktif projeler"),String(active));
-    const badges=el("div");badges.className="cockpit-badges";
-    for(const [code,count] of Object.entries(countries))badges.append(el("span",code+" · "+count));
-    activeCard.append(badges);
-    const complianceCard=card(t("Verified certificate coverage","Doğrulanmış belge kapsamı"),
-      compliance.percent==null?"—":compliance.percent+"%",
-      t("With gaps","Eksik proje")+" "+compliance.missing+" · "+t("Not assessed","Değerlendirilmedi")+" "+compliance.unassessed);
-    const financeCard=finance
-      ?card(t("Recorded budget and order amounts","Kayıtlı bütçe ve sipariş tutarları"),number(finance.budget,finance.currency),
-        t("Orders","Siparişler")+" "+number(finance.orders,finance.currency)+" · "+
-        t("Unconverted costs / orders","Dönüşümsüz gider / sipariş")+" "+finance.missing_costs+" / "+finance.missing_orders)
-      :null;
-    const queueCard=card(t("Background jobs","Arka plan işleri"),queue.available?String(queue.pending):"—",
-      queue.available?t("Completed in 24 hours","Son 24 saatte tamamlanan")+" "+queue.completed+" · "+t("In progress","İşleniyor")+" "+queue.running+
-        (queue.scope==="own"?" · "+t("Your jobs","Kendi işleriniz"):"")
-        :t("Queue unavailable","İş kuyruğu kullanılamıyor"));
-    $("cockpit-kpis").replaceChildren(activeCard,complianceCard,...(financeCard?[financeCard]:[]),queueCard);
-  }
-  function drawDetail(project){
-    const target=$("cockpit-detail");
-    if(!project){target.replaceChildren();return;}
-    const progress=el("progress");
-    progress.max=100;progress.value=project.progress;progress.setAttribute("aria-label",t("Project progress","Proje ilerlemesi"));
-    const stage=el("ol");stage.className="cockpit-steps";
-    project.steps.forEach((state,i)=>{
-      const [en,turkish,form]=stepNames[i];
-      const step=el("li",t(en,turkish));step.dataset.state=state;
-      const name={complete:t("Complete","Tamamlandı"),pending:t("Pending","Açık"),
-        unassessed:t("Not assessed","Değerlendirilmedi"),restricted:t("Restricted","Yetki gerekli")}[state];
-      step.append(el("small",name),action(t("Open module","Modülü aç"),form,project.id,null,project.order_quotation_id));
-      stage.append(step);
-    });
-    const risks=el("ul");risks.className="cockpit-risks";
-    for(const item of project.missing){
-      const info=el("li",[project.country_code,item.product,item.certificate].filter(Boolean).join(" · ")+" — "+
-        t("verified evidence is missing","doğrulanmış kanıt eksik"));
-      info.append(action(t("Open certificates","Belgeleri aç"),"product_compliance-form",project.id,item.product_id));
-      risks.append(info);
-    }
-    if(project.certification==="unassessed")risks.append(el("li",t("Certificate coverage has not been assessed.","Belge kapsamı henüz değerlendirilmedi.")));
-    const projectProtection=project.finance;
-    if(projectProtection&&(projectProtection.missing_costs||projectProtection.missing_orders)){
-      risks.append(el("li",t("Some costs or orders have no recorded conversion in the reporting currency.","Bazı gider veya siparişlerin rapor para biriminde kayıtlı dönüşümü yok.")));
-    }
-    const nodes=[el("h3",project.code+" · "+project.name),el("p",project.country_code+" · "+project.city+" · "+
-      labelType(project.project_classification||project.project_type)+" · "+project.responsible),
-      progress,el("p",project.progress+"% · "+t("Stages assessed for your role","Rolünüze göre değerlendirilen adımlar")),
-      stage,el("p",t("Suppliers / products / orders","Tedarikçi / ürün / sipariş")+" "+project.supplier_count+" / "+project.product_count+" / "+project.order_count)];
-    if(risks.children.length)nodes.push(el("h4",t("Risks and gaps","Riskler ve eksikler")),risks);
-    if(projectProtection){
-      const finance=projectProtection;
-      nodes.push(el("h4",t("Financial summary","Finans özeti")),
-        el("p",project.base_currency+" → "+finance.target+" · "+t("Estimated","Tahmini")+" "+number(finance.estimated,finance.target)+
-          " · "+t("Actual","Gerçekleşen")+" "+number(finance.actual,finance.target)+" · "+t("Orders","Siparişler")+" "+number(finance.orders,finance.target)));
-      const rateList=el("ul");
-      for(const rate of finance.rates)rateList.append(el("li",rate.source+" → "+rate.target+" · "+rate.value+" · "+rate.date+" · "+rate.name));
-      if(rateList.children.length)nodes.push(el("h5",t("Applied recorded rates","Uygulanan kayıtlı kurlar")),rateList);
-      nodes.push(action(t("Open export expenses","İhracat giderlerini aç"),"export-expense-form",project.id));
-    }
-    target.replaceChildren(...nodes);
-  }
-  function filterValues(){
-    return {country_code:fields.country_code.value,type:fields.type.value,responsible:fields.responsible.value,completion:fields.completion.value};
-  }
-  function drawProjects(){
-    if(!data)return;
-    const active=window.werkarActiveProject?.get();
-    const f=filterValues();
-    const projects=data.projects.filter(p=>(!f.country_code||p.country_code===f.country_code)&&
-      (!f.type||(p.project_classification||p.project_type)===f.type)&&(!f.responsible||p.responsible===f.responsible)&&
-      (!f.completion||(f.completion==="complete"?p.progress===100:p.progress<100)));
-    if(active)selected=active;
-    else if(!projects.some(p=>p.id===selected))selected=projects[0]?.id||"";
-    $("cockpit-project").replaceChildren(...projects.map(p=>new Option(p.code+" · "+p.name,p.id)));
-    $("cockpit-project").value=selected;
-    caption.textContent=projects.length+" / "+data.projects.length+" "+t("projects","proje");
-    drawDetail(projects.find(p=>p.id===selected));
-  }
-  async function load(){
-    const request=++revision;
-    const status=$("cockpit-status");
-    status.textContent=t("Loading projects…","Projeler yükleniyor…");
-    try{
-      const response=await fetch("/api/admin/project_cockpit?currency="+encodeURIComponent(currency.value));
-      if(!response.ok)throw Error();
-      const result=await response.json();
-      if(request!==revision||panel.hidden)return;
-      data=result;
-      currency.closest("label").hidden=!data.finance_allowed;
-      const previous=filterValues();
-      for(const key of ["country_code","type","responsible"]){
-        const values=[...new Set(data.projects.map(p=>key==="type"?p.project_classification||p.project_type:p[key]))].sort();
-        const label=value=>key==="country_code"?value+" - "+countryNames.of(value):key==="type"?labelType(value):value;
-        fields[key].replaceChildren(new Option(t("All","Tümü"),""),...values.map(value=>new Option(label(value),value)));
-        fields[key].value=values.includes(previous[key])?previous[key]:"";
-      }
-      drawKpis();drawProjects();
-      status.textContent="";
-    }catch{
-      if(request===revision){
-        data=null;$("cockpit-kpis").replaceChildren();$("cockpit-project").replaceChildren();caption.textContent="";drawDetail();
-        status.textContent=t("Project data could not be loaded.","Proje verileri yüklenemedi.");
-      }
-    }
-  }
-  filters.addEventListener("change",drawProjects);
-  $("cockpit-project").addEventListener("change",()=>{selected=$("cockpit-project").value;window.werkarActiveProject?.select(selected);drawProjects();});
-  document.addEventListener("werkar:active-project",drawProjects);
-  $("cockpit-refresh").addEventListener("click",load);
-  currency.addEventListener("change",load);
-  new MutationObserver(()=>{
-    if(panel.hidden){
-      revision++;data=null;selected="";
-      $("cockpit-kpis").replaceChildren();$("cockpit-project").replaceChildren();caption.textContent="";drawDetail();
-    }
-  }).observe(panel,{attributes:true,attributeFilter:["hidden"]});
-  document.addEventListener("werkar:cockpit-open",load);
+ const $=id=>document.getElementById(id),section=$("cockpit-center"),panel=$("panel");
+ const locale=["tr","en","de","fr"].includes(document.documentElement.lang)?document.documentElement.lang:"en";
+ const idx=["tr","en","de","fr"].indexOf(locale),t=(...v)=>v[idx];
+ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
+ const heading=section.querySelector("h2"),currency=$("cockpit-currency"),filters=$("cockpit-filters"),detail=$("cockpit-detail"),cards=$("cockpit-kpis"),picker=$("cockpit-project");
+ heading.textContent=t("Proje yönetimi kokpiti","Project management cockpit","Projektmanagement-Cockpit","Tableau de bord des projets");
+ picker.closest("label").hidden=true;
+ const stepNames=[
+ [t("Proje tanımı","Project definition","Projektdefinition","Définition du projet"),"project"],
+ [t("Tedarikçi ve ürünler","Suppliers and products","Lieferanten und Produkte","Fournisseurs et produits"),"project_products-form"],
+ [t("Sertifikasyon kanıtı","Certificate evidence","Zertifikatsnachweis","Justificatifs de certification"),"product_compliance-form"],
+ [t("Onaylı teklif","Accepted quotation","Angenommenes Angebot","Offre acceptée"),"quotations-form"],
+ [t("Sipariş","Order","Bestellung","Commande"),"order-preview-form"],
+ [t("Üretim / paketleme","Production / packing","Produktion / Verpackung","Production / emballage"),"shipments-form"],
+ [t("Sevkiyat / teslim","Shipment / delivery","Versand / Lieferung","Expédition / livraison"),"shipments-form"]];
+ const stateNames={complete:t("Tamamlandı","Complete","Abgeschlossen","Terminé"),pending:t("Bekliyor","Pending","Ausstehend","En attente"),unassessed:t("Kanıt yetersiz","Insufficient evidence","Nachweis fehlt","Preuve insuffisante"),restricted:t("Yetki gerekli","Restricted","Berechtigung nötig","Accès restreint")};
+ const statusNames={active:t("Aktif","Active","Aktiv","Actif"),planning:t("Planlama","Planning","Planung","Planification"),draft:t("Taslak","Draft","Entwurf","Brouillon"),on_hold:t("Beklemede","On hold","Pausiert","En pause"),received:t("Alındı","Received","Erhalten","Reçue"),reviewed:t("İncelendi","Reviewed","Geprüft","Examinée"),accepted:t("Kabul edildi","Accepted","Angenommen","Acceptée"),rejected:t("Reddedildi","Rejected","Abgelehnt","Rejetée"),expired:t("Süresi doldu","Expired","Abgelaufen","Expirée"),issued:t("Düzenlendi","Issued","Ausgestellt","Émise"),acknowledged:t("Teyit edildi","Acknowledged","Bestätigt","Confirmée"),closed:t("Kapandı","Closed","Geschlossen","Clôturée"),planned:t("Planlandı","Planned","Geplant","Planifiée"),production:t("Üretimde","In production","In Produktion","En production"),quality_review:t("Kalite kontrol","Quality review","Qualitätsprüfung","Contrôle qualité"),packed:t("Paketlendi","Packed","Verpackt","Emballée"),dispatched:t("Sevk edildi","Dispatched","Versandt","Expédiée"),customs:t("Gümrükte","Customs","Zoll","Douane"),delivered:t("Teslim edildi","Delivered","Geliefert","Livrée"),cancelled:t("İptal","Cancelled","Storniert","Annulée")};
+ const unknown=t("Belirsiz","Unknown","Unbekannt","Inconnu"),restricted=stateNames.restricted;
+ const evidence=t("Kayda dayalı adımlar; fiziksel ilerleme ölçümü değildir.","Recorded milestones, not physical completion.","Erfasste Schritte, kein physischer Fertigstellungsgrad.","Étapes enregistrées, pas un avancement physique.");
+ const country=el("select"),countryLabel=el("label",t("Ülke","Country","Land","Pays"));countryLabel.append(country);filters.append(countryLabel);
+ const all=t("Tümü","All","Alle","Tous"),back=el("button",t("Tüm projelere dön","Back to all projects","Zurück zu allen Projekten","Retour à tous les projets"));back.type="button";detail.before(back);back.hidden=true;
+ const currencyLabel=currency.closest("label");currencyLabel.firstChild.textContent=t("Rapor para birimi","Reporting currency","Berichtswährung","Devise de rapport");
+ $("cockpit-refresh").textContent=t("Yenile","Refresh","Aktualisieren","Actualiser");
+ cards.classList.add("cockpit-project-cards");
+ let data=null,revision=0,selected="";
+ const active=()=>data?.projects.filter(p=>["active","planning","draft","on_hold"].includes(p.status))||[];
+ const next=p=>p.next_step>=0?stepNames[p.next_step]?.[0]||unknown:p.steps.every(s=>s==="complete")?stateNames.complete:unknown;
+ const fmt=(n,c)=>n==null?unknown:new Intl.NumberFormat(locale,{style:"currency",currency:c}).format(Number(n));
+ function ring(p){const n=el("span",p.progress==null?"—":new Intl.NumberFormat(locale,{style:"percent",maximumFractionDigits:0}).format(p.progress/100),"cockpit-ring");if(Number.isInteger(p.progress)&&p.progress>=0&&p.progress<=100){n.style.setProperty("--progress",p.progress+"%");n.dataset.known="true";}n.setAttribute("aria-label",p.progress==null?unknown:evidence+" "+n.textContent);return n;}
+ const action=(form,p)=>{const b=el("button",t("Modülü aç","Open module","Modul öffnen","Ouvrir le module"));b.type="button";b.hidden=!window.werkarCockpit?.canOpen(form);b.onclick=()=>window.werkarCockpit?.open(form,p.id,null,p.order_quotation_id);return b};
+ function list(title,rows,describe){const box=el("section");box.append(el("h4",title));if(rows==null)box.append(el("p",restricted));else if(!rows.length)box.append(el("p",t("Kayıt yok","No records","Keine Einträge","Aucun enregistrement")));else{const ul=el("ul");for(const row of rows)ul.append(el("li",describe(row)));box.append(ul)}return box;}
+ function drawDetail(p){detail.replaceChildren();if(!p)return;detail.append(el("h3",p.code+" · "+p.name),ring(p),el("p",evidence),el("p",p.city+" · "+p.country_code+" · "+p.responsible));const stages=el("ol",null,"cockpit-steps");for(const [i,s] of p.steps.entries()){const row=el("li",stepNames[i]?.[0]||unknown);row.dataset.state=s;row.append(el("small",stateNames[s]),action(stepNames[i]?.[1],p));stages.append(row)}detail.append(stages,el("p",t("Tedarikçi / ürün","Suppliers / products","Lieferanten / Produkte","Fournisseurs / produits")+": "+(p.supplier_count??restricted)+" / "+(p.product_count??restricted)));
+ if(p.missing?.length)detail.append(list(t("Eksik kanıt","Missing evidence","Fehlende Nachweise","Justificatifs manquants"),p.missing,r=>[r.product,r.certificate].filter(Boolean).join(" · ")));
+ detail.append(list(t("Teklifler","Quotations","Angebote","Offres"),p.quotes,r=>[r.reference,r.supplier_name,statusNames[r.status]||unknown,r.quote_date].filter(Boolean).join(" · ")),list(t("Siparişler","Orders","Bestellungen","Commandes"),p.orders,r=>[r.order_number,statusNames[r.status]||unknown].filter(Boolean).join(" · ")),list(t("Üretim ve sevkiyat","Production and shipments","Produktion und Versand","Production et expéditions"),p.shipments,r=>[r.reference,statusNames[r.status]||unknown,r.planned_arrival||unknown].join(" · ")));
+ if(p.finance){const f=p.finance;detail.append(el("h4",t("Kayıtlı finans özeti","Recorded financial summary","Erfasste Finanzübersicht","Synthèse financière enregistrée")),el("p",t("Tahmini / gerçekleşen / sipariş","Estimated / actual / orders","Geschätzt / tatsächlich / Bestellungen","Estimé / réel / commandes")+": "+[f.estimated,f.actual,f.orders].map(v=>fmt(v,f.target)).join(" / ")),el("p",t("Dönüşümü eksik gider / sipariş","Costs / orders missing conversion","Kosten / Bestellungen ohne Umrechnung","Coûts / commandes sans conversion")+": "+f.missing_costs+" / "+f.missing_orders),action("export-expense-form",p))}
+ }
+ function redraw(){if(!data)return;const projects=active().filter(p=>!country.value||p.country_code===country.value);const p=projects.find(p=>p.id===selected);back.hidden=!p;cards.hidden=!!p;filters.hidden=!!p;$("cockpit-caption").textContent=p?"":projects.length+" "+t("açık proje","open projects","offene Projekte","projets ouverts");cards.replaceChildren();if(p){drawDetail(p);return;}detail.replaceChildren();for(const project of projects){const b=el("button",null,"cockpit-project-card");b.type="button";b.dataset.projectId=project.id;b.append(ring(project),el("strong",project.code+" · "+project.name),el("span",statusNames[project.status]||unknown),el("small",project.complete+" / "+project.total+" · "+evidence),el("span",t("Sıradaki adım","Next step","Nächster Schritt","Étape suivante")+": "+next(project)),el("small",t("Kayıtlı planlanan sevkiyat varışı","Recorded planned shipment arrival","Erfasste geplante Sendungsankunft","Arrivée prévue enregistrée")+": "+(project.planned_arrivals?.length?project.planned_arrivals.join(" · "):unknown)));b.onclick=()=>{selected=project.id;window.werkarActiveProject?.select(selected);redraw();back.focus()};cards.append(b)}}
+ async function load(){const request=++revision;$("cockpit-status").textContent=t("Projeler yükleniyor…","Loading projects…","Projekte werden geladen…","Chargement des projets…");try{const response=await fetch("/api/admin/project_cockpit?currency="+encodeURIComponent(currency.value),{cache:"no-store"});if(!response.ok)throw Error();const result=await response.json();if(request!==revision||panel.hidden)return;data=result;currencyLabel.hidden=!data.finance_allowed;const before=country.value;country.replaceChildren(new Option(all,""),...[...new Set(active().map(p=>p.country_code))].sort().map(v=>new Option(v,v)));country.value=[...country.options].some(o=>o.value===before)?before:"";if(!active().some(p=>p.id===selected))selected="";redraw();$("cockpit-status").textContent="";}catch{if(request===revision){data=null;cards.replaceChildren();detail.replaceChildren();$("cockpit-caption").textContent="";$("cockpit-status").textContent=t("Proje verileri yüklenemedi.","Project data could not be loaded.","Projektdaten konnten nicht geladen werden.","Impossible de charger les projets.");}}}
+ back.onclick=()=>{selected="";redraw();cards.querySelector("button")?.focus()};country.onchange=redraw;currency.onchange=load;$("cockpit-refresh").onclick=load;
+ document.addEventListener("werkar:active-project",()=>{if(selected&&selected!==window.werkarActiveProject?.get()){selected="";redraw()}});
+ document.addEventListener("werkar:cockpit-open",()=>{selected="";load()});
+ new MutationObserver(()=>{if(panel.hidden){revision++;data=null;selected="";cards.replaceChildren();detail.replaceChildren();back.hidden=true;$("cockpit-caption").textContent="";}else if(!section.hidden){load()}}).observe(panel,{attributes:true,attributeFilter:["hidden"]});
 })();

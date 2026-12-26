@@ -31,6 +31,19 @@ function productGroup(category){
   return "";
 }
 
+// A percentage measures recorded milestones, not physical completion or elapsed time.
+export function recordedMilestones({defined,products,suppliers,required,missing,quotes,orders,shipments,access}) {
+  const state=(allowed,known,done)=>!allowed?'restricted':!known?'unassessed':done?'complete':'pending';
+  const issued=orders.filter(o=>['issued','acknowledged','closed'].includes(o.status));
+  const nonCancelled=shipments.filter(s=>s.status!=='cancelled');
+  const covered=issued.length>0&&issued.every(o=>nonCancelled.some(s=>s.purchase_order_id===o.id));
+  const production=covered&&nonCancelled.length>0&&nonCancelled.every(s=>['packed','dispatched','customs','delivered','closed'].includes(s.status));
+  const delivered=covered&&nonCancelled.length>0&&nonCancelled.every(s=>['delivered','closed'].includes(s.status));
+  const steps=[state(true,true,defined),state(access.products,true,products>0&&suppliers>0),state(access.certificates,required>0,missing===0),state(access.quotes,true,quotes.some(q=>q.status==='accepted')),state(access.orders,true,issued.length>0&&issued.length===orders.length),state(access.shipments&&access.orders,covered,production),state(access.shipments&&access.orders,covered,delivered)];
+  const complete=steps.filter(s=>s==='complete').length;
+  return {steps,complete,total:steps.length,progress:steps.some(s=>s==='restricted'||s==='unassessed')?null:Math.round(complete*100/steps.length),next_step:steps.findIndex(s=>s==='pending'||s==='unassessed'),planned_arrivals:access.shipments?[...new Set(nonCancelled.map(s=>s.planned_arrival).filter(v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)))].sort():null};
+}
+
 export async function projectCockpitApi(request,env,user){
   if(!permits(user,"projects","GET"))return json({error:"Forbidden"},403);
   if(request.method!=="GET")return json({error:"Method not allowed"},405);
@@ -40,6 +53,7 @@ export async function projectCockpitApi(request,env,user){
   const canFinance=user.roles.some(role=>role==="administrator"||role==="finance");
   const canOrder=permits(user,"purchase_order_preview","POST");
   const canSeeProducts=permits(user,"products","GET");
+  const access={products:canSeeProducts&&permits(user,"project_products","GET")&&permits(user,"supplier_products","GET")&&permits(user,"suppliers","GET"),certificates:canSeeProducts&&permits(user,"project_products","GET")&&permits(user,"product_compliance","GET"),quotes:permits(user,"quotations","GET"),orders:permits(user,"purchase_orders","GET"),shipments:permits(user,"shipments","GET")};
   const db=env.DB;
   const queries={
     projects:db.prepare(`SELECT p.id,p.code,p.name,p.country_code,p.city,p.project_type,p.base_currency,p.responsible,COALESCE(ls.status,p.status) AS status,
@@ -58,11 +72,13 @@ export async function projectCockpitApi(request,env,user){
       FROM project_products pp JOIN projects p ON p.id=pp.project_id JOIN product_compliance c ON c.product_id=pp.product_id
     ) WHERE market_country=country_code OR (market_country='EU' AND country_code IN
       ('AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE')) LIMIT 10001`),
-    orders:db.prepare(`SELECT q.project_id,q.id AS quotation_id,q.currency,q.quote_date,o.id,o.status,
+    orders:db.prepare(`SELECT q.project_id,q.id AS quotation_id,q.currency,q.quote_date,o.id,o.order_number,o.status,
       (SELECT COUNT(*) FROM shipments s WHERE s.purchase_order_id=o.id AND s.status IN ('delivered','closed')) AS delivered
       FROM purchase_orders o JOIN quotations q ON q.id=o.quotation_id WHERE o.status<>'cancelled' LIMIT 10001`),
     candidates:db.prepare("SELECT id,project_id FROM quotations WHERE status IN ('received','reviewed','accepted') ORDER BY id LIMIT 10001")
   };
+  if(access.quotes)queries.quotes=db.prepare("SELECT q.id,q.reference,q.project_id,q.supplier_id,q.status,q.quote_date,s.name AS supplier_name FROM quotations q JOIN suppliers s ON s.id=q.supplier_id LIMIT 10001");
+  if(access.shipments)queries.shipments=db.prepare("SELECT s.id,s.reference,s.purchase_order_id,s.status,s.planned_arrival,q.project_id FROM shipments s JOIN purchase_orders o ON o.id=s.purchase_order_id JOIN quotations q ON q.id=o.quotation_id WHERE o.status<>'cancelled' LIMIT 10001");
   if(canFinance){
     queries.costs=db.prepare("SELECT id,project_id,transaction_date,amount_decimal,currency,cost_basis FROM cost_entries LIMIT 10001");
     queries.rates=db.prepare(`SELECT c.cost_id,r.id,r.rate_date,r.source_currency,r.target_currency,r.rate_decimal,r.source_name FROM cost_conversions c
@@ -78,6 +94,7 @@ export async function projectCockpitApi(request,env,user){
   const rows=Object.fromEntries(names.map((name,i)=>[name,results[i].results||[]]));
   if(rows.projects.length>500||Object.values(rows).some(list=>list.length>10000))return json({error:"Report capacity exceeded"},413);
   const links=group(rows.links,"project_id"), certificates=group(rows.certificates,"project_id"), orders=group(rows.orders,"project_id");
+  const projectQuotes=group(rows.quotes||[],"project_id"),projectShipments=group(rows.shipments||[],"project_id");
   const candidates=group(rows.candidates,"project_id"), supplierCount=new Map(rows.suppliers.map(item=>[item.project_id,item.count]));
   const costs=group(rows.costs||[],"project_id"), rates=new Map((rows.rates||[]).map(item=>[item.cost_id,item]));
   const lines=group(rows.lines||[],"quotation_id"), costLines=group(rows.costLines||[],"quotation_id");
@@ -137,19 +154,15 @@ export async function projectCockpitApi(request,env,user){
       budget+=estimated;budgetCount+=estimates;orderTotal+=ordered;orderCount+=pricedOrders;
       missingCosts+=gaps;missingOrders+=orderGaps;
     }
-    const steps=[
-      project.project_classification?"complete":"pending",
-      selected.length&&suppliers?"complete":"pending",
-      required.length?missing.length?"pending":"complete":"unassessed",
-      canFinance?projectCosts.length&&!gaps?"complete":"pending":"restricted",
-      projectOrders.some(order=>order.delivered>0)?"complete":"pending"
-    ];
-    const assessable=steps.filter(status=>status!=="restricted"&&status!=="unassessed").length;
+    const quotes=projectQuotes.get(project.id)||[],shipments=projectShipments.get(project.id)||[];
+    const milestones=recordedMilestones({defined:Boolean(project.project_classification),products:selected.length,suppliers,required:required.length,missing:missing.length,quotes,orders:projectOrders,shipments,access});
     const candidate=candidates.get(project.id)||[];
-    return {...project,supplier_count:suppliers,product_count:selected.length,order_count:projectOrders.length,
-      certification:required.length?missing.length?"missing":"complete":"unassessed",
-      missing:canSeeProducts?missing:missing.map(({certificate})=>({certificate})),
-      steps,progress:Math.round(steps.filter(status=>status==="complete").length*100/assessable),
+    return {...project,supplier_count:access.products?suppliers:null,product_count:access.products?selected.length:null,order_count:access.orders?projectOrders.length:null,
+      certification:access.certificates?(required.length?missing.length?"missing":"complete":"unassessed"):"restricted",
+      missing:access.certificates?missing:[],...milestones,
+      quotes:access.quotes?quotes.map(({reference,status,quote_date,supplier_name})=>({reference,status,quote_date,...(permits(user,"suppliers","GET")?{supplier_name}: {})})):null,
+      orders:access.orders?projectOrders.map(({order_number,status})=>({order_number,status})):null,
+      shipments:access.shipments?shipments.map(({reference,status,planned_arrival})=>({reference,status,planned_arrival})):null,
       ...(canOrder?{order_quotation_id:candidate.length===1?candidate[0].id:null}:{}),
       ...(canFinance?{finance:{target:currency,estimated:estimates?money(estimated):null,actual:actuals?money(actual):null,
         orders:pricedOrders?money(ordered):null,missing_costs:gaps,missing_orders:orderGaps,rates:[...applied.values()]}}:{})
@@ -158,7 +171,7 @@ export async function projectCockpitApi(request,env,user){
   const active=projects.filter(project=>project.status==="active");
   const countries={};
   for(const project of active)countries[project.country_code]=(countries[project.country_code]||0)+1;
-  const assessed=projects.filter(project=>project.certification!=="unassessed");
+  const assessed=projects.filter(project=>["missing","complete"].includes(project.certification));
   const complete=assessed.filter(project=>project.certification==="complete").length;
   const queue={available:false};
   if(env.JOB_QUEUE_ENABLED==="true"&&await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='management_jobs'").first()){

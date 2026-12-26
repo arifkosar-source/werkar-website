@@ -746,7 +746,7 @@ function showPanelPage(page,operation="",writeUrl=true) {
    if (active) button.setAttribute("aria-current","page");
    else button.removeAttribute("aria-current");
  }
- for(const section of operationalSections) section.classList.toggle("inactive-operation", Boolean(operation)&&section.dataset.operationalPage!==operation&&!(operation==="reports"&&section.contains($("cost-report-form"))));
+ for(const section of operationalSections) section.classList.toggle("inactive-operation", Boolean(operation)&&section.dataset.operationalPage!==operation&&!(operation==="reports"&&(section.contains($("cost-report-form"))||section.contains($("finance-form")))));
  $("entry-center").classList.toggle("focused-operation", Boolean(operation));
  for(const link of operationalLinks) {
    if(link.dataset.operationalLink===operation)link.setAttribute("aria-current","page");
@@ -1290,7 +1290,7 @@ $("finance-form").addEventListener("submit",async e=>{
 $("finance-export").addEventListener("click",()=>{
  if(!token||!financeReport)return;const r=financeReport;
  const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
- const lines=[["Currency",r.currency],["Generated",r.generated_at],["Completeness","Not verified"],["Missing conversions",r.missing.length],["Cost type","Estimated","Actual","Variance","Missing conversions"],...r.rows.map(x=>[x.type,x.estimatedCount?x.estimated:"",x.actualCount?x.actual:"",x.variance,x.missing])];
+ const lines=[["Currency",r.currency],["Generated",r.generated_at],["From",r.from??""],["To",r.to??""],["Completeness","Not verified"],["Missing conversions",r.missing.length],["Cost type","Estimated","Actual","Variance","Missing conversions"],...r.rows.map(x=>[x.type,x.estimatedCount?x.estimated:"",x.actualCount?x.actual:"",x.variance,x.missing])];
  const url=URL.createObjectURL(new Blob(["\uFEFF"+lines.map(l=>l.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="werkar-finance-"+r.currency+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $("logout").addEventListener("click",()=>{clearFinance();$("finance-form").reset()});

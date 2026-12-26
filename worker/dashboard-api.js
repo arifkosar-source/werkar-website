@@ -8,9 +8,13 @@ export async function dashboardApi(request,env,actor){
  if(view==="finance"){
  const target=new URL(request.url).searchParams.get("currency")||"CAD";
  if(!["CAD","USD","EUR","TRY","CNY","GBP"].includes(target))return json({error:"Invalid currency"},400);
- const [entries,rates]=await env.DB.batch([env.DB.prepare("SELECT * FROM cost_entries LIMIT 10001"),env.DB.prepare("SELECT c.cost_id,r.* FROM cost_conversions c JOIN fx_rates r ON r.id=c.fx_rate_id WHERE c.target_currency=? LIMIT 10001").bind(target)]);
+ const p=new URL(request.url).searchParams,from=p.get("from")||null,to=p.get("to")||null;
+ const date=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+ if(from&&!date(from)||to&&!date(to)||from&&to&&from>to)return json({error:"Invalid report date range"},400);
+ const filters=(from?" AND e.transaction_date>=?":"")+(to?" AND e.transaction_date<=?":""),bounds=[...(from?[from]:[]),...(to?[to]:[])];
+ const [entries,rates]=await env.DB.batch([env.DB.prepare("SELECT e.* FROM cost_entries e WHERE 1=1"+filters+" LIMIT 10001").bind(...bounds),env.DB.prepare("SELECT c.cost_id,r.* FROM cost_conversions c JOIN fx_rates r ON r.id=c.fx_rate_id JOIN cost_entries e ON e.id=c.cost_id WHERE c.target_currency=?"+filters+" LIMIT 10001").bind(target,...bounds)]);
  if(entries.results.length>10000||rates.results.length>10000)return json({error:"Report capacity exceeded"},413);
- return json({...costReport(entries.results,new Map(rates.results.map(r=>[r.cost_id,r])),target),scope:"all projects",generated_at:new Date().toISOString()});
+ return json({...costReport(entries.results,new Map(rates.results.map(r=>[r.cost_id,r])),target),scope:"all projects",from,to,generated_at:new Date().toISOString()});
  }
  if(view==="performance"){
  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Vancouver"}).format(new Date());

@@ -294,3 +294,12 @@ main,main:has(#project-directory:not([hidden])){max-width:1920px}
   body dialog[id^="project-lifecycle-"] .lifecycle-body :is(input,select,textarea){font-size:16px;min-width:0;max-width:100%}
   #supplier-status-dialog textarea{width:100%;min-width:0}
 }
+.cockpit-project-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); }
+.cockpit-project-card { display:flex;flex-direction:column;align-items:center;gap:.6rem;text-align:center;white-space:normal;min-width:0;overflow-wrap:anywhere;background:#f7fafc;color:#18354b;border:1px solid #afc0cf;border-radius:.75rem;padding:1rem; }
+.cockpit-project-card:hover,.cockpit-project-card:focus-visible { outline:2px solid #285d83;outline-offset:2px; }
+.cockpit-project-card strong { font-size:1.1rem; }
+.cockpit-ring { --progress:0%;border-radius:50%;display:inline-grid;place-content:center;position:relative;isolation:isolate;width:6rem;height:6rem;background:#dae3ea;color:#19384f;font-size:1.3rem;font-weight:bold; }
+.cockpit-ring[data-known=true] { background:conic-gradient(#288666 var(--progress),#dae3ea 0); }
+.cockpit-ring::before { content:"";position:absolute;inset:.6rem;border-radius:50%;background:#fff;z-index:-1; }
+.cockpit-project-cards[hidden],#cockpit-filters[hidden] {display:none;}
+#cockpit-detail { overflow-wrap:anywhere; }
