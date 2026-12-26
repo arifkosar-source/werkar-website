@@ -1,10 +1,10 @@
 from pathlib import Path
 import os
 from urllib.parse import urlparse
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 root=Path(__file__).resolve().parents[1]
 base='https://werkar.test/werkar-website/'
-selectors={'tr':['Kapılar','Pencereler'],'en':['Doors','Windows'],'de':['Türen','Fenster'],'fr':['Portes','Fenêtres']}
+selectors={'tr':['Kapılar','Pencereler','Kış bahçesi'],'en':['Doors','Windows','Winter gardens'],'de':['Türen','Fenster','Wintergärten'],'fr':['Portes','Fenêtres','Jardins d’hiver']}
 with sync_playwright() as w:
  b=w.chromium.launch(executable_path=os.environ.get('CHROMIUM_BIN'),args=['--disable-dev-shm-usage','--disable-background-networking'])
  for lang,names in selectors.items():
@@ -18,16 +18,14 @@ with sync_playwright() as w:
    p.route('**/*',serve)
    home=base+'showroom.html?lang='+lang
    p.goto(home,wait_until='domcontentloaded')
-   cards=p.locator('.wk-showroom-entry')
+   cards=p.locator('.wk-category-choice')
    assert cards.locator('strong').all_text_contents()==names
    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
    for idx,(anchor,key,model) in enumerate([('kapilar','doors','PEKSAN PKS 002'),('pencereler','windows','Highline Classic')]):
     if idx:p.goto(home,wait_until='domcontentloaded')
     cards.nth(idx).click()
-    assert p.url.endswith('#'+anchor),p.url
-    if idx==0:assert p.locator('#kapilar .wk-showroom-variodor a').get_attribute('href').endswith('index.html?lang='+lang)
-    assert p.locator('#pencereler .wk-showroom-variodor').count()==0
-    p.locator('#'+anchor+' .wk-showroom-category-link').click()
+    assert p.url.endswith('#specs') and 'product='+key in p.url,p.url
+    expect(p.locator('#specs .showroom-model-grid article')).to_have_count(99 if idx==0 else 12)
     p.locator('#quote-list select').select_option(key+':'+model)
     p.locator('.list-picker button').click()
    assert p.locator('#quote-list li').count()==2

@@ -149,6 +149,10 @@
       return `<article>${info}<div class="spec-actions"><a href="${href}">${quote} →</a></div></article>`;
     });
     panel.innerHTML=`<h2>${names[product][i]}</h2><div class="spec-cards range-cards">${cards.join('')}</div>`;
+    if(product==='winter-gardens'){
+      document.body.dataset.wkFocusedCategory=product;panel.prepend(categorySwitch(lang,i));
+      const note=document.createElement('p');note.textContent=l('Katalog modeli henüz doğrulanmadı. Bu bölümde mevcut uygulama örneği ve sistem bilgisi gösterilir.','No catalogue model is verified yet. Existing application example and system overview only.','Noch kein Katalogmodell bestätigt. Nur vorhandenes Anwendungsbeispiel und Systemübersicht.','Aucun modèle de catalogue vérifié. Exemple d’application existant et présentation du système uniquement.');panel.querySelector('h2').after(note);
+    }
     panel.dataset.lang=lang;
     reveal(panel);
   }
@@ -161,18 +165,42 @@
       requestAnimationFrame(()=>panel.scrollIntoView({block:'start',behavior:'instant'}));
     }
   }
+  function categorySwitch(lang,i){
+    const l=(...v)=>v[i],nav=document.createElement('nav');nav.className='wk-category-switch';nav.setAttribute('aria-label',l('Ürün grubu','Product category','Produktgruppe','Catégorie'));
+    for(const [key,label] of [['doors',l('Kapılar','Doors','Türen','Portes')],['windows',l('Pencereler','Windows','Fenster','Fenêtres')],['winter-gardens',l('Kış bahçesi','Winter gardens','Wintergärten','Jardins d’hiver')]]){
+      const a=document.createElement('a');a.textContent=label+(showroom[key]?.length?' ('+showroom[key].length+')':'');nav.append(a);
+      a.href='product-detail.html?'+new URLSearchParams({lang,product:key})+'#specs';
+      if(key===product)a.setAttribute('aria-current','page');
+    }return nav;
+  }
   function categoryCards(panel,lang,i){
     const l=(...v)=>v[i],rows=showroom[product];
     const node=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
     panel.replaceChildren();
+    document.body.dataset.wkFocusedCategory=product;
+    panel.append(categorySwitch(lang,i));
     node('h2',product==='doors'?l('Kapı modelleri','Door models','Türmodelle','Modèles de portes'):l('Pencere profilleri ve sistemleri','Window profiles and systems','Fensterprofile und -systeme','Profilés et systèmes de fenêtre'),panel);
     node('p',l('Katalogdaki doğrulanmış modeller ve sistem aileleri. Fiyat, ölçü, renk, cam ve uygunluk proje bazında doğrulanır.','Catalogue models and system families. Price, dimensions, finish, glazing and suitability are confirmed per project.','Katalogmodelle und Systemfamilien. Preis, Maße, Farbe, Verglasung und Eignung werden projektbezogen bestätigt.','Modèles et familles de systèmes du catalogue. Prix, dimensions, finition, vitrage et conformité à confirmer par projet.'),panel);
     const back=node('a',l('Dijital showrooma dön','Back to digital showroom','Zurück zum digitalen Showroom','Retour au showroom numérique')+' →',panel);
-    back.href='showroom.html?lang='+lang+(product==='doors'?'#kapilar':'#pencereler');
+    back.href='showroom.html?lang='+lang;
     const controls=node('div','',panel); controls.className='showroom-filters';
     const brand=node('select','',controls);brand.setAttribute('aria-label',l('Üretici','Manufacturer','Hersteller','Fabricant'));
     brand.add(new Option(l('Tüm üreticiler','All manufacturers','Alle Hersteller','Tous les fabricants'),''));
-    for(const b of [...new Set(rows.map(r=>r.brand))])brand.add(new Option(b,b));
+    const allBrands=product==='doors'?['PEKSAN','VarioDor','Kent Kapı','TALI DOORS','KLEIDCO']:['Enderpen','KLEIDCO'];
+    const brandRows=allBrands.map(b=>[b,rows.filter(r=>r.brand===b)]);
+    for(const [b] of brandRows)brand.add(new Option(b,b));
+    const initial=params.get('brand');if(allBrands.includes(initial))brand.value=initial;
+    const vendorHeading=node('h3',l('Markalar','Manufacturers','Hersteller','Fabricants'),panel);panel.insertBefore(vendorHeading,controls);
+    const vendors=node('div','',panel);vendors.className='wk-vendor-grid';panel.insertBefore(vendors,controls);
+    const all=node('button',l('Tüm markalar','All manufacturers','Alle Hersteller','Tous les fabricants')+' · '+rows.length,vendors);all.type='button';all.dataset.brand='';
+    for(const [b,rs] of brandRows){
+      const v=node('button','',vendors);v.type='button';v.dataset.brand=b;
+      const row=rs.find(r=>r.file);if(row){const im=node('img','',v);im.src=row.file;im.alt='';im.loading='lazy';}
+      const name=node('strong',b,v);const countText=b==='TALI DOORS'?l(' ürün ailesi',' families',' Familien',' familles'):l(' katalog girdisi',' entries',' Katalogeinträge',' entrées');
+      node('span',rs.length+countText,v);
+    }
+    vendors.addEventListener('click',e=>{const button=e.target.closest('button[data-brand]');if(!button)return;brand.value=button.dataset.brand;search.value='';render();});
+
     const search=node('input','',controls);search.type='search';search.placeholder=l('Model veya seri ara','Search model or series','Modell oder Serie suchen','Rechercher un modèle ou une série');search.setAttribute('aria-label',search.placeholder);
     const count=node('p','',panel);count.setAttribute('role','status');
     const list=node('div','',panel);list.className='spec-cards showroom-model-grid';
@@ -181,7 +209,9 @@
     const fold=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
     function render(){
       list.replaceChildren();
-      const matching=rows.filter(r=>(!brand.value||r.brand===brand.value)&&fold(r.name+' '+r.series).includes(fold(search.value)));
+      for(const b of vendors.querySelectorAll('button[data-brand]'))b.setAttribute('aria-pressed',String(b.dataset.brand===brand.value));
+      const ordered=[];for(let n=0;n<Math.max(...brandRows.map(([,rs])=>rs.length));n++)for(const [,rs] of brandRows)if(rs[n])ordered.push(rs[n]);
+      const matching=ordered.filter(r=>(!brand.value||r.brand===brand.value)&&fold(r.name+' '+r.series).includes(fold(search.value)));
       count.textContent=matching.length+' / '+rows.length;
       for(const r of matching){
         const art=node('article','',list);art.dataset.model=r.name;

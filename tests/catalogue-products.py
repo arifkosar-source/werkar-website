@@ -16,7 +16,7 @@ with sync_playwright() as w:
     if path.is_file():return r.fulfill(path=str(path))
     r.fulfill(status=404)
    if 'example.test' in site:page.route('**/*',route)
-   page.goto(site+'catalogues.html?lang='+lang+'#products',wait_until='domcontentloaded')
+   page.goto(site+'catalogues.html?archive=1&lang='+lang+'#products',wait_until='domcontentloaded')
    cards=page.locator('#product-library button')
    print(lang,engine.name,cards.count(),page.evaluate('document.body.scrollWidth'),errors)
    assert cards.count()==91 and page.is_visible('#product-library')
