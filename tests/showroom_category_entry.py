@@ -55,7 +55,7 @@ with sync_playwright() as w:
    assert '/catalogs/' in p.locator('#model-source').get_attribute('href')
    p.locator('#model-view button').click()
    a.locator('.showroom-add').click();expect(p.locator('#quote-list li')).to_have_count(1)
-   p.locator('.wk-category-switch a[href*="product=windows"]').click()
+   p.locator('.wk-catalog-home-return').click();p.locator('#urunler .category[href*="product=windows"]').click()
    expect(p.locator('.showroom-model-grid article')).to_have_count(12)
    assert p.locator('.wk-vendor-grid').count()==0; assert p.locator('.showroom-filters select').last.locator('option').evaluate_all('(e)=>e.map(x=>x.value).slice(1)')==['Enderpen','KLEIDCO']
    assert p.locator('.showroom-model-grid article[data-model="VarioDor Atlas"]').count()==0
@@ -63,12 +63,12 @@ with sync_playwright() as w:
    expect(p.locator('.showroom-model-grid article')).to_have_count(7)
    wmodel=p.locator('.showroom-model-grid article[data-model="KLEIDCO PRIME 90"]')
    wmodel.locator('.showroom-add').click();expect(p.locator('#quote-list li')).to_have_count(2)
-   p.locator('.wk-category-switch a[href*="product=winter-gardens"]').click()
+   p.locator('.wk-catalog-home-return').click();p.locator('#urunler .category[href*="product=winter-gardens"]').click()
    expect(p.locator('#specs .range-cards article')).to_have_count(1)
    assert p.locator('.showroom-model-grid').count()==0
    assert p.locator('#specs').inner_text().find('VarioDor')==-1
    assert p.locator('#specs').inner_text().find('KLEIDCO')==-1
-   p.locator('.wk-category-switch a[href*="product=doors"]').click()
+   p.locator('.wk-catalog-home-return').click();p.locator('#urunler .category[href*="product=doors"]').click()
    expect(p.locator('.showroom-model-grid article')).to_have_count(104)
    expect(p.locator('#quote-list li')).to_have_count(2)
    p.locator('#quote-list .list-links a').last.click()

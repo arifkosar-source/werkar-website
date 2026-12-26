@@ -6,7 +6,7 @@
  const txt=(...a)=>a[langs.indexOf(lang())];
  const models=window.werkarShowroomModels||{};
  const labels=()=>({doors:txt('Kapılar','Doors','Türen','Portes'),windows:txt('Pencereler','Windows','Fenster','Fenêtres'),'winter-gardens':txt('Kış bahçesi','Winter gardens','Wintergärten','Jardins d’hiver')});
- const link=(key,brand)=>'product-detail.html?'+new URLSearchParams({lang:lang(),product:key,v:'20261226r5',...(brand?{brand}:{})})+'#specs';
+ const link=(key,brand)=>'product-detail.html?'+new URLSearchParams({lang:lang(),product:key,v:'20261226r6',...(brand?{brand}:{})})+'#specs';
  const brands={peksan:['doors','PEKSAN'],'kent-kapi-urban':['doors','Kent Kapı'],variodor:['doors','VarioDor'],'tali-doors':['doors','TALI DOORS'],enderpen:['windows','Enderpen']};
  function build(){
   const main=document.querySelector('main');if(!main)return;
@@ -20,7 +20,7 @@
    }
    if(maker){location.replace(link(...maker));return}
    // A generic or mixed-system manufacturer link must not expose old mixed model cards.
-   location.replace('catalogues.html?'+new URLSearchParams({lang:lang(),v:'20261226r5'}));return
+   location.replace('catalogues.html?'+new URLSearchParams({lang:lang(),v:'20261226r6'}));return
   }
   if(page==='catalogues.html'&&q.get('archive')==='1')return;
   if(page==='showroom.html'&&['#kapilar','#pencereler','#urun','#urun-peksan','#urun-kent'].includes(location.hash)){
@@ -44,7 +44,7 @@
     if(a.getAttribute('href')==='#urun'){a.hidden=true;return}a.href=link(a.getAttribute('href')==='#kapilar'?'doors':'windows');
    });
   }else if(page==='catalogues.html'){
-   const archive=document.createElement('a');archive.href='catalogues.html?'+new URLSearchParams({lang:lang(),archive:'1',v:'20261226r5'});archive.className='wk-original-archive';archive.textContent=txt('Orijinal üretici katalog belgeleri arşivi','Original manufacturer catalogue document archive','Archiv der Original-Herstellerkataloge','Archives des catalogues originaux des fabricants')+' →';entry.append(archive);
+   const archive=document.createElement('a');archive.href='catalogues.html?'+new URLSearchParams({lang:lang(),archive:'1',v:'20261226r6'});archive.className='wk-original-archive';archive.textContent=txt('Orijinal üretici katalog belgeleri arşivi','Original manufacturer catalogue document archive','Archiv der Original-Herstellerkataloge','Archives des catalogues originaux des fabricants')+' →';entry.append(archive);
    document.querySelector('.wk-global-hero')?.after(entry);
   }
 

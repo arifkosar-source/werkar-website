@@ -87,8 +87,8 @@
     select.setAttribute('aria-label',title);
     for(const id of local)select.add(new Option(label(id,i),id));
     const [back,send]=box.querySelectorAll('a');
-    back.href='products.html?lang='+lang;
-    back.textContent=browse+' →';
+    back.href=homeUrl(lang);
+    back.textContent=homeLabel(i)+' →';
     send.textContent=request+' →';
     const heading=box.querySelector('h2');
     heading.setAttribute('aria-live','polite');
@@ -154,7 +154,7 @@
     });
     panel.innerHTML=`<h2>${names[product][i]}</h2><div class="spec-cards range-cards">${cards.join('')}</div>`;
     if(product==='winter-gardens'){
-      document.body.dataset.wkFocusedCategory=product;panel.prepend(categorySwitch(lang,i));
+      document.body.dataset.wkFocusedCategory=product;panel.prepend(homeReturn(lang,i));
       const note=document.createElement('p');note.textContent=l('Katalog modeli henüz doğrulanmadı. Bu bölümde mevcut uygulama örneği ve sistem bilgisi gösterilir.','No catalogue model is verified yet. Existing application example and system overview only.','Noch kein Katalogmodell bestätigt. Nur vorhandenes Anwendungsbeispiel und Systemübersicht.','Aucun modèle de catalogue vérifié. Exemple d’application existant et présentation du système uniquement.');panel.querySelector('h2').after(note);
     }
     panel.dataset.lang=lang;
@@ -169,29 +169,17 @@
       requestAnimationFrame(()=>panel.scrollIntoView({block:'start',behavior:'instant'}));
     }
   }
-  function categorySwitch(lang,i){
-    const l=(...v)=>v[i],nav=document.createElement('nav');nav.className='wk-category-switch';nav.setAttribute('aria-label',l('Ürün grubu','Product category','Produktgruppe','Catégorie'));
-    for(const [key,label] of [['doors',l('Kapılar','Doors','Türen','Portes')],['windows',l('Pencereler','Windows','Fenster','Fenêtres')],['winter-gardens',l('Kış bahçesi','Winter gardens','Wintergärten','Jardins d’hiver')]]){
-      const count=key==='doors'?showroom.doorModels?.length:showroom[key]?.length;const a=document.createElement('a');a.textContent=label+(count?' ('+count+')':'');nav.append(a);
-      a.href='product-detail.html?'+new URLSearchParams({lang,product:key})+'#specs';
-      if(key===product)a.setAttribute('aria-current','page');
-    }return nav;
-  }
+  function homeUrl(lang){return ({tr:'1-index.html',en:'index.html',de:'de-index.html',fr:'fr-index.html'}[lang]||'index.html')+'?'+new URLSearchParams({lang,v:'20261226r6'})+'#urunler'}
+  function homeLabel(i){return ['Ana sayfaya dön','Back to home','Zurück zur Startseite','Retour à l’accueil'][i]}
+  function homeReturn(lang,i){const a=document.createElement('a');a.className='wk-catalog-home-return';a.href=homeUrl(lang);a.textContent='‹ '+homeLabel(i);return a}
   function categoryCards(panel,lang,i){
     const l=(...v)=>v[i],rows=visibleRows||showroom[product];
     const node=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
     panel.replaceChildren();
     document.body.dataset.wkFocusedCategory=product;
-    panel.append(categorySwitch(lang,i));
+    panel.append(homeReturn(lang,i));
     node('h2',profileView?l('Kapı profilleri ve teknik sistemler','Door profiles and technical systems','Türprofile und technische Systeme','Profilés de portes et systèmes techniques'):product==='doors'?l('Kapı modelleri','Door models','Türmodelle','Modèles de portes'):l('Pencere profilleri ve sistemleri','Window profiles and systems','Fensterprofile und -systeme','Profilés et systèmes de fenêtre'),panel);
-    node('p',l('Katalogdaki doğrulanmış modeller ve sistem aileleri. Fiyat, ölçü, renk, cam ve uygunluk proje bazında doğrulanır.','Catalogue models and system families. Price, dimensions, finish, glazing and suitability are confirmed per project.','Katalogmodelle und Systemfamilien. Preis, Maße, Farbe, Verglasung und Eignung werden projektbezogen bestätigt.','Modèles et familles de systèmes du catalogue. Prix, dimensions, finition, vitrage et conformité à confirmer par projet.'),panel);
-    const back=node('a',l('Dijital showrooma dön','Back to digital showroom','Zurück zum digitalen Showroom','Retour au showroom numérique')+' →',panel);
-    back.href='showroom.html?lang='+lang;
-    if(product==='doors'){
-      const link=node('a',profileView?l('Bitmiş kapı modellerine dön','Back to finished door models','Zurück zu fertigen Türmodellen','Retour aux modèles de portes finies'):l('Kapı profilleri ve teknik sistemler','Door profiles and technical systems','Türprofile und technische Systeme','Profilés de portes et systèmes techniques'),panel);
-      link.className='wk-door-profile-link';link.href='product-detail.html?'+new URLSearchParams({lang,product:'doors',...(profileView?{}:{view:'profiles'} )})+'#specs';
-      if(profileView)node('p',l('Bu bölüm teknik alüminyum kapı profilleri ve katlanır kapı sistemlerini içerir. Bitmiş kapı görselleri ve pencere profilleri ayrı bölümlerdedir.','This section contains technical aluminium door profiles and folding door systems. Finished door photographs and window profiles are in separate sections.','Dieser Bereich enthält technische Aluminium-Türprofile und Falttürsysteme. Fertige Türbilder und Fensterprofile befinden sich in getrennten Bereichen.','Cette section contient des profilés techniques de portes aluminium et des systèmes de portes pliantes. Les portes finies et les profilés de fenêtres sont dans des sections distinctes.'),panel);
-    }
+    if(profileView)node('p',l('Teknik alüminyum kapı profilleri ve katlanır kapı sistemleri.','Technical aluminium door profiles and folding door systems.','Technische Aluminium-Türprofile und Falttürsysteme.','Profilés techniques de portes aluminium et systèmes de portes pliantes.'),panel);
     const controls=node('div','',panel); controls.className='showroom-filters';
     const doorType=r=>r.series==='Lake'||r.series==='Mono Lake 2026'?'lacquer':
       ({'Ahşap kaplama':'veneer','PVC membran':'membrane','Melamin':'melamine','Panel':'panel','Laminant':'laminate','Aluminum–wood':'aluminium-wood','WPC':'wpc'})[r.series]||
@@ -240,7 +228,6 @@
       type.add(new Option(l('Tüm türler','All types','Alle Arten','Tous les types')+' · '+rows.length,''));
       for(const [k,label] of Object.entries(types)){const n=rows.filter(r=>hasDoorType(r,k)).length;if(n)type.add(new Option(label+' · '+n,k));}
       typeHelp=node('p','',panel);typeHelp.className='wk-type-note';typeHelp.setAttribute('role','status');panel.insertBefore(typeHelp,controls);
-      const note=node('p',l('Amerikan kapı henüz doğrulanmadı. VarioDor ölçü ve kilit seçenekleri katalog ailesine göre belirtilir; model, kasa ve kullanım üreticiyle teyit edilir.','American-style doors are not yet verified. VarioDor dimensions and locks are described at catalogue family level; confirm model, frame and use with the manufacturer.','Amerikanische Türen sind noch nicht bestätigt. VarioDor-Maße und Schlösser werden je Katalogfamilie angegeben; Modell, Zarge und Nutzung sind mit dem Hersteller zu prüfen.','Les portes américaines ne sont pas encore vérifiées. Les dimensions et serrures VarioDor sont indiquées par famille de catalogue ; modèle, huisserie et usage à confirmer auprès du fabricant.'),panel);note.className='wk-type-note';panel.insertBefore(note,controls);
     }
     const brand=node('select','',controls);brand.setAttribute('aria-label',l('Üretici','Manufacturer','Hersteller','Fabricant'));
     brand.add(new Option(l('Tüm üreticiler','All manufacturers','Alle Hersteller','Tous les fabricants'),''));
@@ -249,19 +236,21 @@
     for(const [b] of brandRows)brand.add(new Option(b,b));
     const initial=params.get('brand');if(allBrands.includes(initial))brand.value=initial;
     const search=node('input','',controls);search.type='search';search.placeholder=l('Model veya seri ara','Search model or series','Modell oder Serie suchen','Rechercher un modèle ou une série');search.setAttribute('aria-label',search.placeholder);
+    const suggestions=node('datalist','',controls);suggestions.id='wk-model-series-options';search.setAttribute('list',suggestions.id);
+    const refreshSuggestions=()=>{const values=new Set();for(const r of rows){if(brand.value&&r.brand!==brand.value||type?.value&&!hasDoorType(r,type.value)||material&&r.material!==material)continue;values.add(r.name);if(r.series)values.add(r.series);for(const v of r.codedVariants||[])values.add(r.brand+' '+v.code)}suggestions.replaceChildren(...[...values].map(value=>new Option(value,value)))};
     const count=node('p','',panel);count.setAttribute('role','status');
     const list=node('div','',panel);list.className='spec-cards showroom-model-grid';
     const kindLabels={'İç kapı':l('İç kapı','Interior door','Innentür','Porte intérieure'),'PVC profil':l('PVC profil','PVC profile','PVC-Profil','Profilé PVC'),'window-system':l('Alüminyum pencere sistemi','Aluminium window system','Aluminium-Fenstersystem','Système de fenêtre aluminium'),'shared-window-application':l('Pencere uygulaması · ortak kapı/pencere sistemi','Window application · shared door/window system','Fensteranwendung · gemeinsames Tür-/Fenstersystem','Application fenêtre · système commun porte/fenêtre'),'Kapı':l('Kapı sistemi','Door system','Türsystem','Système de porte'),'Katlanır kapı':l('Katlanır kapı','Folding door','Falttür','Porte pliante'),family:l('Kapı ailesi','Door family','Türfamilie','Famille de portes')};
     const seriesLabels={'Lake':l('Lake','Lacquer','Lack','Laque'),'Ahşap kaplama':l('Ahşap kaplama','Wood veneer','Holzfurnier','Placage bois'),'PVC membran':l('PVC membran','PVC membrane','PVC-Membran','Membrane PVC'),'Melamin':'Melamin','Laminant':l('Laminant','Laminate','Laminat','Stratifié'),'Panel':'Panel','Doğrama':l('Doğrama','Joinery','Rahmensystem','Menuiserie')};
     const fold=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
     function render(){
-      list.replaceChildren();
+      list.replaceChildren();refreshSuggestions();
       if(materialButtons){
         panel.dataset.wkWindowComparison=(!material||material==='pvc')&&(!brand.value||brand.value==='Enderpen')&&!search.value.trim()?'visible':'hidden';
         for(const b of materialButtons.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.material===(material||'all')));
         materialStatus.textContent=material==='wood'||material==='melamine'?l('Bu malzeme/yüzey için henüz doğrulanmış pencere katalog ürünü yok. Tedarikçi bilgisi doğrulandığında eklenecek.','No verified window catalogue item for this material/finish yet. It will be added when supplier evidence is verified.','Noch kein bestätigter Fenster-Katalogeintrag für dieses Material/diese Oberfläche. Nach Bestätigung durch den Lieferanten wird er ergänzt.','Aucun produit fenêtre vérifié pour ce matériau/cette finition. Il sera ajouté après vérification auprès du fournisseur.')+' '+materialGeneral:materialGeneral;
       }
-      if(typeHelp)typeHelp.textContent=type?.value?typeExplanations[type.value]:l('Bir kapı türü seçerek yüzeyin genel açıklamasını görün.','Select a door type to see a general finish explanation.','Wählen Sie eine Türart für eine allgemeine Oberflächenerklärung.','Sélectionnez un type de porte pour voir une explication générale de la finition.');
+      if(typeHelp){typeHelp.hidden=!type?.value;typeHelp.textContent=type?.value?typeExplanations[type.value]||'':'';}
       const ordered=[];for(let n=0;n<Math.max(...brandRows.map(([,rs])=>rs.length));n++)for(const [,rs] of brandRows)if(rs[n])ordered.push(rs[n]);
       const matching=ordered.filter(r=>(!brand.value||r.brand===brand.value)&&(!type?.value||hasDoorType(r,type.value))&&(!material||r.material===material)&&fold(r.name+' '+r.series+' '+(r.codedVariants||[]).map(v=>v.code).join(' ')).includes(fold(search.value)));
       count.textContent=matching.length+' / '+rows.length;

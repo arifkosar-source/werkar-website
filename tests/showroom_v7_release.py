@@ -65,7 +65,7 @@ with sync_playwright() as w:
    expect(p.locator('#quote-list li')).to_have_count(1)
    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
    # Switch to doors and retain exact quote; then original home winter garden entry.
-   p.locator('.wk-category-switch a[href*="product=doors"]').click();expect(rows).to_have_count(104)
+   p.locator('.wk-catalog-home-return').click();p.locator('#urunler .category[href*="product=doors"]').click();expect(rows).to_have_count(104)
    expect(p.locator('.wk-material-buttons')).to_have_count(0)
    typ=p.locator('.showroom-filters select').first;typ.select_option('steel-compact');expect(rows).to_have_count(14)
    expect(p.locator('.wk-finish-swatches button')).to_have_count(55); expect(p.locator('.wk-coded-variants')).to_have_count(0)

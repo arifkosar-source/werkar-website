@@ -27,13 +27,13 @@ with sync_playwright() as w:
    p.locator('.showroom-filters input').fill('VarioDor Atlas');expect(rows).to_have_count(1)
    rows.locator('[data-colour=pearl]').click();expect(rows.locator('.model-photo img')).to_have_attribute('src',__import__('re').compile('page-16.webp$'))
    rows.locator('.showroom-add').click();expect(p.locator('#quote-list li')).to_have_count(1)
-   p.locator('.wk-door-profile-link').click();expect(p.locator('#specs h2')).to_have_text(head[lang]);expect(rows).to_have_count(3)
+   p.locator('.wk-catalog-home-return').click();p.locator('.wk-home-door-profiles').click();expect(p.locator('#specs h2')).to_have_text(head[lang]);expect(rows).to_have_count(3)
    assert set(rows.evaluate_all('(e)=>e.map(x=>x.dataset.model)'))==doors
    expect(p.locator('.wk-model-material')).to_have_count(3)
    assert p.locator('#quote-list select option').count()==4
    rows.filter(has_text='ICON 75 D').locator('.showroom-add').click()
    expect(p.locator('#quote-list li')).to_have_count(2)
-   p.locator('.wk-category-switch a[href*="product=windows"]').click();expect(rows).to_have_count(12)
+   p.locator('.wk-catalog-home-return').click();p.locator('#urunler .category[href*="product=windows"]').click();expect(rows).to_have_count(12)
    assert not doors.intersection(rows.evaluate_all('(e)=>e.map(x=>x.dataset.model)'))
    expect(p.locator('.wk-material-buttons button')).to_have_count(5)
    p.locator('.wk-material-buttons button[data-material=aluminium]').click();expect(rows).to_have_count(7)
