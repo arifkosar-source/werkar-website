@@ -45,7 +45,9 @@
   const filters=document.querySelector('.system-filters');
   const groups=cards.map(card=>{
     const product=new URL(card.href).searchParams.get('product');
-    if(['doors','windows','sliding-folding'].includes(product))return 'openings';
+    if(product==='doors')return 'doors';
+    if(product==='windows')return 'windows';
+    if(product==='sliding-folding')return 'sliding';
     if(['glass-aluminum','shower-interior-glass','stairs-railings','office-partitions'].includes(product))return 'indoor';
     return ['renovation-custom','installation'].includes(product)?'custom':'outdoor';
   });

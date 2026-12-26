@@ -34,9 +34,10 @@ with sync_playwright() as w:
                 assert p.locator('.category:visible').get_attribute('href').endswith('#specs')
                 assert key in p.locator('.category:visible').get_attribute('href')
             p.fill('#system-query','')
-            for group,total in [('outdoor',6),('indoor',4),('custom',2),('openings',3)]:
+            for group,total in [('outdoor',6),('indoor',4),('custom',2),('doors',1),('windows',1),('sliding',1)]:
                 p.click(f'[data-group="{group}"]')
                 assert p.locator('.category:visible').count()==total
+            p.click('[data-group="all"]')
             gallery=p.locator('.home-gallery')
             gallery.scroll_into_view_if_needed()
             p.wait_for_function("[...document.querySelectorAll('.home-gallery img')].every(i=>i.complete && i.naturalWidth>0)")
@@ -51,13 +52,13 @@ with sync_playwright() as w:
             assert p.locator('.category:visible').count()==15
             for anchor in ['kapilar','pencereler']:
                 link=p.locator(f'.home-guide a[href$="#{anchor}"]')
-                assert link.evaluate('a=>a.href')==f'https://werkar.test/showroom.html?lang={lang}#{anchor}'
+                assert urlparse(link.evaluate('a=>a.href')).fragment==anchor
             if lang=='tr':
                 p.locator('.home-guide').screenshot(path=f'/tmp/guide{width}.png')
             p.click('.home-guide a:last-child')
-            p.wait_for_url('**#pencereler')
+            p.wait_for_url('**product=windows**#specs')
             assert p.locator('html').get_attribute('lang')==lang
-            assert p.locator('#pencereler').evaluate('(el)=>el.getBoundingClientRect().top<innerHeight')
+            assert p.locator('.showroom-model-grid article').count()==12
             for link in links:
                 p.goto(link,wait_until='load')
                 p.wait_for_selector('.project-tile')

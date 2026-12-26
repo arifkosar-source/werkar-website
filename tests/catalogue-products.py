@@ -21,7 +21,7 @@ with sync_playwright() as w:
    assert p.locator('#product-library:visible').count()==0
    p.locator('#wk-category-entry [data-category=doors]').click()
    rows=p.locator('.showroom-model-grid article');expect(rows).to_have_count(104)
-   assert 'v=20261226r4' in p.url
+   assert 'v=20261226r5' in p.url
    assert rows.filter(has_text='Highline').count()==0 and rows.filter(has_text='Klasline').count()==0
    assert rows.filter(has_text='KLEIDCO PRIME 90').count()==0
    if width<768:assert len(p.locator('.showroom-model-grid').evaluate('(x)=>getComputedStyle(x).gridTemplateColumns').split())==1
@@ -32,7 +32,7 @@ with sync_playwright() as w:
    p.goto(site+'catalogues.html?archive=1&lang='+lang+'&category=doors&maker=kleidco#products');expect(rows).to_have_count(3)
    p.goto(site+'products.html?lang='+lang)
    door=p.locator('a[href*="product=doors"]').first
-   assert 'v=20261226r4' in door.get_attribute('href') and '#specs' in door.get_attribute('href')
+   assert 'v=20261226r5' in door.get_attribute('href') and '#specs' in door.get_attribute('href')
    door.click();expect(rows).to_have_count(104)
    assert '#specs' in p.url
    p.goto(site+'catalogues.html?archive=1&lang='+lang)
