@@ -10,6 +10,7 @@
  const brands={peksan:['doors','PEKSAN'],'kent-kapi-urban':['doors','Kent Kapı'],variodor:['doors','VarioDor'],'tali-doors':['doors','TALI DOORS'],enderpen:['windows','Enderpen']};
  function build(){
   const main=document.querySelector('main');if(!main)return;
+  if(!['showroom.html','catalogues.html'].includes(page))return;
   if(page==='catalogues.html'&&q.get('archive')==='1')return;
   const maker=brands[q.get('maker')];
   if(page==='catalogues.html'&&maker&&location.hash==='#products'){location.replace(link(...maker));return}
@@ -35,7 +36,7 @@
    const archive=document.createElement('a');archive.href='catalogues.html?'+new URLSearchParams({lang:lang(),archive:'1'});archive.className='wk-original-archive';archive.textContent=txt('Orijinal üretici katalog belgeleri arşivi','Original manufacturer catalogue document archive','Archiv der Original-Herstellerkataloge','Archives des catalogues originaux des fabricants')+' →';entry.append(archive);
    document.querySelector('.wk-global-hero')?.after(entry);
   }
-  else main.prepend(entry);
+
  }
  document.addEventListener('DOMContentLoaded',build);
  if(page==='showroom.html')document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')queueMicrotask(()=>{q.set('lang',document.documentElement.lang);build()})});

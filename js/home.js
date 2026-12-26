@@ -80,7 +80,7 @@
       }
       const label=hit||original;
       if(caption.textContent!==label)caption.textContent=label;
-      const target=hit?'#specs':'';
+      const target=hit||['doors','windows','winter-gardens'].includes(key)?'#specs':'';
       if(card.hash!==target)card.hash=target;
       if(!card.hidden)matches++;
     });

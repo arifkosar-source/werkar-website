@@ -21,7 +21,12 @@ with sync_playwright() as w:
    p.route('**/*',route)
    home={'tr':'1-index.html','en':'index.html','de':'de-index.html','fr':'fr-index.html'}[lang]
    p.goto(base+home+'?lang='+lang,wait_until='domcontentloaded')
-   expect(p.locator('#wk-category-entry .wk-category-choice')).to_have_count(3)
+   expect(p.locator('#wk-category-entry')).to_have_count(0)
+   expect(p.locator('#urunler .category-grid a.category')).to_have_count(15)
+   p.locator('#urunler .category[href*="product=doors"]').click(position={'x':20,'y':20})
+   expect(p.locator('.showroom-model-grid article')).to_have_count(99)
+   typ=p.locator('.showroom-filters select').first;typ.select_option('lacquer');expect(p.locator('.showroom-model-grid article')).to_have_count(41);typ.select_option('wpc');expect(p.locator('.showroom-model-grid article')).to_have_count(1);typ.select_option('');expect(p.locator('.showroom-model-grid article')).to_have_count(99)
+   p.goto(base+home+'?lang='+lang,wait_until='domcontentloaded')
    # The original E-catalogue and showroom links from the home page both lead to clear categories.
    catalog_link=p.locator('main a[href*="catalogues.html"]').first
    catalog_link.click()

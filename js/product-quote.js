@@ -184,6 +184,38 @@
     const back=node('a',l('Dijital showrooma dön','Back to digital showroom','Zurück zum digitalen Showroom','Retour au showroom numérique')+' →',panel);
     back.href='showroom.html?lang='+lang;
     const controls=node('div','',panel); controls.className='showroom-filters';
+    const doorType=r=>r.series==='Lake'||r.series==='Mono Lake 2026'?'lacquer':
+      ({'Ahşap kaplama':'veneer','PVC membran':'membrane','Melamin':'melamine','Panel':'panel','Laminant':'laminate','Aluminum–wood':'aluminium-wood','WPC':'wpc'})[r.series]||
+      (r.brand==='KLEIDCO'?'aluminium-system':'other-series');
+    const types={
+      lacquer:l('Lake','Lacquer','Lack','Laque'),veneer:l('Ahşap kaplama','Wood veneer','Holzfurnier','Placage bois'),
+      membrane:l('PVC membran','PVC membrane','PVC-Membran','Membrane PVC'),melamine:l('Melamin','Melamine','Melamin','Mélaminé'),
+      panel:l('Panel','Panel','Paneel','Panneau'),laminate:l('Laminant','Laminate','Laminat','Stratifié'),
+      'aluminium-wood':l('Alüminyum–ahşap','Aluminium–wood','Aluminium–Holz','Aluminium–bois'),
+      wpc:'WPC','aluminium-system':l('Alüminyum kapı sistemleri','Aluminium door systems','Aluminium-Türsysteme','Systèmes de portes aluminium'),
+      'other-series':l('Diğer katalog serileri (yüzey türü teyitli değil)','Other catalogue series (finish unconfirmed)','Weitere Katalogserien (Oberfläche unbestätigt)','Autres séries catalogue (finition non confirmée)')};
+    const typeLabel=l('Kapı türü / yüzey','Door type / finish','Türart / Oberfläche','Type de porte / finition');
+    const typeExplanations={
+      lacquer:l('Lake, kapı yüzeyine uygulanan boyalı/lake bitişi ifade eder.','Lacquer describes a painted/lacquered door-surface finish.','Lack bezeichnet eine lackierte Türblattoberfläche.','La laque désigne une finition peinte/laquée de la surface de porte.'),
+      veneer:l('Ahşap kaplama, yüzeye uygulanan ince doğal ahşap tabakasıdır.','Wood veneer is a thin layer of natural wood applied to a surface.','Furnier ist eine dünne natürliche Holzschicht auf der Oberfläche.','Le placage bois est une fine couche de bois naturel appliquée en surface.'),
+      membrane:l('PVC membran, yüzeyi kaplayan PVC film anlamına gelir.','PVC membrane describes a surface covered with PVC film.','PVC-Membran bezeichnet eine Oberfläche mit PVC-Folienbeschichtung.','La membrane PVC désigne une surface revêtue d’un film PVC.'),
+      melamine:l('Melamin, dekoratif reçine esaslı yüzey kaplamasını ifade eder.','Melamine describes a decorative resin-based surface finish.','Melamin bezeichnet eine dekorative harzbasierte Oberflächenbeschichtung.','La mélamine désigne un revêtement décoratif à base de résine.'),
+      panel:l('Panel, katalogdaki panel serisi adıdır; yapısı modele göre doğrulanır.','Panel is the catalogue series name; construction must be verified per model.','Paneel ist die Katalogserienbezeichnung; der Aufbau ist je Modell zu prüfen.','Panneau est le nom de série du catalogue ; la construction est à vérifier par modèle.'),
+      laminate:l('Laminant, yüzeye uygulanan tabakalı dekoratif kaplamayı ifade eder.','Laminate describes a layered decorative surface finish.','Laminat bezeichnet einen schichtartigen dekorativen Oberflächenbelag.','Le stratifié désigne un revêtement décoratif en couches.'),
+      'aluminium-wood':l('Alüminyum–ahşap, üreticinin iki malzemeyi bir araya getirdiği kapı ailesi adıdır.','Aluminium–wood is the manufacturer’s family designation combining the two materials.','Aluminium–Holz ist die Herstellerbezeichnung einer Familie, die beide Materialien verbindet.','Aluminium–bois est la famille du fabricant associant les deux matériaux.'),
+      wpc:l('WPC, ahşap-plastik kompozit malzemeyi ifade eder. Katalogda farklı gövde tipleri bulunur.','WPC means wood–plastic composite. The catalogue lists different body types.','WPC bedeutet Holz-Kunststoff-Verbundwerkstoff. Der Katalog enthält unterschiedliche Konstruktionstypen.','WPC signifie composite bois-plastique. Le catalogue présente différents types de structure.'),
+      'aluminium-system':l('Alüminyum kapı sistemi, profil esaslı kapı ailesini ifade eder; profil ve açılım modele göre seçilir.','Aluminium door systems are profile-based door families; profile and opening depend on the model.','Aluminium-Türsysteme sind profilbasierte Türfamilien; Profil und Öffnung sind modellabhängig.','Les systèmes de portes aluminium sont des familles à profilés ; profil et ouverture dépendent du modèle.'),
+      'other-series':l('Üreticinin katalog seri adları belgeli; yüzey malzemesi ve kullanım modele göre teyit edilir.','Catalogue series names are documented; finish and use require model-level confirmation.','Katalogserien sind belegt; Oberfläche und Nutzung müssen je Modell bestätigt werden.','Les noms de série sont documentés ; finition et usage sont à confirmer par modèle.')};
+    let type=null,typeHelp=null;
+    if(product==='doors'){
+      const typeBox=node('div','',panel);typeBox.className='showroom-filters';panel.insertBefore(typeBox,controls);
+      const label=node('label',typeLabel+' ',typeBox);
+      type=node('select','',label);type.setAttribute('aria-label',typeLabel);
+      type.add(new Option(l('Tüm türler','All types','Alle Arten','Tous les types')+' · '+rows.length,''));
+      for(const [k,label] of Object.entries(types)){const n=rows.filter(r=>doorType(r)===k).length;if(n)type.add(new Option(label+' · '+n,k));}
+      typeHelp=node('p','',panel);typeHelp.className='wk-type-note';typeHelp.setAttribute('role','status');panel.insertBefore(typeHelp,controls);
+      const note=node('p',l('Amerikan/çelik kapı, WC/oda kullanımı, 90 cm ölçü ve kasa seçeneği ürün bazında henüz doğrulanmadı. Ölçü, kullanım ve kasa üretici/proje teyidi gerektirir.','American-style/steel doors, WC/room use, 90 cm sizing and frame options are not yet verified by model. Confirm use, dimensions and frame with the manufacturer for the project.','Amerikanische/Stahltüren, WC-/Zimmernutzung, 90-cm-Maß und Zargenoptionen sind je Modell noch nicht bestätigt. Nutzung, Maße und Zarge sind projektbezogen mit dem Hersteller zu prüfen.','Portes américaines/acier, usage WC/pièce, largeur 90 cm et huisserie non encore vérifiés par modèle. Confirmer usage, dimensions et huisserie avec le fabricant pour le projet.'),panel);note.className='wk-type-note';panel.insertBefore(note,controls);
+    }
     const brand=node('select','',controls);brand.setAttribute('aria-label',l('Üretici','Manufacturer','Hersteller','Fabricant'));
     brand.add(new Option(l('Tüm üreticiler','All manufacturers','Alle Hersteller','Tous les fabricants'),''));
     const allBrands=product==='doors'?['PEKSAN','VarioDor','Kent Kapı','TALI DOORS','KLEIDCO']:['Enderpen','KLEIDCO'];
@@ -209,15 +241,21 @@
     const fold=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
     function render(){
       list.replaceChildren();
+      if(typeHelp)typeHelp.textContent=type?.value?typeExplanations[type.value]:l('Bir kapı türü seçerek yüzeyin genel açıklamasını görün.','Select a door type to see a general finish explanation.','Wählen Sie eine Türart für eine allgemeine Oberflächenerklärung.','Sélectionnez un type de porte pour voir une explication générale de la finition.');
       for(const b of vendors.querySelectorAll('button[data-brand]'))b.setAttribute('aria-pressed',String(b.dataset.brand===brand.value));
       const ordered=[];for(let n=0;n<Math.max(...brandRows.map(([,rs])=>rs.length));n++)for(const [,rs] of brandRows)if(rs[n])ordered.push(rs[n]);
-      const matching=ordered.filter(r=>(!brand.value||r.brand===brand.value)&&fold(r.name+' '+r.series).includes(fold(search.value)));
+      const matching=ordered.filter(r=>(!brand.value||r.brand===brand.value)&&(!type?.value||doorType(r)===type.value)&&fold(r.name+' '+r.series).includes(fold(search.value)));
       count.textContent=matching.length+' / '+rows.length;
       for(const r of matching){
         const art=node('article','',list);art.dataset.model=r.name;
         if(r.file){const a=node('a','',art);a.className='model-photo';a.href=r.file;
           const image=node('img','',a);image.src=r.file;image.alt=r.name;image.loading='lazy';node('span','＋ '+l('Büyüt','Enlarge','Vergrößern','Agrandir'),a);}
         node('small',r.brand,art);node('h3',r.name,art);const info=(kindLabels[r.kind]||l('Katalog ürünü','Catalogue item','Katalogartikel','Article du catalogue'))+' · '+(seriesLabels[r.series]||r.series);node('p',info,art);
+        if(product==='doors'){
+          const k=doorType(r);
+          if(k!=='other-series')node('p',l('Katalog türü / yüzey: ','Catalogue type / finish: ','Katalogart / Oberfläche: ','Type catalogue / finition : ')+types[k]+'.',art);
+          else node('p',l('Katalogda seri adı belgeli; yüzey ve kullanım ayrıca teyit edilir.','Catalogue series recorded; finish and use require confirmation.','Katalogserie belegt; Oberfläche und Nutzung separat bestätigen.','Série catalogue documentée ; finition et usage à confirmer.'),art);
+        }
         if(r.kind==='PVC profil')node('small',l('Seri görseli','Series image','Serienbild','Illustration de série'),art);
         if(r.thickness)node('p',l('Belgelenen kanat kalınlıkları (aileye göre)','Documented leaf thicknesses (by family)','Dokumentierte Türblattdicken (je Familie)','Épaisseurs documentées (selon la famille)')+': '+r.thickness,art);
         if(r.thicknessGroups){const groupLabels={skin:l('WPC yüzeyli','WPC skin','WPC-Deckschicht','Parement WPC'),hollow:l('Boşluklu WPC','Hollow WPC','WPC-Hohlprofil','WPC creux'),assembly:l('Montajlı WPC','Assembly WPC','WPC-Montagetür','WPC assemblé')};for(const [key,mm] of r.thicknessGroups)node('p',groupLabels[key]+': '+mm,art);}
@@ -233,7 +271,7 @@
         add.type='button';add.className='showroom-add';add.onclick=()=>{document.getElementById('quote-list')?.onwerkaradd?.(product+':'+r.name);add.textContent=l('Listeye eklendi','Added to list','Zur Liste hinzugefügt','Ajouté à la sélection')};
       }
     }
-    brand.onchange=search.oninput=render;render();
+    brand.onchange=search.oninput=render;if(type)type.onchange=render;render();
     panel.dataset.lang=lang;reveal(panel);
   }
   async function showSpecs(lang,i){
