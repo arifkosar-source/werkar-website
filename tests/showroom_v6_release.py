@@ -77,18 +77,18 @@ with sync_playwright() as w:
      pks.locator('[data-surface="lacquer"]').focus();pks.locator('[data-surface="lacquer"]').press('Enter')
      expect(pks.locator('.model-photo img')).to_have_attribute('src',__import__('re').compile('pks012-lake.webp$'))
      typ.select_option('steel-compact');expect(p.locator('.showroom-model-grid article')).to_have_count(14)
-     expect(p.locator('.wk-coded-buttons button')).to_have_count(55)
+     expect(p.locator('.wk-finish-swatches button')).to_have_count(55); expect(p.locator('.wk-coded-variants')).to_have_count(0)
      kentrows=p.locator('.showroom-model-grid article')
      assert kentrows.count()==14
      # Check every code-specific thumbnail and link; then add a non-default code.
      codes=set()
      for rowindex in range(14):
       row=kentrows.nth(rowindex)
-      buttons=row.locator('.wk-coded-buttons button')
+      buttons=row.locator('.wk-finish-swatches button')
       for optionindex in range(buttons.count()):
        btn=buttons.nth(optionindex);code=btn.get_attribute('data-code');codes.add(code)
        btn.click();expect(btn).to_have_attribute('aria-pressed','true')
-       expect(row.locator('h3')).to_contain_text(code)
+       expect(row.locator('.wk-door-model-code')).to_contain_text(code)
        assert row.locator('.model-photo img').evaluate('(x)=>x.decode().then(()=>x.naturalWidth)')>100
        assert 'kent-urban-coded/' in row.locator('.model-photo img').get_attribute('src')
        assert '/kent-kapi-urban/' in row.locator('.model-photo').get_attribute('data-model-source')
@@ -96,10 +96,10 @@ with sync_playwright() as w:
      p.locator('.showroom-filters input').fill('URB SF 1002')
      expect(p.locator('.showroom-model-grid article')).to_have_count(1)
      card=p.locator('.showroom-model-grid article')
-     expect(card.locator('.wk-coded-buttons button[data-code="URB SF 1002"]')).to_have_attribute('aria-pressed','true')
-     card.locator('.wk-coded-buttons button[data-code="URB SF 1001"]').focus();card.locator('.wk-coded-buttons button[data-code="URB SF 1001"]').press('Enter')
-     expect(card.locator('h3')).to_contain_text('URB SF 1001')
-     card.locator('.wk-coded-buttons button[data-code="URB SF 1002"]').click()
+     expect(card.locator('.wk-finish-swatches button[data-code="URB SF 1002"]')).to_have_attribute('aria-pressed','true')
+     card.locator('.wk-finish-swatches button[data-code="URB SF 1001"]').focus();card.locator('.wk-finish-swatches button[data-code="URB SF 1001"]').press('Enter')
+     expect(card.locator('.wk-door-model-code')).to_contain_text('URB SF 1001')
+     card.locator('.wk-finish-swatches button[data-code="URB SF 1002"]').click()
      card.locator('.showroom-add').click()
      expect(p.locator('#quote-list li')).to_contain_text('URB SF 1002')
      p.locator('.showroom-filters input').fill('')
