@@ -45,3 +45,27 @@ Object.assign(copy,{
  unreadablePages:['Okunamayan / görsel sayfalar','Unreadable / image pages','Nicht lesbare / Bildseiten','Pages illisibles / images'],
  'request-review':['Fiyat talebi pozisyonları bulunamadı. Doğru belgeyi seçtiğinizi kontrol edin.','Request positions not found. Check that this is the correct document.','Anfragepositionen nicht gefunden. Bitte Dokument prüfen.','Positions de demande introuvables. Vérifiez le document.']
 });
+
+Object.assign(copy,{
+extraHeading:['Aynı tedarikçiye ek PDF (isteğe bağlı)','Extra PDF for this supplier (optional)','Weitere PDF desselben Lieferanten (optional)','PDF supplémentaire du même fournisseur (facultatif)'],
+tableExtra:['Tedarikçi 1 · ek PDF','Supplier 1 · extra PDF','Lieferant 1 · weitere PDF','Fournisseur 1 · PDF supplémentaire'],
+drawingExtra:['Tedarikçi 2 · ek PDF','Supplier 2 · extra PDF','Lieferant 2 · weitere PDF','Fournisseur 2 · PDF supplémentaire'],
+thirdExtra:['Tedarikçi 3 · ek PDF','Supplier 3 · extra PDF','Lieferant 3 · weitere PDF','Fournisseur 3 · PDF supplémentaire'],
+extraReview:['Aynı tedarikçinin ayrı belgesi; çizim ve ticari bilgiler yalnızca kaynak incelemesi içindir. Fiyatlar ve adetler birleştirilmez.','Separate document for the same supplier; drawings and terms are for source review only. Prices and quantities are not combined.','Separates Dokument desselben Lieferanten; Zeichnungen und Bedingungen nur zur Quellenprüfung. Preise und Mengen werden nicht addiert.','Document distinct du même fournisseur ; dessins et conditions à examiner à la source. Prix et quantités ne sont pas cumulés.'],
+extraConflict:['Ana ve ek belgedeki adetler farklı; kaynakları kontrol edin.','Main and extra document quantities differ; review both sources.','Mengen im Haupt- und Zusatzdokument unterscheiden sich; Quellen prüfen.','Quantités différentes dans le document principal et le complément ; vérifiez les sources.'],
+clearFile:['Dosyayı kaldır','Remove file','Datei entfernen','Retirer le fichier'],
+invalidSelection:['Okunamayan PDF’yi yeniden seçin veya kaldırın.','Replace or remove the unreadable PDF.','Nicht lesbare PDF ersetzen oder entfernen.','Remplacez ou retirez le PDF illisible.'],
+orphanExtra:['Ek PDF için aynı tedarikçinin ana teklifini seçin veya ek PDF’yi kaldırın.','For the extra PDF, select the main offer from the same supplier or remove the extra PDF.','Hauptangebot desselben Lieferanten wählen oder Zusatz-PDF entfernen.','Sélectionnez l’offre principale du même fournisseur ou retirez le PDF supplémentaire.']
+});
+
+Object.assign(copy,{
+description:['Ürün tanımı','Product description','Produktbeschreibung','Description du produit'],
+unitPrice:['Birim fiyat','Unit price','Einzelpreis','Prix unitaire'],
+lineTotal:['Pozisyon toplamı','Position total','Positionssumme','Total de position'],
+positionComparison:['Pozisyon bazında fiyat incelemesi','Position-by-position price review','Preisprüfung nach Position','Examen des prix par position'],
+positionNote:['Talepteki pozisyon, ölçü ve adet birlikte eşleşirse belgede açık belirtilen fiyatlar gösterilir. Belirsiz fiyatlar hesaplanmaz; eşleşme teknik onay değildir.','Explicit document prices are shown only for matching request positions, dimensions and quantities. Unknown prices are not calculated; matching is not technical approval.','Explizite Dokumentpreise nur bei gleicher Position, Abmessung und Menge. Unbekannte Preise werden nicht berechnet; keine technische Freigabe.','Prix explicites uniquement si position, dimensions et quantité correspondent. Aucun calcul des prix inconnus ; aucune validation technique.'],
+positionUnmatched:['Eşleştirme incelenmeli','Match needs review','Zuordnung prüfen','Correspondance à vérifier'],
+'position-price-review':['Pozisyon fiyatı incelenmeli','Position price needs review','Positionspreis prüfen','Prix de position à vérifier']
+});
+
+copy.extraCommercialConflict=['Belgeler arasında ticari fark var; doğrulanmadı:','Commercial differences between documents; unverified:','Geschäftliche Unterschiede zwischen Dokumenten; ungeprüft:','Différences commerciales entre documents ; non vérifiées :'];

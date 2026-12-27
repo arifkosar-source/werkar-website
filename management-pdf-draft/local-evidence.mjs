@@ -54,7 +54,17 @@ export function candidateRows(e,layout,selectedPages){
    }
   }
  }
- if(!rows.length)issues.push('no-rows');
+ // Strict, explicit labelled per-position pricing only. The trailing amount of
+ // the legacy inch-table has ambiguous unit/line semantics; do not infer either.
+ if(layout!=='item-block')for(const r of rows){
+   const p=e.pages.find(x=>x.page===r.page);
+   const candidates=(p?.lines??[]).map(x=>/^Position:\s*(\d{1,3})\s*\|\s*Unit price:\s*(CAD|USD|EUR|TRY|CNY|GBP)\s+(\d{1,9}\.\d{2})\s*\|\s*Line total:\s*(CAD|USD|EUR|TRY|CNY|GBP)\s+(\d{1,9}\.\d{2})$/i.exec(x.text.trim())).filter(m=>m&&pos(m[1])===r.position);
+   const m=candidates[0],cents=x=>BigInt(x.replace('.',''));
+   if(candidates.length===1&&m[2].toUpperCase()===m[4].toUpperCase()&&cents(m[3])*BigInt(r.qty)===cents(m[5])&&!issues.length){
+    r.unitPrice=m[3];r.lineTotal=m[5];r.priceCurrency=m[2].toUpperCase()
+   }else if(candidates.length)issues.push('position-price-review');
+ }
+ if(!rows.length)issues.push('no-rows');if(issues.length)for(const r of rows){delete r.unitPrice;delete r.lineTotal;delete r.priceCurrency;}
  return {schema:'werkar-device-row-candidate-v1',rows,services,quantity:issues.length?null:rows.reduce((n,r)=>n+r.qty,0),issues:[...new Set(issues)],verified:false,priceComparable:false}
 }
 export function compareCandidates(a,b){

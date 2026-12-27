@@ -97,3 +97,14 @@ test('explicit request terms and supplier exclusions are role-sensitive and reta
  const s=localCommercial(ev([['Customer: Sample Supply Only','Prices valid until Jan 1 2027.','✕ Factory glazing','Site survey, shipping insurance, customs clearance and duties at destination are not included.']]),[1],true,false);
  assert.equal(s.siteInstallation.value,'excluded');assert.equal(s.factoryGlazing.value,'excluded');assert.equal(s.insurance.value,'excluded');assert.equal(s.customs.value,'excluded');assert.equal(s.validUntil.value,'Jan 1 2027');
 });
+
+test('explicit position prices need same-page unique position, currency and exact quantity arithmetic; ambiguous trailing amount never inferred',()=>{
+ const header=['Width Height','W/mm H/mm QTY',"In'' In''",'6 12.5 33.0 318 838 Configuration 0.45 2 set 0.25 m² 0.50 m² $82.50'];
+ const base=candidateRows(ev([header]),'inch-table',[1]);assert.equal(base.rows[0].unitPrice,undefined);assert.equal(base.rows[0].lineTotal,undefined);
+ const price='Position: 6 | Unit price: USD 82.50 | Line total: USD 165.00';
+ const good=candidateRows(ev([[...header,price]]),'inch-table',[1]);assert.equal(good.rows[0].unitPrice,'82.50');assert.equal(good.rows[0].lineTotal,'165.00');assert.equal(good.rows[0].priceCurrency,'USD');assert.equal(good.priceComparable,false);
+ for(const lines of [[price,price],[price.replace('165.00','166.00')],[price.replace('total: USD','total: EUR')]]){
+  const held=candidateRows(ev([[...header,...lines]]),'inch-table',[1]);assert.equal(held.rows[0].unitPrice,undefined);assert.ok(held.issues.includes('position-price-review'));assert.equal(held.priceComparable,false)
+ }
+ const other=candidateRows(ev([header,[price]]),'inch-table',[1,2]);assert.equal(other.rows[0].unitPrice,undefined);
+});

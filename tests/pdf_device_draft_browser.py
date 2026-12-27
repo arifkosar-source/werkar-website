@@ -103,7 +103,7 @@ try:
                 page.route('**/*',restrict)
                 page.goto(origin+'/management-pdf-draft/index.html?lang='+lang)
                 expect(page.locator('h1')).to_have_text(title)
-                expect(page.locator('#docs input[type=file]')).to_have_count(4)
+                expect(page.locator('#docs input[type=file]')).to_have_count(7)
                 assert page.locator('#docs details[open]').count()==0
                 for k,f in [('rfq','requested.pdf'),('table','summary.pdf'),('drawing','drawing.pdf')]:
                     page.locator(f'#{k}-file').set_input_files(d/f)
