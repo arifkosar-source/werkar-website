@@ -45,7 +45,7 @@ test('management entry link only appears when enabled and authorized, with four 
  const actor={roles:['procurement']},env={PDF_DEVICE_DRAFT_ENABLED:'true'};
  assert.equal(deviceDraftLink({},actor,new URL('https://stage.example/management?lang=tr')),null);
  assert.equal(deviceDraftLink(env,{roles:['finance']},new URL('https://stage.example/management?lang=tr')),null);
- for(const lang of ['tr','en','de','fr']){const x=deviceDraftLink(env,actor,new URL('https://stage.example/management?lang='+lang));assert.equal(x.href,'/management-pdf-draft/index.html?lang='+lang);assert.ok(x.label)}
+ for(const lang of ['tr','en','de','fr']){const x=deviceDraftLink(env,actor,new URL('https://stage.example/management?lang='+lang));assert.equal(x.href,'/management-pdf-draft/?lang='+lang);assert.ok(x.label)}
 });
 
 test('mixed visual columns and rotated annotations hold quantities and geometry while preserving source candidates',()=>{

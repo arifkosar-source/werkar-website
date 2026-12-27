@@ -1,6 +1,6 @@
 export const strings={
  language:['Dil','Language','Sprache','Langue'],back:['Panele dön','Return to panel','Zurück zum Panel','Retour au panneau'],
- title:['Excel fiyat listesi — cihazda taslak','Excel price list — local draft','Excel-Preisliste — lokaler Entwurf','Liste de prix Excel — brouillon local'],
+ title:['Excel Fiyat Listesi','Excel Price List','Excel-Preisliste','Liste de prix Excel'],
  warning:['Dosya cihazda kalır. Kod eşleşmesi yalnızca adaydır; tedarikçi, varyant, fiyat onayı ve sipariş doğrulanmaz. Kayıt yapılmaz.','File stays on device. Code matches are candidates only; supplier, variant, price approval and order are not verified. Nothing is saved.','Datei bleibt auf dem Gerät. Codezuordnung nur als Kandidat; Lieferant, Variante, Preisfreigabe und Bestellung sind ungeprüft. Keine Speicherung.','Le fichier reste sur l’appareil. Les codes ne sont que des candidats ; fournisseur, variante, prix et commande non validés. Aucun enregistrement.'],
  template:['Boş fiyat şablonu','Blank price template','Leere Preisvorlage','Modèle de prix vierge'],source:['WERKAR katalog kodları (93). Fiyatlar boş; uyumluluk teyidi değildir.','WERKAR catalogue codes (93). Prices blank; not compatibility confirmation.','WERKAR-Katalogcodes (93). Preise leer; keine Kompatibilitätsbestätigung.','Codes catalogue WERKAR (93). Prix vides ; compatibilité non confirmée.'],
  brand:['Üretici','Manufacturer','Hersteller','Fabricant'],download:['Excel indir','Download Excel','Excel herunterladen','Télécharger Excel'],

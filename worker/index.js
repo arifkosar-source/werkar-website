@@ -245,12 +245,12 @@ export default {
         const asset=await env.ASSETS.fetch(request);
         const headers=new Headers(asset.headers);
         headers.set("cache-control","private, no-store");
-        const pdfLink=deviceDraftLink(env,user,url),links=[xlsxDraftLink(env,user,url)].filter(Boolean);
+        const pdfLink=deviceDraftLink(env,user,url),xlsxLink=xlsxDraftLink(env,user,url);
         const response=new Response(asset.body,{status:asset.status,headers});
-        if((pdfLink||links.length)&&asset.ok&&request.method==="GET"&&headers.get("content-type")?.includes("text/html")){
+        if((pdfLink||xlsxLink)&&asset.ok&&request.method==="GET"&&headers.get("content-type")?.includes("text/html")){
           // Only the authenticated, feature-enabled staging response gets the
           // entry link. Static/public assets and production stay unchanged.
-          return new HTMLRewriter().on("#identity-info",{element(element){element.after(links.map(link=>'<p><a href="'+link.href+'">'+link.label+'</a></p>').join(''),{html:true});}}).on('#management-nav',{element(element){if(pdfLink)element.append('<a class="management-pdf-menu" href="'+pdfLink.href+'">'+pdfLink.label+'</a>',{html:true});}}).transform(response);
+          return new HTMLRewriter().on('#management-nav',{element(element){if(pdfLink)element.append('<a class="management-pdf-menu" href="'+pdfLink.href+'">'+pdfLink.label+'</a>',{html:true});if(xlsxLink)element.append('<a class="management-xlsx-menu" href="'+xlsxLink.href+'">'+xlsxLink.label+'</a>',{html:true});}}).transform(response);
         }
         return response;
       }

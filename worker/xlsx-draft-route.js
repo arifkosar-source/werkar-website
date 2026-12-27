@@ -11,6 +11,8 @@ export async function xlsxDraftRoute(request,env,authenticate){
  const actor=await authenticate(request,env);
  if(!actor)return new Response('Unauthorized',{status:401,headers:h});
  if(!Array.isArray(actor.roles)||!actor.roles.some(r=>roles.includes(r)))return new Response('Forbidden',{status:403,headers:h});
+ // Canonical directory URLs retain relative module paths after authentication.
+ if(path===prefix||path===prefix+'/index.html'){return new Response(null,{status:303,headers:{...h,location:prefix+'/'+new URL(request.url).search}})}
  const asset=await env.ASSETS.fetch(request);
  const headers=new Headers(asset.headers);
  for(const [key,value] of Object.entries(h))headers.set(key,value);
@@ -21,6 +23,6 @@ export async function xlsxDraftRoute(request,env,authenticate){
 export function xlsxDraftLink(env,actor,url){
  if(env.XLSX_DEVICE_DRAFT_ENABLED!=='true'||!actor?.roles?.some(r=>roles.includes(r)))return null;
  const lang=['tr','en','de','fr'].includes(url.searchParams.get('lang'))?url.searchParams.get('lang'):'en';
- const label={tr:'Excel fiyat listesi (cihazda taslak)',en:'Excel price list (local draft)',de:'Excel-Preisliste (lokaler Entwurf)',fr:'Liste de prix Excel (brouillon local)'}[lang];
- return {href:'/management-xlsx-draft/index.html?lang='+lang,label}
+ const label={tr:'Excel Fiyat Listesi',en:'Excel Price List',de:'Excel-Preisliste',fr:'Liste de prix Excel'}[lang];
+ return {href:'/management-xlsx-draft/?lang='+lang,label}
 }

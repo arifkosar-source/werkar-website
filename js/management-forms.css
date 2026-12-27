@@ -304,4 +304,4 @@ main,main:has(#project-directory:not([hidden])){max-width:1920px}
 .cockpit-project-cards[hidden],#cockpit-filters[hidden] {display:none;}
 #cockpit-detail { overflow-wrap:anywhere; }
 
-#management-nav .management-pdf-menu {display:block; padding:.6rem .8rem; border:1px solid #b6c2cc; border-radius:8px; background:white;color:#172b39;text-align:left;text-decoration:none;font-weight:650;} #management-nav .management-pdf-menu:focus-visible{outline:3px solid #0066ab;}
+#management-nav .management-pdf-menu,#management-nav .management-xlsx-menu {display:block; padding:.6rem .8rem; border:1px solid #b6c2cc; border-radius:8px; background:white;color:#172b39;text-align:left;text-decoration:none;font-weight:650;} #management-nav .management-pdf-menu:focus-visible{outline:3px solid #0066ab;}

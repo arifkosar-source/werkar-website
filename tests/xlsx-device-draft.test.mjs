@@ -24,3 +24,20 @@ test('feature gate every asset and encoded alias; no production flag, no POST',a
  const {default:w}=await import('../worker/index.js');for(const path of ['/management-xlsx-draft/','/management-xlsx-draft/parse-worker.mjs','/%6danagement-xlsx-draft/index.html']){assert.ok(matchesXlsxDraft(path));assert.equal((await w.fetch(new Request('https://stage.example'+path),{ASSETS:env.ASSETS})).status,404)}
  assert.equal(reads,1);for(const lang of ['tr','en','de','fr'])assert.ok(xlsxDraftLink(env,{roles:['administrator']},new URL('https://stage.example/management?lang='+lang)).href.endsWith(lang));
 });
+
+test('protected Excel and PDF canonical entry aliases preserve language and role',async()=>{
+ const {deviceDraftRoute,deviceDraftLink}=await import('../worker/device-draft-route.js');
+ const actor={roles:['administrator']},auth=async()=>actor;
+ let reads=0;const env={XLSX_DEVICE_DRAFT_ENABLED:'true',PDF_DEVICE_DRAFT_ENABLED:'true',ASSETS:{fetch:async()=>{reads++;return new Response('expected document',{headers:{'content-type':'text/html'}})}}};
+ for(const [prefix,route,link] of [['/management-xlsx-draft',xlsxDraftRoute,xlsxDraftLink],['/management-pdf-draft',deviceDraftRoute,deviceDraftLink]]){
+  for(const suffix of ['', '/index.html']){
+   const req=new Request('https://stage.example'+prefix+suffix+'?lang=tr');
+   assert.equal((await route(req,env,async()=>null)).status,401);
+   assert.equal((await route(req,env,async()=>({roles:['finance']}))).status,403);
+   const r=await route(req,env,auth);assert.equal(r.status,303);assert.equal(r.headers.get('location'),prefix+'/?lang=tr');assert.match(r.headers.get('cache-control'),/no-store/);
+  }
+  for(const lang of ['tr','en','de','fr'])assert.equal(link(env,actor,new URL('https://stage.example/management?lang='+lang)).href,prefix+'/?lang='+lang);
+  const r=await route(new Request('https://stage.example'+prefix+'/?lang=tr'),env,auth);assert.equal(r.status,200);assert.equal(await r.text(),'expected document');
+ }
+ assert.equal(reads,2);assert.equal(xlsxDraftLink(env,actor,new URL('https://stage.example/management?lang=tr')).label,'Excel Fiyat Listesi');
+});
