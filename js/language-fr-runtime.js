@@ -4,7 +4,7 @@ const translate=s=>D[s]||s;
 function store(l){try{localStorage.setItem('werkarLang',l)}catch(e){}}
 function urlFor(h,l){const u=new URL(h,location.href);if(u.origin!==location.origin||!u.pathname.endsWith('.html'))return h;const f=u.pathname.split('/').pop();if(Object.values(home).includes(f))u.pathname=u.pathname.replace(/[^/]+$/,home[l]);u.searchParams.set('lang',l);return u.href;}
 function switchTo(l){store(l);location.href=urlFor(isHome?home[l]:location.href,l);}
-function apply(){if(lang!=='fr')return;store('fr');document.documentElement.lang='fr';document.title=translate(document.title);
+function apply(){if(lang!=='fr')return;store('fr');if(document.documentElement.lang!=='fr')document.documentElement.lang='fr';const title=translate(document.title);if(document.title!==title)document.title=title;
  document.querySelectorAll('[data-en]').forEach(el=>{const k=el.dataset.en,v=D[k];if(!v)return;el.dataset.fr=v;if(el.tagName==='META')el.content=v;else if(el.tagName==='IMG')el.alt=v;else if(!el.children.length&&el.textContent!==v)el.textContent=v;});
  document.querySelectorAll('[placeholder],[aria-label],[title],[alt]').forEach(el=>{for(const a of ['placeholder','aria-label','title','alt'])if(el.hasAttribute(a)&&D[el.getAttribute(a)])el.setAttribute(a,D[el.getAttribute(a)]);});
  if(typeof catalog!=='undefined'&&typeof item!=='undefined'){const p=catalog[item]||catalog.doors;for(const [id,k] of [['productTitle','en'],['productDesc','descEn'],['overview','overviewEn']]){const e=document.getElementById(id);if(e)e.textContent=translate(p[k]);}}

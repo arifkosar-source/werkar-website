@@ -15,7 +15,7 @@
   const compact=value=>normalize(value).replace(/[\s-]/g,'');
   const details=cards.map(card=>{
     const caption=card.querySelector('p');
-    const key=new URL(card.href).searchParams.get('product');
+    const key=card.dataset.product||new URL(card.href).searchParams.get('product');
     const image=card.querySelector('img');
     return {image,key,initial:image.getAttribute('src'),caption,original:caption.textContent,models:modelNames[key]||[]};
   });
@@ -38,13 +38,13 @@
     'renovation-custom':'tadilat yenileme rénovation Renovierung'
   };
   const index=cards.map(card=>{
-    const key=new URL(card.href).searchParams.get('product');
+    const key=card.dataset.product||new URL(card.href).searchParams.get('product');
     const text=normalize([card.querySelector('h2').textContent,card.querySelector('p').textContent,key,aliases[key]].join(' '));
     return text+' '+text.replace(/[\s-]/g,'');
   });
   const filters=document.querySelector('.system-filters');
   const groups=cards.map(card=>{
-    const product=new URL(card.href).searchParams.get('product');
+    const product=card.dataset.product||new URL(card.href).searchParams.get('product');
     if(product==='doors')return 'doors';
     if(product==='windows')return 'windows';
     if(product==='sliding-folding')return 'sliding';
@@ -82,7 +82,7 @@
       }
       const label=hit||original;
       if(caption.textContent!==label)caption.textContent=label;
-      const target=hit||['doors','windows','winter-gardens'].includes(key)?'#specs':'';
+      const target=key==='installation'?'#installation-film':hit||['doors','windows','winter-gardens'].includes(key)?'#specs':'';
       if(card.hash!==target)card.hash=target;
       if(!card.hidden)matches++;
     });

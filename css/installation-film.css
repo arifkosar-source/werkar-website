@@ -1,0 +1,20 @@
+.wk-installation{scroll-margin-top:96px;padding:clamp(26px,5vw,76px) 4%;background:#eef1f2;color:#17212a}
+.wk-installation-inner{max-width:1440px;margin:auto;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(22px,4vw,64px);align-items:center}
+.wk-installation figure{margin:0;min-width:0}
+.wk-installation video{width:100%;height:auto;display:block;aspect-ratio:16/9;background:#111820;border-radius:8px;box-shadow:0 10px 30px #17212a24;object-fit:contain}
+.wk-installation figcaption{font-size:.82rem;line-height:1.45;margin-top:10px;color:#5a6671}
+.wk-installation .wk-installation-kicker{font-size:.78rem;font-weight:750;letter-spacing:.11em;text-transform:uppercase;color:#b91627;margin:0 0 10px}
+.wk-installation h2{font-size:clamp(26px,3.2vw,45px);letter-spacing:-.035em;line-height:1.12;margin:0 0 12px}
+.wk-installation .wk-installation-description{line-height:1.6;margin:0 0 16px;font-size:clamp(16px,1.5vw,19px);color:#43505c}
+.wk-installation ul{display:flex;flex-wrap:wrap;gap:8px 14px;list-style:none;margin:0 0 20px;padding:0}
+.wk-installation li{font-size:.92rem;font-weight:650;display:flex;align-items:center;gap:7px}
+.wk-installation li:before{content:"✓";color:#b91627;font-weight:800}
+.wk-installation-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.wk-installation-actions a,.wk-installation details summary{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;min-height:46px;padding:10px 16px;line-height:1.25;border:1px solid #b91627;border-radius:5px;font-weight:700;font-size:.92rem;text-decoration:none;cursor:pointer}
+.wk-installation-actions a{background:#bd1827;color:white}.wk-installation-actions a:hover{background:#991523}
+.wk-installation details{margin-top:14px}
+.wk-installation details summary{color:#26343d;background:white;border-color:#c4cbd0;text-align:left}
+.wk-installation details summary:after{content:"+";margin-left:10px;font-size:1.2rem}.wk-installation details[open] summary:after{content:"−"}
+.wk-installation details p{font-size:.93rem;line-height:1.55;color:#43505c;margin:12px 0 0}
+.wk-installation a:focus-visible,.wk-installation summary:focus-visible,.wk-installation video:focus-visible{outline:3px solid #b91627;outline-offset:4px}
+@media(max-width:800px){.wk-installation-inner{grid-template-columns:1fr;gap:20px}.wk-installation{padding:30px 4%}.wk-installation video{border-radius:5px}.wk-installation .wk-installation-copy{min-width:0}.wk-installation h2{font-size:clamp(25px,6vw,36px)}}
