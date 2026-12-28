@@ -12,16 +12,16 @@ export function validatePageSelection(v,count){if(!Array.isArray(v)||v.length<1|
 export function browserEvidence({sha256,byteLength,pageCount,pages}){
  if(!/^[a-f0-9]{64}$/.test(sha256)||!Number.isSafeInteger(byteLength)||byteLength<5||byteLength>12*1024*1024||!Number.isInteger(pageCount)||pageCount<1||pageCount>80||!Array.isArray(pages)||pages.length>pageCount)throw Error('evidence');
  let size=0;const selected=new Set();
- for(const p of pages){if(!Number.isInteger(p.page)||p.page<1||p.page>pageCount||selected.has(p.page)||!Array.isArray(p.lines)||p.lines.length>10000)throw Error('page');if(p.issues!==undefined&&(!Array.isArray(p.issues)||p.issues.length>1||p.issues.some(i=>i!=='rotated-text-review')))throw Error('page-issues');if(p.itemBlockLines!=null&&(!Array.isArray(p.itemBlockLines)||p.itemBlockLines.length>1000))throw Error('item-block-lines');if(p.drawingBlockLines!=null&&(!Array.isArray(p.drawingBlockLines)||p.drawingBlockLines.length>400||typeof p.drawingIncomplete!=='boolean'))throw Error('drawing-block-lines');selected.add(p.page);for(const l of [...p.lines,...(p.itemBlockLines??[]),...(p.drawingBlockLines??[])]){if(typeof l.text!=='string'||l.text.length>10000||!Number.isSafeInteger(l.line)||l.line<1)throw Error('text');size+=new TextEncoder().encode(l.text).length;if(size>MAX_TEXT)throw Error('text-limit')}}
+ for(const p of pages){if(!Number.isInteger(p.page)||p.page<1||p.page>pageCount||selected.has(p.page)||!Array.isArray(p.lines)||p.lines.length>10000)throw Error('page');if(p.issues!==undefined&&(!Array.isArray(p.issues)||p.issues.length>1||p.issues.some(i=>i!=='rotated-text-review')))throw Error('page-issues');if(p.actualSizes!==undefined&&(!Array.isArray(p.actualSizes)||p.actualSizes.length>200||p.actualSizes.some(x=>typeof x!=='string'||x.length>80)))throw Error('actual-sizes');if(p.itemBlockLines!=null&&(!Array.isArray(p.itemBlockLines)||p.itemBlockLines.length>1000))throw Error('item-block-lines');if(p.drawingBlockLines!=null&&(!Array.isArray(p.drawingBlockLines)||p.drawingBlockLines.length>400||typeof p.drawingIncomplete!=='boolean'))throw Error('drawing-block-lines');selected.add(p.page);size+=(p.actualSizes??[]).reduce((n,x)=>n+new TextEncoder().encode(x).length,0);for(const l of [...p.lines,...(p.itemBlockLines??[]),...(p.drawingBlockLines??[])]){if(typeof l.text!=='string'||l.text.length>10000||!Number.isSafeInteger(l.line)||l.line<1)throw Error('text');size+=new TextEncoder().encode(l.text).length;if(size>MAX_TEXT)throw Error('text-limit')}}
  return {schema:'werkar-device-pdf-candidate-v1',sha256,byteLength,pageCount,pages,verified:false,priceComparable:false}
 }
 const table=/^(\d{1,3})\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+)\s+(\d+)\s+(.+?)\s+(\d+\.\d+)\s+(\d{1,3})\s+set\s+\d+(?:\.\d+)?\s*m²\s+\d+(?:\.\d+)?\s*(?:㎡|m²)\s+\$([\d,.]+)$/i;
 export function candidateRows(e,layout,selectedPages){
- if(e?.schema!=='werkar-device-pdf-candidate-v1'||e.verified!==false||!['item-block','inch-table','drawing-system'].includes(layout))throw Error('candidate');
+ if(e?.schema!=='werkar-device-pdf-candidate-v1'||e.verified!==false||!['item-block','inch-table','letter-table','drawing-system'].includes(layout))throw Error('candidate');
  validatePageSelection(selectedPages,e.pageCount);
- const rows=[],issues=[],services=[],map=new Map(),serviceMap=new Map();let header=false;
+ const rows=[],issues=[],services=[],map=new Map(),serviceMap=new Map();let header=false,amountHeader=false;
  const add=(row,dedup=false)=>{if(rows.length>=MAX_ROWS){issues.push('row-limit');return}if(serviceMap.has(row.position)){issues.push('duplicate-position');return}const old=map.get(row.position);
-  if(old){if(dedup&&[old.qty,old.width,old.height,old.unit,old.description].join('|')===[row.qty,row.width,row.height,row.unit,row.description].join('|'))return;issues.push('duplicate-position');return}
+  if(old){if(dedup&&[old.qty,old.width,old.height,old.unit,old.description,old.product].join('|')===[row.qty,row.width,row.height,row.unit,row.description,row.product].join('|'))return;issues.push('duplicate-position');return}
   map.set(row.position,row);rows.push(row)};
  const geom=(w,h,u)=>({width:w,height:h,unit:u,geometry:[exact(w,u),exact(h,u)].every(Boolean)?exact(w,u)+'|'+exact(h,u):null});
  for(const page of selectedPages){const p=e.pages.find(x=>x.page===page);if(!p?.lines.length){issues.push('no-text');continue}
@@ -39,11 +39,33 @@ export function candidateRows(e,layout,selectedPages){
     if(/^INSTALLATION$/i.test(block[1]||'')&&!frames.length){const position=pos(m[1]),count=qty(q[0][1]),old=serviceMap.get(position);if(map.has(position)||old&&old.qty!==count){issues.push('duplicate-position');continue}if(!old){const service={position,qty:count,page};services.push(service);serviceMap.set(position,service)}continue}
     const dim=frames.length===1?/^W:\s*([\d ./]+)\s*x\s*H:\s*([\d ./]+)\s*(inch|in|mm|cm)$/i.exec(block[frames[0]+1]||''):null;
     if(!dim){issues.push('position-review');continue}const g=geom(dim[1].trim(),dim[2].trim(),dim[3].toLowerCase()==='inch'?'in':dim[3].toLowerCase());
-    if(!g.geometry){issues.push('position-review');continue}add({position:pos(m[1]),description:block[1],qty:qty(q[0][1]),page,...g,amount:null},true)
+    if(!g.geometry){issues.push('position-review');continue}add({position:pos(m[1]),description:block[1],product:block.find(x=>x.startsWith('Product description: '))?.slice(21)??null,glass:block.find(x=>x.startsWith('Glazing specification: '))?.slice(23)??null,qty:qty(q[0][1]),page,...g,amount:null},true)
    }
   }else if(layout==='inch-table'){
    if(ls.some(x=>/\bWidth\s+Height\b/i.test(x))&&ls.some(x=>/\bW\/mm\s+H\/mm\b/.test(x)&&/\bQTY\b/.test(x))&&ls.some(x=>/\bIn''\s+In''/.test(x)))header=true;
-   for(const x of ls){const m=table.exec(x);if(m&&header&&qty(m[8])){const g=geom(m[2],m[3],'in');if(!g.geometry){issues.push('position-review');continue}add({position:pos(m[1]),description:m[6],qty:qty(m[8]),page,...g,amount:m[9]})}else if(/^\d{1,3}\s+\d+(?:\.\d+)?\s+\d+(?:\.\d+)?\s+\d+\s+\d+\b/.test(x))issues.push('position-review')}
+   if(header&&ls.some(x=>/\bAmount\s*$/i.test(x))&&ls.some(x=>/\bPrice\s*$/i.test(x)))amountHeader=true;
+   const heads=ls.flatMap((x,i)=>/^[A-Za-z0-9-]{1,20} Series Thermal\b/i.test(x)?[i]:[]);
+   for(let i=0;i<ls.length;i++){const x=ls[i],m=table.exec(x);if(m&&header&&qty(m[8])){const g=geom(m[2],m[3],'in');if(!g.geometry){issues.push('position-review');continue}
+    const start=heads.filter(h=>h<i).at(-1),end=heads.find(h=>h>i)??ls.length,block=start===undefined?[]:ls.slice(start,end);
+    const single=block.filter(v=>table.test(v)).length===1,bc=single?block.join(' '):'',product=/Fixed\/Pictur(?:e)?/i.test(bc)?'Fixed/Picture':/Lift & Slide Door|Lift & Slide/i.test(bc)?'Lift & Slide Door':/Crank-out.*Awing|Crank-out.*Awning/i.test(bc)?'Crank-out Awning':/Inswing\(90°\)/i.test(bc)?'Inswing (90°)':null;
+    const profile=single&&/\balumini?um\b/i.test(bc)?'aluminum':null;
+    const glass=single?block.find(v=>/^\d+mm\+\d+(?:Ar)?\+\d+mm$/i.test(v)):null;
+    const row={position:pos(m[1]),description:product??m[6],product,profile,glass,qty:qty(m[8]),page,...g,amount:m[9]};
+    if(amountHeader&&single&&/^\d{1,3}(?:,\d{3})*(?:\.\d{2})?$|^\d{1,8}(?:\.\d{2})?$/.test(m[9])){
+      const n=Number(m[9].replaceAll(',',''));if(Number.isFinite(n)&&n>=0){row.lineTotal=n.toFixed(2);row.priceCurrency='$';const cents=Math.round(n*100);if(cents%row.qty===0){row.unitPrice=(cents/row.qty/100).toFixed(2);row.unitCalculated=true}row.documentAmount=true}
+    }
+    add(row)}else if(/^\d{1,3}\s+\d+(?:\.\d+)?\s+\d+(?:\.\d+)?\s+\d+\s+\d+\b/.test(x))issues.push('position-review')}
+  }else if(layout==='letter-table'){
+   if(ls.some(x=>/^# Qty Location Style Product W x H inches$/i.test(x)))header=true;
+   if(!header)continue;
+   const lines=ls.flatMap((x,i)=>/^[A-Z] \d{1,3} .+ Actual Size$/i.test(x)?[i]:[]);
+   // The original PDF text stream must independently anchor the overall size to the Actual Size column.
+   if(lines.length!==(p.actualSizes??[]).length){if(lines.length)issues.push('position-review');continue}
+   for(const [j,i] of lines.entries()){const m=/^([A-Z]) (\d{1,3}) (.+?) ((?:Tilt & Turn|Single Slider).+?) Actual Size$/i.exec(ls[i]),d=/^([\d ./]+) x ([\d ./]+)$/i.exec(p.actualSizes[j]);if(!m||!d||!qty(m[2])||!(ls[i+1]===p.actualSizes[j]||/^(?:[a-z]\)|\*\))/.test(ls[i+1]??'')&&ls[i+1].endsWith(' '+p.actualSizes[j]))){issues.push('position-review');continue}
+    const g=geom(d[1],d[2],'in');if(!g.geometry){issues.push('position-review');continue}
+    const block=ls.slice(i+1,lines[j+1]??ls.length),glass=block.find(x=>/^Glass:/i.test(x))?.slice(6);
+    add({position:m[1].toUpperCase(),description:m[3],product:m[4],glass,qty:qty(m[2]),page,...g,amount:null})
+   }
   }else{
    // Browser text cannot safely associate multiple drawing columns. Only an
    // isolated position plus one quantity on the next bounded lines is suggested.
@@ -64,7 +86,7 @@ export function candidateRows(e,layout,selectedPages){
     r.unitPrice=m[3];r.lineTotal=m[5];r.priceCurrency=m[2].toUpperCase()
    }else if(candidates.length)issues.push('position-price-review');
  }
- if(!rows.length)issues.push('no-rows');if(issues.length)for(const r of rows){delete r.unitPrice;delete r.lineTotal;delete r.priceCurrency;}
+ if(!rows.length)issues.push('no-rows');if(issues.length)for(const r of rows){if(!r.documentAmount){delete r.unitPrice;delete r.lineTotal;delete r.priceCurrency;}}
  return {schema:'werkar-device-row-candidate-v1',rows,services,quantity:issues.length?null:rows.reduce((n,r)=>n+r.qty,0),issues:[...new Set(issues)],verified:false,priceComparable:false}
 }
 export function compareCandidates(a,b){
@@ -110,6 +132,11 @@ export function localCommercial(e,pages,readableOnly=false,request=false){
   }
   let date=/^Prices valid until\s+([A-Za-z]{3,9}\s+\d{1,2}\s+\d{4})\.?$/i.exec(s);if(date)add('validUntil',date[1],n);
   date=/^Validity\s+(.{1,120})$/i.exec(s);if(date)add('validUntil',date[1],n);
+  if(!request){
+   let z=/^Total Order Amount\s+(\$[\d,]+(?:\.\d{2})?)$/i.exec(s);if(z&&p.lines.some(x=>/^Qty\.\s+\d{1,3}\s+\d+(?:\.\d+)?\s*(?:㎡|m²)\s+\$[\d,]+(?:\.\d{2})?$/i.test(x.text)))add('total',z[1],n);
+   z=/^Qty\.\s+(\d{1,3})\s+\d+(?:\.\d+)?\s*(?:㎡|m²)\s+(\$[\d,]+(?:\.\d{2})?)$/i.exec(s);if(z&&p.lines.some(x=>/^Total Order Amount\s+\$/i.test(x.text))){add('reportedQty',z[1],n);add('subtotal',z[2],n)}
+   if(/\bTrade Term EXW\s*$/i.test(s))add('incoterm','EXW',n);
+  }
   let m=/^(?:Quotation currency:|Currency)\s*:?\s*(CAD|USD|EUR|TRY|CNY|GBP)\b/i.exec(s);if(m){add('currency',m[1].toUpperCase(),n);if(/VAT excluded/i.test(s))add('tax','excluded',n);continue}
   m=/^Delivery term\s*:?\s+(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)\b/i.exec(s);if(m){add('incoterm',m[1].toUpperCase(),n);continue}
   const money='(-?\\$?\\s*[0-9][0-9,]*\\.[0-9]{2})';
@@ -128,4 +155,48 @@ export function localCommercial(e,pages,readableOnly=false,request=false){
   m=/^(Lead time start|Lead time end|Lead time duration|Valid until)\s*:\s*(.{1,240})$/i.exec(s);if(m){add({'lead time start':'leadStart','lead time end':'leadEnd','lead time duration':'leadDuration','valid until':'validUntil'}[m[1].toLowerCase()],m[2],n)}
  }}
  return result
+}
+
+export function frameMaterial(e,request=false){
+ const hits=new Map(),material='(PVC|uPVC|vinyl|aluminium|aluminum|wood|timber|fiberglass)',context='(?:windows?|doors?|frames?|profiles?)';
+ for(const p of e.pages??[])for(const {text} of p.lines){
+  const line=text.trim();
+  if(!request&&/^Aluminium weight is the net profile weight of the systems\b/i.test(line)){if(!hits.has('aluminum'))hits.set('aluminum',p.page);continue}
+  // Only affirmative explicit frame/profile declarations, never incidental
+  // trims, handles, finishes, packaging, exclusions or tentative alternatives.
+  if(/\b(?:not|except|excluding|excluded|optional|alternative|instead|without|packaging|crates?|trim|hardware|handles?|colour|color|finish)\b/i.test(line))continue;
+  const labeled=new RegExp('^(?:Required (?:frame|profile) material|Frame material|Profile material|Material of (?:frame|profile)|(?:Frame|Profile) Material)\\s*:?\\s+'+material+'\\b','i').exec(line);
+  const contextual=new RegExp('^(?:Required |Supply of |Supply and manufacture of |Supply: |Offered |Product systems?: )?'+material+'\\s+'+context+'\\b','i').exec(line);
+  const clearContext=new RegExp('^Material\\s*:\\s*'+material+'\\s+'+context+'\\b','i').exec(line);
+  const found=labeled?.[1]??contextual?.[1]??clearContext?.[1]??(!request&&/\b(?:Standard Aluminum|thermal break aluminum|Aluminium weight is the net profile weight)\b/i.test(line)?'aluminum':null);
+  if(found){const key=/alumini?um/i.test(found)?'aluminum':/PVC|vinyl/i.test(found)?'pvc':/wood|timber/i.test(found)?'wood':'fiberglass';if(!hits.has(key))hits.set(key,p.page)}
+  // A single affirmative declaration can name both materials.
+  if(found){const second=new RegExp('\\b(?:and|/|,|&)\\s*'+material+'\\s+'+context+'\\b','i').exec(line);if(second){const k=/alumini?um/i.test(second[1])?'aluminum':/PVC|vinyl/i.test(second[1])?'pvc':/wood|timber/i.test(second[1])?'wood':'fiberglass';if(!hits.has(k))hits.set(k,p.page)}}
+ }return hits.size===1?{value:[...hits.keys()][0],page:[...hits.values()][0]}:{value:null,page:null}
+}
+const typeOf=s=>{s=String(s??'');if(/picture|\bfixed\b/i.test(s)&&!/2-1|2-0|mulled|transom/i.test(s))return 'fixed';if(/slide|slider/i.test(s))return 'slide';if(/awning|awing/i.test(s))return 'awning';if(/mulled|transom|2-1|2-0/i.test(s))return 'mulled';if(/casement|inswing|LHH|RHH/i.test(s))return 'casement';return null};
+export function matchPosition(r,request,offer){
+ if(!r.geometry||request.issues?.includes('duplicate-position')||offer.issues?.includes('duplicate-position'))return null;
+ const type=typeOf(r.product??r.description);
+ const eligible=offer.rows.filter(x=>x.geometry===r.geometry&&x.qty===r.qty&&type&&typeOf(x.product??x.description)===type);
+ const same=eligible.filter(x=>x.position===r.position||(/^[A-Z]$/.test(x.position)&&String(x.position.charCodeAt(0)-64)===r.position&&x.description.toLowerCase().replace(/\s/g,'')===r.description.toLowerCase().replace(/\s/g,'')));
+ if(same.length===1)return same[0];
+ if(eligible.length===1&&request.rows.filter(x=>x.geometry===r.geometry&&x.qty===r.qty&&typeOf(x.product??x.description)===type).length===1)return eligible[0];
+ // Explicit same-position monetary labels supported for simple legacy fixtures, never infer type equivalence.
+ const exact=offer.rows.filter(x=>x.position===r.position&&x.geometry===r.geometry&&x.qty===r.qty&&!x.documentAmount&&x.unitPrice&&x.lineTotal);
+ return !type&&exact.length===1?exact[0]:null;
+}
+
+export function systemTotals(e){
+ const result=[];for(const p of e.pages??[]){if(!p.lines.some(l=>/^SYSTEM SCOPE QTY \(pcs\) AREA \(m²\) ALUMINIUM RATE \((USD|CAD|EUR|TRY|CNY|GBP)\/m²\) AMOUNT \(\1\)$/i.test(l.text)))continue;
+ const currency=/AMOUNT \((USD|CAD|EUR|TRY|CNY|GBP)\)/i.exec(p.lines.find(l=>/^SYSTEM SCOPE QTY/.test(l.text)).text)?.[1].toUpperCase();
+ for(const l of p.lines){const m=/^(.{1,80}) Ready-made units [—-] (\d{1,3}) (\d+(?:\.\d+)?) \d+(?:\.\d+)? (\d+(?:\.\d+)?) ([\d,]+\.\d{2})$/i.exec(l.text);if(m&&qty(m[2]))result.push({description:m[1],qty:qty(m[2]),area:m[3],rate:m[4],amount:m[5],currency,page:p.page})}
+ }return result;
+}
+
+export function lineTotalAudit(rows,commercial){
+ const v=commercial?.subtotal;if(!v?.value||v.conflict||!v.page||!rows?.rows?.length||rows.quantity===null||!rows.rows.every(r=>r.documentAmount&&r.lineTotal!==undefined))return null;
+ const cents=x=>{const m=/^\$?([\d,]+)(?:\.(\d{2}))?$/.exec(x);return m?BigInt(m[1].replaceAll(',',''))*100n+BigInt(m[2]??0):null},subtotal=cents(v.value);
+ if(subtotal===null)return null;const total=rows.rows.reduce((n,r)=>n+cents(r.lineTotal),0n);if(total===subtotal)return null;
+ return {difference:(Number(total-subtotal)/100).toFixed(2),page:v.page};
 }

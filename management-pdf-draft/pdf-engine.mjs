@@ -41,7 +41,10 @@ function orderedItemBlocks(groups){
   // Complete ordered labels must lie within the same column and move down.
   // A heading in an adjacent column cannot lend this block a missing measure.
   if(!d||(!sameColumnDown(labels)&&!(sameHeaderRow&&specColumnDown(f,d)))||!/^W:\s*[\d ./]+\s*x\s*H:\s*[\d ./]+\s*(inch|in|mm|cm)$/i.test(d.text))return null;
-  output.push(...[h,desc,q[0],f,d].map(g=>g.text));
+  const ds=b.findIndex(g=>/^Description:$/i.test(g.text)&&nearX(q[0],g));
+  const product=ds>=0&&b[ds+1]&&nearX(q[0],b[ds+1])&&b[ds+1].y<b[ds].y-.5&&b[ds+1].text.length<=180?b[ds+1].text:null;
+  const gl=b.findIndex(g=>/^Glazing:$/i.test(g.text)&&nearX(q[0],g));const glass=gl>=0&&b[gl+1]&&nearX(q[0],b[gl+1])&&b[gl+1].text.length<=180?b[gl+1].text:null;
+  output.push(...[h,desc,q[0],f,d].map(g=>g.text));if(product)output.push('Product description: '+product);if(glass)output.push('Glazing specification: '+glass);
  }
  return output.map((text,i)=>({line:i+1,text}))
 }
@@ -66,12 +69,16 @@ function linesFromItems(items){
  for(const item of items){if(typeof item.str!=='string')continue;chars+=item.str.length;rawBytes+=new TextEncoder().encode(item.str).length;if(item.str.length>10000||chars>MAX_TEXT||rawBytes>MAX_TEXT)throw Error('text-limit');if(!item.str.trim())continue;const a=item.transform;if(!Array.isArray(a)||a.length!==6||!a.every(Number.isFinite))throw Error('text-layout');const x=a[4],y=a[5],h=Math.max(1,Math.abs(item.height)||Math.abs(a[3])||1);if(Math.abs(a[1])>0.05||Math.abs(a[2])>0.05||a[0]<=0||a[3]<=0){rotated=true;continue}
   positions.push({x,y,h,text:item.str,width:Math.max(0,Number(item.width)||0)})
  }
- const original=orderedGroups(positions),itemBlockLines=orderedItemBlocks(original),drawing=orderedDrawingBlocks(original);
+ const original=orderedGroups(positions),actualSizes=original.flatMap((g,i)=>{
+  if(!/^Actual Size$/i.test(g.text))return [];
+  const d=original[i+1];if(!d||!nearX(g,d)||d.y>=g.y-.5||!/^\d+(?: \d+\/\d+)?(?:\.\d+)? x \d+(?: \d+\/\d+)?(?:\.\d+)?$/i.test(d.text))return [];
+  return [{text:d.text,y:g.y}];
+ }).sort((a,b)=>b.y-a.y).map(x=>x.text),itemBlockLines=orderedItemBlocks(original),drawing=orderedDrawingBlocks(original);
  // Sort then group adjacent coordinates; no unbounded quadratic line search.
  positions.sort((a,b)=>b.y-a.y||a.x-b.x);
  for(const v of positions){const g=groups.at(-1);if(g&&Math.abs(g.y-v.y)<=Math.max(1,Math.min(g.h,v.h)*.25))g.items.push(v);else groups.push({y:v.y,h:v.h,items:[v]});if(groups.length>10000)throw Error('text-limit')}
 
- return {rawBytes,itemBlockLines,...drawing,issues:rotated?['rotated-text-review']:[],lines:groups.sort((a,b)=>b.y-a.y).map((g,i)=>({line:i+1,text:g.items.sort((a,b)=>a.x-b.x).map(v=>v.text.trim()).join(' ')}))}
+ return {rawBytes,itemBlockLines,actualSizes,...drawing,issues:rotated?['rotated-text-review']:[],lines:groups.sort((a,b)=>b.y-a.y).map((g,i)=>({line:i+1,text:g.items.sort((a,b)=>a.x-b.x).map(v=>v.text.trim()).join(' ')}))}
 }
 export async function openLocalPdf(file){
  if(!(file instanceof File)||!file.name.toLowerCase().endsWith('.pdf')||file.size<5||file.size>MAX_FILE)throw Error('file');
@@ -87,10 +94,10 @@ export async function openLocalPdf(file){
    if(closed)throw Error('closed');const list=validatePageSelection(selected,doc.numPages),pages=[],failed=[];let size=0,rawSize=0,started=Date.now(),budget=partial?90000:TIME;
    for(const n of list){let page;try{
     const remaining=budget-(Date.now()-started);if(remaining<=0)throw Error('timeout');
-    page=await timed(doc.getPage(n),Math.min(partial?12000:TIME,remaining));const content=await timed(page.getTextContent(),Math.max(1,Math.min(partial?12000:TIME,budget-(Date.now()-started))));const {lines,issues,itemBlockLines,drawingBlockLines,drawingIncomplete,rawBytes}=linesFromItems(content.items);
-    const bytes=[...lines,...(itemBlockLines??[]),...drawingBlockLines].reduce((sum,l)=>sum+new TextEncoder().encode(l.text).length,0);
+    page=await timed(doc.getPage(n),Math.min(partial?12000:TIME,remaining));const content=await timed(page.getTextContent(),Math.max(1,Math.min(partial?12000:TIME,budget-(Date.now()-started))));const {lines,issues,itemBlockLines,drawingBlockLines,drawingIncomplete,actualSizes,rawBytes}=linesFromItems(content.items);
+    const bytes=[...lines,...(itemBlockLines??[]),...drawingBlockLines,...actualSizes.map(text=>({text}))].reduce((sum,l)=>sum+new TextEncoder().encode(l.text).length,0);
     if(rawSize+rawBytes>MAX_TEXT||size+bytes>MAX_TEXT)throw Error('text-limit');rawSize+=rawBytes;size+=bytes;
-    pages.push({page:n,lines,issues,itemBlockLines,drawingBlockLines,drawingIncomplete});
+    pages.push({page:n,lines,issues,itemBlockLines,drawingBlockLines,drawingIncomplete,actualSizes});
    }catch(e){if(!partial)throw e;failed.push(n)}finally{try{page?.cleanup()}catch{}}}
    const out=browserEvidence({sha256:digest,byteLength:file.size,pageCount:doc.numPages,pages:pages.sort((a,b)=>a.page-b.page)});
    return {...out,failedPages:failed.sort((a,b)=>a-b),emptyPages:pages.filter(p=>!p.lines.length).map(p=>p.page)}

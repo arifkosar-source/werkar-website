@@ -108,3 +108,29 @@ test('explicit position prices need same-page unique position, currency and exac
  }
  const other=candidateRows(ev([header,[price]]),'inch-table',[1,2]);assert.equal(other.rows[0].unitPrice,undefined);
 });
+
+test('native amount column remains a line amount, calculated unit exact, and group cannot be assigned to one RFQ item', async()=>{
+ const {matchPosition,frameMaterial,systemTotals}=await import('../management-pdf-draft/local-evidence.mjs');
+ const request=candidateRows(ev([['Item #: 1','Foyer','Quantity: 2','Frame Dimensions:','W: 17 x H: 29 inch','Product description: Sample picture window','Item #: 2','Door','Quantity: 1','Frame Dimensions:','W: 45 x H: 82 inch','Product description: Sample slide door']]),'item-block',[1]);
+ const offerDoc=ev([['Width Height CONFIGURATION Amount','NO W/mm H/mm QTY', "In'' In'' Profile Price",'A1 Series Thermal','Fixed/Picture','1 17 29 432 737 Tempered Glass 0.31 2 set 0.32 m² 0.64 ㎡ $48','Standard Aluminum','B2 Series Thermal','Lift & Slide Door','2 45 82 1143 2083 Glass 0.31 2 set 1.20 m² 2.40 ㎡ $520','Standard Aluminum','Qty. 4 3.04 ㎡ $568','Total Order Amount $580']]);
+ const offer=candidateRows(offerDoc,'inch-table',[1]);assert.equal(offer.rows[0].lineTotal,'48.00');assert.equal(offer.rows[0].unitPrice,'24.00');assert.equal(offer.rows[0].unitCalculated,true);assert.equal(offer.rows[0].priceCurrency,'$');assert.equal(matchPosition(request.rows[0],request,offer).position,'1');assert.equal(matchPosition(request.rows[1],request,offer),null);
+ assert.equal(localCommercial(offerDoc,[1],true).total.value,'$580');assert.equal(localCommercial(offerDoc,[1],true).currency.value,null);assert.equal(frameMaterial(offerDoc).value,'aluminum');assert.equal(frameMaterial(ev([['Wooden packaging included']]),true).value,null);
+ const systems=systemTotals(ev([['SYSTEM SCOPE QTY (pcs) AREA (m²) ALUMINIUM RATE (USD/m²) AMOUNT (USD)','SAMPLE Ready-made units — 3 4.20 51.23 100.00 420.00']]));assert.equal(systems[0].amount,'420.00');assert.equal(systems[0].rate,'100.00');assert.equal(systems[0].page,1);
+});
+test('alphabetic layout requires dimension in actual-size column and rejects swapped dimensions, quantities, and ambiguous duplicate geometry',async()=>{
+ const {matchPosition}=await import('../management-pdf-draft/local-evidence.mjs');
+ const e=ev([['# Qty Location Style Product W x H inches','A 2 Foyer Tilt & Turn Fixed Actual Size','17 x 29','B 1 Door Single Slider L2R Actual Size','30 x 40']]);e.pages[0].actualSizes=['17 x 29','30 x 40'];
+ const o=candidateRows(e,'letter-table',[1]);assert.equal(o.quantity,3);assert.equal(o.rows[0].position,'A');assert.equal(o.rows[0].lineTotal,undefined);
+ const r=candidateRows(ev([['Item #: 1','Foyer','Quantity: 2','Frame Dimensions:','W: 17 x H: 29 inch','Product description: Picture window']]),'item-block',[1]);
+ assert.equal(matchPosition(r.rows[0],r,o).position,'A');assert.equal(matchPosition({...r.rows[0],geometry:'x|y'},r,o),null);
+ e.pages[0].actualSizes.reverse();assert.equal(candidateRows(e,'letter-table',[1]).rows.length,0);
+});
+test('affirmative explicit frame materials only; mixed materials never silently chosen',async()=>{
+ const {frameMaterial,lineTotalAudit}=await import('../management-pdf-draft/local-evidence.mjs');
+ for(const [line,expected] of [['PVC windows and doors','pvc'],['uPVC frames','pvc'],['Frame material uPVC','pvc'],['Aluminium profiles','aluminum'],['Material: aluminum frames','aluminum'],['Material: PVC','null'],['PVC trim','null'],['Frame material: not PVC','null'],['Wooden packaging included','null'],['Aluminum windows and PVC doors','null'],['PVC windows excluded','null']]){
+  assert.equal(frameMaterial(ev([[line]]),true).value,expected==='null'?null:expected,line)
+ }
+ assert.equal(frameMaterial(ev([['PVC windows'],['Aluminum doors']])).value,null);
+ assert.equal(frameMaterial(ev([['Aluminium weight is the net profile weight of the systems. Excludes hardware and packing.']])).value,'aluminum');
+ assert.equal(lineTotalAudit({quantity:2,rows:[{documentAmount:true,lineTotal:'20.00'},{documentAmount:true,lineTotal:'33.00'}]},{subtotal:{value:'$51.00',page:2}}).difference,'2.00');
+});

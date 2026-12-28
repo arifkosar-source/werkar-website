@@ -131,6 +131,7 @@ try:
                 page.locator('#third-file').set_input_files(d/'table.pdf')
                 expect(page.locator('#third-open')).to_be_enabled()
                 page.locator('#compare').click();expect(page.locator('#overview article')).to_have_count(4)
+                page.locator('#commercial-details > summary').click()
                 page.locator('#manual-editor summary').click()
                 page.locator('#manual-side').select_option('drawing')
                 page.locator('#manual-value').select_option('CAD')
