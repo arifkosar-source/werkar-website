@@ -34,3 +34,8 @@ body > header nav { justify-self:end; min-width:0; flex-wrap:wrap; }
  .publication-header-title { justify-self:center; }
  .publication-home .logo { max-width:min(100%,150px); }
 }
+
+.private-source{margin:8px 0 14px;padding:12px;border:1px solid #e1c589;background:#fff9e9;border-radius:8px}
+.private-source .source-title{display:block;color:#72500e}
+.private-source .source-warning{margin:5px 0 9px;font-size:.9rem;line-height:1.5}
+.private-source .source-link{display:inline-flex;align-items:center;min-height:44px;color:#213c59;font-weight:650;text-decoration:underline;overflow-wrap:anywhere}
