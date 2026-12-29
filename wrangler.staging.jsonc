@@ -20,7 +20,10 @@
       "/auth/google/*",
       "/management.html",
       "/management",
-      "/management/"
+      "/management/",
+      "/supplier-publication",
+      "/supplier-publication.html",
+      "/supplier-publication/"
     ]
   },
   "previews": {},
