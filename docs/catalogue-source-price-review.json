@@ -1,0 +1,350 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-12-30",
+  "note": "Existing approved local source files; OCR/text scan found no price after reviewing the two false matches on Concept page 124. Review is not a guarantee for future changes. Unknown or priced sources never expose links.",
+  "entries": {
+    "catalogs/turkey/kent-kapi-urban/10.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/10.jpg": "fea085a59ab1a4be1514c6c4f09ef4ad86cddb2a77e81065a354f6a77cbc5786"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/11.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/11.jpg": "a5894622d6ebbbe44112df355d2029a279812927346f443ff126e3a5ede3dda9"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/12.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/12.jpg": "5187728af96982d686ac8c333ad29cdc84a7f7484bb86f79f259b8d78c631996"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/13.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/13.jpg": "44aaf2e8eeafff406a19e7fc4fb38f8d81dfb50ac9f4281fa67cfc9e7dabfd77"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/14.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/14.jpg": "fd38c72a71deb763a2ec2fcd7e9e3950f66e019541622516a98904b7faccf181"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/15.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/15.jpg": "f568011681a9e0dbbd794ec59232ff45580e2fffc4eff235195b314f88366048"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/16.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/16.jpg": "c5397dd863306f8b3c3340cdb7336d3f272d46a7cbc807ad67b9211b8cea7fc0"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/17.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/17.jpg": "a7ed2cb9d0eb57f314028bf8096ebaf2fc6a68fb7c118fd5a703d05e6aee41dc"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/18.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/18.jpg": "09fdb9b5105d6aaa50903645ee525fda737c8088cfbd66ee1456e1fb46f86fc1"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/19.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/19.jpg": "c22a8bcf4e6e25f35c537566eede6822428dbe1d03d1149b320c6f922322da9f"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/2.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/2.jpg": "ad4d16e3782046db35f022a083be9dee9999a30b908172dffd9a2e2bd955de32"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/20.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/20.jpg": "657ef1e229b2efaa9e9330b5545a8e313cafd5c037629faeabb272565e38feee"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/21.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/21.jpg": "78f8fa747ede266d780d1d1cfdad3c2552d9e56462c204cab137b10d413a2dd9"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/22.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/22.jpg": "b13a1fc7952669f59d220024c23b1547116b9d4ae7e927cfee760b3ac2d8832b"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/23.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/23.jpg": "7abe5e84f1ba0713b527db3dc85fa8bd614c8d458445b2a5be87c563ce1fa873"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/24.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/24.jpg": "b75f71c49055a7a5aef171676f4900dd35447629e7da04cecb7261dbd9bf3d0b"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/25.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/25.jpg": "b9ab23421d8d8b379dadc9cb3de973ba8df4e9aaf438d351d61ef1c5f95bea3c"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/26.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/26.jpg": "2d4faf9cbed500f807ecaf4ebbe6f4872e21ee0d1d6a90f91d25790d2123b84e"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/27.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/27.jpg": "1e2b38557b98d24cf14168a0734c1c5843fdd3393e45ffee0d45f1b34bcfa68f"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/28.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/28.jpg": "0eecd1a78156ef00a46e352726a0f6afde860af34d17c9711bf740ff3ff4ddc0"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/29.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/29.jpg": "2ba7bb359a3c3410d48f2d13a8ecc93005eb791fd454be852f33edfb4203f8f2"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/3.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/3.jpg": "a2270fec7d598bc56f68ab1e188a3259a19882bc269350aa11213c2ca49e9a49"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/4.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/4.jpg": "2f0977739415ff3861507231ccd3da182fc2afe33150932bea45723e123671f7"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/5.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/5.jpg": "cd99607073e084bf9faa957ed611bc3f9d3444fbe75395be454314c1aab4238b"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/6.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/6.jpg": "7aad98a6541140cfb88f8acf66669178f654ea2f313f631c18fabc80a1e2261e"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/7.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/7.jpg": "027c0e36a478425a9daed58d34892021d1350c692052cda11e8d813031c5ad4f"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/8.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/8.jpg": "aff8ceab9678dea783202731a1cb96d920505b77a6e312ab664112318f4b6b23"
+      }
+    },
+    "catalogs/turkey/kent-kapi-urban/9.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/kent-kapi-urban/9.jpg": "f8e5a95e499eaa389d3a71ac51eb5a3091ea9af9442224f074cd0b744e15eb40"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/10.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/10.jpg": "93aacc55c3e441d3e185b1b946a3f189ccd0654fab815b8f698f09a71576ac56"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/11.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/11.jpg": "80470b242c2dfb2c56a7805ed9bd5ffaf17bac37e754dd75ee63252ad699b439"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/12.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/12.jpg": "51bc8bf9d5be6968e4079769c4b0757266bac780429348ac068874c04c2a7553"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/13.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/13.jpg": "4e5da79c5dc12bb1d8964ef1adcf09ba315aa90405d33bca123edbbb7f42cbba"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/14.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/14.jpg": "4e4265df0369b224d15245a28e09f80f44300ec717648a0e763164bba3d82f7d"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/15.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/15.jpg": "80430848855dec7b9a74105bf3a682207e7c09adaac763f5a162c48977441a4e"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/16.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/16.jpg": "75935ed3713e942afae796b9a1fc1bdfe2ae7ae579ad9564abb1571a742de0ff"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/17.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/17.jpg": "bf669c056fb756eac2b4edec240bacf98dce01fef7c5c11411dd173c6f73bb4e"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/18.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/18.jpg": "ef4d9bf8c65275afaa04d64dae543ca3e4aa0da8cf3fbe0a3e6289f2e3e40d16"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/19.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/19.jpg": "6772dfe4d8d3e679ae8699b05be20406ad17f4cc5169e2244146473e55b7e366"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/20.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/20.jpg": "175c69ee5a6cbe09a08c3fdd9d0597b8e44342439dba776fbf0c9a3f2f62a159"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/21.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/21.jpg": "f1d0752a6f83c48b92794819f92919a65bb0e4e56001124dd0a47b72e97bb7cb"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/22.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/22.jpg": "0b69b9e8264d363c0944efa6d85ecf2b1077661007452b36192fa2ca1ae1929e"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/23.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/23.jpg": "9381b0eb4062deda2f8f26f750740301eee613e635bea49ec70efb300e788b92"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/24.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/24.jpg": "0825a798ec155d691d6e3179d5c80719b49b0081fcbc6135e5011aa0d6007c7d"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/25.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/25.jpg": "19da70c196a2f80b04e006a0f939e829c2c5986d8857e8be26aae72f814a0a3a"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/26.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/26.jpg": "757420563fe43bafe06c86e7aa3f3fd18b7a48852f7d17663b250bf3d6a71176"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/27.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/27.jpg": "b44ea60c2c8084d7ef38992032cd46a6cd67ad8d208abe6f99858ff218c83994"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/28.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/28.jpg": "d78cef242057dd2b5ddc597ef5bc6176af63f7a6806745c13b242c5511f19c7e"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/3.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/3.jpg": "50527f8c76f86560044a6f460207c04058ab741fc94e20925db069b6b18dffbf"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/4.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/4.jpg": "c839ed49f6d1145c358e29732c35d27ac6feaf11b1166317a74e94c7ae5e3079"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/5.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/5.jpg": "7e9277a221f245d48ef6125b67fafbe7a0996cbf03fb7f98fb9d178147408bd0"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/6.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/6.jpg": "00b30e744cce18ea071e318877d83c33d2cc464d6f88755b396ae3c5548ee66c"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/7.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/7.jpg": "c46796f159271c370169015dd8c28d08c2ad0a0eeb5645678bd4fa70cfdc5d7e"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/8.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/8.jpg": "f801ca41de45bafbd06dfce73ef2c658fea9b6cde0c03084789962f43ffb1907"
+      }
+    },
+    "catalogs/turkey/peksan/index-mobile/9.jpg": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/peksan/index-mobile/9.jpg": "270b850cd4b722a5589decbf91e2413bcd370c0a1350cf6a8a91f598c0e67817"
+      }
+    },
+    "catalogs/turkey/variodor/concept-2024.html": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/variodor/concept-2024.html": "b424986e88c931e533fb7ee154f86915c447f4d15ddccba6332f1c7e3e4c946d",
+        "catalogs/turkey/variodor/concept-2024/concept-pages-01.js": "db412255bff59acb1d8fcdf14828df2a45bd469516f815baceb70d6eb753fa80",
+        "catalogs/turkey/variodor/concept-2024/concept-pages-02.js": "c2e7786560621ac63089cb702a43697fe509a1a9af602b9e1926e1e172bc8dbe",
+        "catalogs/turkey/variodor/concept-2024/concept-pages-03.js": "2089755d1966e23a37dd159baf0657e141eae587d2265af3e1108d2b1647de66",
+        "catalogs/turkey/variodor/concept-2024/concept-pages-04.js": "d5eac0fab7d1ea9493895bbdec520e09d7707e0f5031ee6581f660a1f7906624",
+        "catalogs/turkey/variodor/concept-2024/concept-pages-05.js": "2c01a637f7561b70707118a35a48e5f01b5265d9d31732c617718f00c535b298",
+        "catalogs/turkey/variodor/concept-2024/concept-pages-06.js": "126e44508658127d5c7515c9d37f2888440d9669e567cf02cc2bca90e1c25b90",
+        "catalogs/turkey/variodor/concept-2024/concept-pages-07.js": "fc6ee57d2b1a07e78e9e16783fa1f62996cdae919d205bdeaf0cfc84b5e0852f"
+      }
+    },
+    "catalogs/turkey/variodor/mono-lake-2026.html": {
+      "status": "clear",
+      "dependencies": {
+        "catalogs/turkey/variodor/mono-lake-2026.html": "e4e5e597a3ac96df991771deb7a58d3ef2b198893910b8758b0b83b9ff4b0bc3"
+      }
+    }
+  }
+}

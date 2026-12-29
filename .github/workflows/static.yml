@@ -42,6 +42,7 @@ jobs:
           # Keep private management scripts out of the public Pages artifact.
           rm -f _site/js/management.js _site/js/inquiries-admin.js
           cp werkar-logo.png _site/
+          node scripts/prepare-catalogue-source-policy.mjs . _site --auto
           node scripts/add-publication-reader-guard.mjs _site
           node scripts/add-catalogue-werkar-strip.mjs _site
           node scripts/add-catalogue-return-navigation.mjs _site
