@@ -224,10 +224,13 @@ export default {
       if (url.pathname === "/api/branding" || url.pathname.startsWith("/api/branding/assets/")) return await brandingPublicApi(request,env);
       if (url.pathname === "/api/inquiries") return await inquiryApi(request, env);
       if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname, ctx);
-      if(url.pathname==="/supplier-publication.html"){
+      if(["/supplier-publication", "/supplier-publication.html", "/supplier-publication/"].includes(url.pathname)){
         const user=await managementIdentity(request,env);
         if(!user)return new Response(null,{status:303,headers:{location:"/auth/google/start","cache-control":"no-store"}});
         if(!user.roles.includes("administrator"))return json({error:"Forbidden"},403);
+        // Match Cloudflare static asset HTML canonicalization and preserve the selected language.
+        if(url.pathname!=="/supplier-publication")return new Response(null,{status:303,
+          headers:{location:"/supplier-publication"+url.search,"cache-control":"private, no-store"}});
         const asset=await env.ASSETS.fetch(request);const headers=new Headers(asset.headers);headers.set("cache-control","private, no-store");return new Response(asset.body,{status:asset.status,headers});
       }
       if(["/management.html","/management","/management/"].includes(url.pathname)){

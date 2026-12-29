@@ -10,7 +10,7 @@ export default {
     }
     if(url.pathname==='/')return Response.redirect(url.origin+'/management?lang=en',302);
     if(/^\/api\/(admin\/)?inquiries(\/|$)/.test(url.pathname))return new Response(null,{status:404});
-    if(!/^\/(?:supplier-publication\.html$|management(?:\.html|\/)?$|api\/|auth\/google\/|js\/[\w.-]+$|images\/[\w-]+\/[\w.-]+$|project-catalog\.css$)/.test(url.pathname)){
+    if(!/^\/(?:supplier-publication(?:\.html|\/)?$|management(?:\.html|\/)?$|api\/|auth\/google\/|js\/[\w.-]+$|images\/[\w-]+\/[\w.-]+$|project-catalog\.css$)/.test(url.pathname)){
       return new Response(null,{status:404});
     }
     return panel.fetch(request,env,ctx);
