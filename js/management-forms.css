@@ -153,3 +153,23 @@ main > h1 { font-size:21px; margin:0 0 12px; }
   body > header, main, main:has(#project-directory:not([hidden])) { padding:12px; }
   #panel input:not([type=checkbox]), #panel select, #panel button:not(.help-icon) { min-height:44px; }
 }
+
+/* Single compact management title and accessible brand home link. */
+body > header { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; }
+.management-home { text-decoration:none; color:inherit; justify-self:start; min-height:44px; outline-offset:3px; }
+.management-home:focus-visible { outline:2px solid #fff; }
+.management-header-title { margin:0; font-size:clamp(16px,1.6vw,22px); line-height:1.25; font-weight:650; text-align:center; }
+.management-header-actions { margin-inline-start:0; justify-self:end; min-width:0; }
+.management-language { flex-wrap:wrap; justify-content:flex-end; }
+@media (max-width:1120px) {
+ body > header { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+ .management-header-title { justify-self:center; }
+ .management-header-actions { grid-column:1/-1; justify-self:end; }
+ .management-home img { max-width:min(100%,170px); }
+}
+@media (max-width:440px) {
+ .management-home img { max-width:min(100%,125px); }
+ .management-header-title { font-size:17px; }
+ .management-header-actions { justify-self:stretch; justify-content:flex-start; }
+ .management-language { justify-content:flex-start; gap:6px; }
+}

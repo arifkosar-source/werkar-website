@@ -20,3 +20,17 @@
 .admin-tools>div,.market-select,header nav{min-width:0;max-width:100%}
 .market-select select{width:auto;flex:1;min-width:0;max-width:100%}
 @media(max-width:600px){header{height:auto;min-height:62px;flex-wrap:wrap;gap:8px;padding:10px 12px}header nav{flex:1 1 auto;justify-content:flex-end;gap:7px;flex-wrap:wrap}header nav a{white-space:normal;font-size:.83rem;max-width:55vw}header .logo{width:128px;max-width:36vw}.supplier summary{padding:12px 10px}.metric span{overflow-wrap:anywhere}.market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Consistent return-to-management link and header title. */
+body > header { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; height:auto; min-height:74px; padding-top:8px; padding-bottom:8px; }
+.publication-home { min-height:44px; display:flex; align-items:center; justify-self:start; min-width:0; }
+.publication-home:focus-visible { outline:2px solid var(--red); outline-offset:3px; }
+.publication-home .logo { max-width:100%; }
+.publication-header-title { text-align:center; font-size:clamp(16px,1.6vw,22px); }
+body > header nav { justify-self:end; min-width:0; flex-wrap:wrap; }
+@media(max-width:880px) {
+ body > header { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+ body > header nav { grid-column:1/-1; justify-self:end; }
+ .publication-header-title { justify-self:center; }
+ .publication-home .logo { max-width:min(100%,150px); }
+}
