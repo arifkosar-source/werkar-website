@@ -33,3 +33,25 @@ test('Dortek administrator can configure its switch independently of the rights 
  assert.equal(sqlite.prepare("select count(*) n from public_supplier_visibility_audit where brand_id='dortek'").get().n,3);
  assert.deepEqual((await (await publicationApi(req(pub,'GET',null,'https://arifkosar-source.github.io','CA'),db,null)).json()).visible.sort(),['enderpen','kent','kleidco','kompen','peksan','saray','tali','variodor']);
 });
+
+test('source link preference toggles independently of firm state and keeps content/price gates intact',async()=>{
+ const {sqlite,db}=create();
+ let r=await publicationApi(req(path),db,admin),list=(await r.json()).suppliers;
+ assert.equal(list.find(x=>x.id==='dortek').sourceEnabled,false);
+ assert.equal(list.find(x=>x.id==='variodor').sourceEnabled,true);
+ const cmd={id:'variodor',sourceEnabled:false,revision:0};
+ assert.equal((await publicationApi(req(path,'POST',cmd,'https://evil.test'),db,admin)).status,403);
+ r=await publicationApi(req(path,'POST',cmd),db,admin);assert.equal(r.status,200);assert.equal((await r.json()).sourceEnabled,false);
+ let j=await (await publicationApi(req(pub,'GET',null,'https://arifkosar-source.github.io','CA'),db,null)).json();
+ assert.equal(j.visible.includes('variodor'),true);assert.equal(j.sourceVisible.includes('variodor'),false);assert.equal(j.sourceVisible.includes('kent'),true);
+ assert.equal((await publicationApi(req(path,'POST',cmd),db,admin)).status,409);
+ r=await publicationApi(req(path,'POST',{id:'variodor',scope:'global',countries:[],visible:false,revision:1}),db,admin);assert.equal(r.status,200);
+ r=await publicationApi(req(path,'POST',{id:'variodor',scope:'global',countries:[],visible:true,revision:2}),db,admin);assert.equal(r.status,200);
+ assert.equal((await r.json()).sourceEnabled,false);
+ r=await publicationApi(req(path,'POST',{id:'variodor',sourceEnabled:true,revision:3}),db,admin);assert.equal(r.status,200);
+ r=await publicationApi(req(path,'POST',{id:'dortek',sourceEnabled:true,revision:0}),db,admin);assert.equal(r.status,200);
+ assert.equal((await r.json()).sourceEnabled,true);
+ j=await (await publicationApi(req(pub,'GET',null,'https://arifkosar-source.github.io','CA'),db,null)).json();
+ assert.equal(j.sourceVisible.includes('variodor'),true);assert.equal(j.sourceVisible.includes('dortek'),false);assert.equal(j.visible.includes('dortek'),false);
+ assert.equal(sqlite.prepare("select count(*) n from public_supplier_visibility_audit where brand_id='variodor'").get().n,4);
+});

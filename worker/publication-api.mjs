@@ -6,6 +6,7 @@ async function body(request){
  let n=0, str='',d=new TextDecoder();
  try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>4096){await reader.cancel();throw Error('Body too large')}str+=d.decode(value,{stream:true});}return JSON.parse(str+d.decode());}finally{reader.releaseLock();}
 }
+function sourceEnabled(row){return typeof row.raw.sourceEnabled==='boolean'?row.raw.sourceEnabled:brands[row.id].published===true;}
 async function load(db){
  const {results}=await db.prepare('SELECT brand_id,rule_json,revision FROM public_supplier_visibility').all();
  if(results.length!==Object.keys(brands).length)throw Error('Missing policy');
@@ -22,18 +23,23 @@ export async function publicationApi(request,db,user){
    if(!user||!Array.isArray(user.roles)||!user.roles.includes('administrator')||!user.id)return json({error:'Forbidden'},403);
    const release=await db.prepare('SELECT ready FROM public_supplier_publication_release WHERE id=1').first();
    if(release?.ready!==1)return json({error:'Publication integration not active'},503);
-   if(request.method==='GET')return json({suppliers:(await load(db)).map(r=>({id:r.id,revision:r.revision,rule:configuredRule(r.id,r.raw),label:brands[r.id].label,publicationLocked:false,contentPublicationLocked:!brands[r.id].published}))});
+   if(request.method==='GET')return json({suppliers:(await load(db)).map(r=>({id:r.id,revision:r.revision,rule:configuredRule(r.id,r.raw),label:brands[r.id].label,publicationLocked:false,contentPublicationLocked:!brands[r.id].published,sourceEnabled:sourceEnabled(r)}))});
    if(request.method!=='POST')return json({error:'Method not allowed'},405);
    if(request.headers.get('Origin')!==url.origin||!request.headers.get('content-type')?.startsWith('application/json'))return json({error:'Invalid origin or type'},403);
    let data;try{data=await body(request);}catch{return json({error:'Invalid request'},400)}
-   if(!data||Object.keys(data).sort().join(',')!=='countries,id,revision,scope,visible'||!Object.hasOwn(brands,data.id)||!Number.isSafeInteger(data.revision)||data.revision<0)return json({error:'Invalid request'},400);
+   if(!data||!Object.hasOwn(brands,data.id)||!Number.isSafeInteger(data.revision)||data.revision<0)return json({error:'Invalid request'},400);
+   const sourceCommand=Object.keys(data).sort().join(',')==='id,revision,sourceEnabled';
+   if(sourceCommand?typeof data.sourceEnabled!=='boolean':Object.keys(data).sort().join(',')!=='countries,id,revision,scope,visible')return json({error:'Invalid request'},400);
    const current=(await load(db)).find(x=>x.id===data.id);
    if(current.revision!==data.revision)return json({error:'Publication state changed; reload'},409);
-   let rule,stored;try{rule=applyManagementRule(data.id,configuredRule(data.id,current.raw),data);stored=storedManagementRule(data.id,rule)}catch(e){return json({error:e.message},400)}
+   let rule,stored;try{
+     if(sourceCommand){rule=configuredRule(data.id,current.raw);stored={...current.raw,sourceEnabled:data.sourceEnabled};}
+     else {rule=applyManagementRule(data.id,configuredRule(data.id,current.raw),data);stored={...storedManagementRule(data.id,rule),...(typeof current.raw.sourceEnabled==='boolean'?{sourceEnabled:current.raw.sourceEnabled}:{})};}
+   }catch(e){return json({error:e.message},400)}
    const actor=String(user.id);if(!actor||actor.length>255)return json({error:'Invalid actor'},403);
    const changed=await db.prepare("UPDATE public_supplier_visibility SET rule_json=?, revision=revision+1, actor=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE brand_id=? AND revision=? RETURNING revision").bind(JSON.stringify(stored),actor,data.id,data.revision).first();
    if(!changed)return json({error:'Publication state changed; reload'},409);
-   return json({id:data.id,revision:changed.revision,rule});
+   return json({id:data.id,revision:changed.revision,rule,sourceEnabled:typeof stored.sourceEnabled==='boolean'?stored.sourceEnabled:brands[data.id].published});
  }
  if(url.pathname!=='/api/public/supplier-publication')return json({error:'Not found'},404);
  const origin=request.headers.get('origin');
@@ -41,5 +47,5 @@ export async function publicationApi(request,db,user){
  if(origin&&origin!=='https://arifkosar-source.github.io'&&origin!==url.origin)return json({error:'Invalid origin'},403);
  if(request.method!=='GET')return json({error:'Method not allowed'},405,cors);
  const country=validCountry(request.cf?.country)?request.cf.country:'ZZ';
- try{return json({country,visible:(await load(db)).filter(r=>visible(r.id,r.rule,country)).map(r=>r.id)},200,cors)}catch{return json({error:'Publication policy temporarily unavailable'},503,cors)}
+ try{const eligible=(await load(db)).filter(r=>visible(r.id,r.rule,country));return json({country,visible:eligible.map(r=>r.id),sourceVisible:eligible.filter(sourceEnabled).map(r=>r.id)},200,cors)}catch{return json({error:'Publication policy temporarily unavailable'},503,cors)}
 }
