@@ -5,7 +5,7 @@ const WerkarPublication=(()=>{
  return Object.freeze({visible:brand=>Object.hasOwn(names,brand)&&brand!=='KLEIDCO',displayName,displayProduct:r=>r.name.startsWith(r.brand+' ')?displayName(r.brand)+r.name.slice(r.brand.length):r.name,searchKey:value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i')});
 })();
 
-const BASE='https://arifkosar-source.github.io/werkar-website/',DORT='https://www.dortek.com.tr/';
+const BASE=new URL('.',location.href).href,DORT='https://www.dortek.com.tr/';
 const langs=['tr','en','de','fr'];const D={
  home:['Ana sayfa','Home','Startseite','Accueil'], eyebrow:['ÖZEL TEST · WERKAR DİJİTAL SHOWROOM','PRIVATE TEST · WERKAR DIGITAL SHOWROOM','PRIVATER TEST · WERKAR DIGITAL SHOWROOM','TEST PRIVÉ · SHOWROOM NUMÉRIQUE WERKAR'],
  title:['Kapınızı tasarlayın.','Design your door.','Gestalten Sie Ihre Tür.','Composez votre porte.'],
