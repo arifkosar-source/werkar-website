@@ -53,15 +53,15 @@ const jwk = { ...await crypto.subtle.exportKey('jwk', pair.publicKey), kid: 'tes
 const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
 const request = (path, options) => new Request(origin + path, options);
 
-async function start() {
-  const response = await worker.fetch(request('/auth/google/start'), env);
+async function start(path='/auth/google/start', activeEnv=env) {
+  const response = await worker.fetch(request(path), activeEnv);
   assert.equal(response.status, 303);
   const params = new URL(response.headers.get('location')).searchParams;
   const cookie = response.headers.getSetCookie()[0].split(';')[0];
   return { params, cookie };
 }
 
-async function complete(flow, claims = {}) {
+async function complete(flow, claims = {}, activeEnv=env) {
   const { params, cookie } = flow;
   const fetcher = async (url, options) => {
     if (url === 'https://www.googleapis.com/oauth2/v3/certs') return Response.json({ keys: [jwk] });
@@ -80,7 +80,7 @@ async function complete(flow, claims = {}) {
     return Response.json({ id_token: message + '.' + Buffer.from(signature).toString('base64url') });
   };
   return googleAuthRoute(request('/auth/google/callback?code=fake-code&state=' + params.get('state'),
-    { headers: { cookie } }), env, fetcher);
+    { headers: { cookie } }), activeEnv, fetcher);
 }
 
 test('Google staging sign-in, enrollment, access denial and session revocation', async () => {
@@ -125,6 +125,21 @@ test('Google staging sign-in, enrollment, access denial and session revocation',
   assert.match(logout.headers.getSetCookie()[0], /Max-Age=0/);
   assert.equal((await api('/api/admin/projects')).status, 401);
 
+  const enabled={...env,PDF_DEVICE_DRAFT_ENABLED:'true'};
+  for(const lang of ['tr','en','de','fr']){
+    const attempt=await start('/auth/google/start?draft=pdf&lang='+lang,enabled);
+    const result=await complete(attempt,{},enabled);
+    assert.equal(result.status,303);
+    assert.equal(result.headers.get('location'),'/management-pdf-draft/?lang='+lang);
+    const draftCookie=result.headers.getSetCookie().find(value=>value.startsWith('__Host-werkar-session=')).split(';')[0];
+    assert.equal((await worker.fetch(request('/management-pdf-draft/?lang='+lang,{headers:{cookie:draftCookie}}),enabled)).status,200);
+  }
+  for(const path of ['/auth/google/start?draft=https://other.example&lang=tr','/auth/google/start?draft=pdf&lang=//other.example']){
+    const result=await complete(await start(path,enabled),{},enabled);
+    assert.equal(result.headers.get('location'),'/management.html');
+  }
+  const disabled=await complete(await start('/auth/google/start?draft=pdf&lang=tr'));
+  assert.equal(disabled.headers.get('location'),'/management.html');
   const second = await complete(await start());
   assert.equal(second.status, 303);
   sqlite.prepare("UPDATE management_users SET status='disabled' WHERE identity_subject=?").run('google:owner-test');

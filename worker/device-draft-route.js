@@ -9,7 +9,16 @@ export async function deviceDraftRoute(request,env,authenticate){
  if(env.PDF_DEVICE_DRAFT_ENABLED!=='true'||!path.startsWith(prefix)||!assets.has(path.slice(prefix.length)))return new Response('Not found',{status:404,headers:h});
  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:h});
  const actor=await authenticate(request,env);
- if(!actor)return new Response('Unauthorized',{status:401,headers:h});
+ if(!actor){
+  // A document navigation may initiate the existing Google sign-in; asset
+  // requests, HEAD, disabled drafts and unrelated roles remain protected.
+  if(env.AUTH_PROVIDER==='google'&&request.method==='GET'&&['','/','/index.html'].includes(path.slice(prefix.length))){
+   const candidate=new URL(request.url).searchParams.get('lang');
+   const lang=['tr','en','de','fr'].includes(candidate)?candidate:'en';
+   return new Response(null,{status:303,headers:{...h,location:'/auth/google/start?draft=pdf&lang='+lang}});
+  }
+  return new Response('Unauthorized',{status:401,headers:h});
+ }
  if(!Array.isArray(actor.roles)||!actor.roles.some(r=>roles.includes(r)))return new Response('Forbidden',{status:403,headers:h});
  // Canonical directory URLs retain relative module paths after authentication.
  if(path===prefix||path===prefix+'/index.html'){return new Response(null,{status:303,headers:{...h,location:prefix+'/'+new URL(request.url).search}})}

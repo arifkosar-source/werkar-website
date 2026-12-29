@@ -124,6 +124,12 @@ export async function googleAuthRoute(request, env, fetcher = (input, init) => f
   if (request.method !== 'GET') return respond(405, 'Method not allowed.');
   if (url.pathname === '/auth/google/start') {
     const state = randomToken(), nonce = randomToken(), verifier = randomToken();
+    // Only a fixed, enabled PDF draft and a known locale can be a return
+    // target. Do not accept a caller-controlled URL or path.
+    const lang = url.searchParams.get('lang');
+    const draftTarget = env.PDF_DEVICE_DRAFT_ENABLED === 'true' &&
+      url.searchParams.get('draft') === 'pdf' && ['tr','en','de','fr'].includes(lang)
+      ? 'pdf-' + lang : null;
     const authorization = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     authorization.search = new URLSearchParams({
       client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirectUri, response_type: 'code',
@@ -132,7 +138,7 @@ export async function googleAuthRoute(request, env, fetcher = (input, init) => f
     }).toString();
     return respond(303, null, {
       location: authorization.href,
-      cookies: [cookie(loginCookie + '-' + state, [state, nonce, verifier].join('.'), loginSeconds)],
+      cookies: [cookie(loginCookie + '-' + state, [state, nonce, verifier, ...(draftTarget ? [draftTarget] : [])].join('.'), loginSeconds)],
     });
   }
 
@@ -143,11 +149,11 @@ export async function googleAuthRoute(request, env, fetcher = (input, init) => f
   const cookieName = attempt ? attemptCookie
     : attemptCookie && legacy.startsWith(returnedState + '.') ? loginCookie : attemptCookie;
   const clearLogin = cookieName ? cookie(cookieName, '', 0) : null;
-  const [state, nonce, verifier, extra] = (attempt || (cookieName === loginCookie ? legacy : '')).split('.');
+  const [state, nonce, verifier, draftTarget, extra] = (attempt || (cookieName === loginCookie ? legacy : '')).split('.');
   const code = url.searchParams.get('code');
   const failure = !attemptCookie ? 'invalid_state'
     : !state ? 'missing_attempt_cookie'
-    : extra !== undefined || state !== returnedState ||
+    : extra !== undefined || (draftTarget !== undefined && !/^pdf-(tr|en|de|fr)$/.test(draftTarget)) || state !== returnedState ||
       ![nonce, verifier].every(value => tokenPattern.test(value)) ? 'invalid_attempt_cookie'
     : !code || code.length > 4096 ? 'missing_or_invalid_code' : null;
   if (failure) {
@@ -208,7 +214,8 @@ export async function googleAuthRoute(request, env, fetcher = (input, init) => f
   }
   await env.DB.batch(writes);
   return respond(303, null, {
-    location: '/management.html',
+    location: env.PDF_DEVICE_DRAFT_ENABLED === 'true' && /^pdf-(tr|en|de|fr)$/.test(draftTarget || '')
+      ? '/management-pdf-draft/?lang=' + draftTarget.slice(4) : '/management.html',
     cookies: [clearLogin, cookie(sessionCookie, token, sessionSeconds)],
   });
 }

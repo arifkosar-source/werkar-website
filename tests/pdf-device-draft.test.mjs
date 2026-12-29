@@ -35,9 +35,21 @@ test('actual Worker dispatcher gates draft routes in every state without exposin
  let reads=0;const env={ASSETS:{fetch:async()=>{reads++;return new Response('asset')}},AUTH_PROVIDER:'google'};
  for(const suffix of ['/management-pdf-draft','/management-pdf-draft/','/management-pdf-draft/vendor/pdf.worker.min.mjs']){
   assert.equal((await worker.fetch(new Request('https://stage.example'+suffix),env)).status,404);
-  assert.equal((await worker.fetch(new Request('https://stage.example'+suffix),{...env,PDF_DEVICE_DRAFT_ENABLED:'true'})).status,401)
+  const result=await worker.fetch(new Request('https://stage.example'+suffix),{...env,PDF_DEVICE_DRAFT_ENABLED:'true'});
+  assert.equal(result.status,suffix.endsWith('.mjs')?401:303);
+  if(result.status===303)assert.equal(result.headers.get('location'),'/auth/google/start?draft=pdf&lang=en');
  }
  assert.equal((await worker.fetch(new Request('https://stage.example/%6danagement-pdf-draft/index.html'),{...env,PDF_DEVICE_DRAFT_ENABLED:'true'})).status,404);
+ for(const lang of ['tr','en','de','fr']){
+  for(const suffix of ['', '/', '/index.html']){
+   const r=await worker.fetch(new Request('https://stage.example/management-pdf-draft'+suffix+'?lang='+lang),{...env,PDF_DEVICE_DRAFT_ENABLED:'true'});
+   assert.equal(r.status,303);assert.equal(r.headers.get('location'),'/auth/google/start?draft=pdf&lang='+lang);
+   assert.equal(r.headers.get('cache-control'),'private, no-store');
+  }
+ }
+ const hostile=await worker.fetch(new Request('https://stage.example/management-pdf-draft/?lang=https://other.example'),{...env,PDF_DEVICE_DRAFT_ENABLED:'true'});
+ assert.equal(hostile.headers.get('location'),'/auth/google/start?draft=pdf&lang=en');
+ assert.equal((await worker.fetch(new Request('https://stage.example/management-pdf-draft/', {method:'HEAD'}),{...env,PDF_DEVICE_DRAFT_ENABLED:'true'})).status,401);
  assert.equal(reads,0)
 });
 
