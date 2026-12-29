@@ -34,7 +34,7 @@ try:
  with TemporaryDirectory() as d:
     d=Path(d)
     make(d/'summary.pdf',[['Currency USD','Delivery term EXW','VAT excluded','Total Qty 4','Subtotal 2,400.00','Discount -200.00','Net Total 2,200.00','GST : 2,200.00 x 5% 110.00','Total $2,310.00']])
-    make(d/'requested.pdf',[['Quotation currency: CAD (Canadian dollars).','Delivery destination: Sample office'],['Item #: 6','SAMPLE','Quantity: 2','Frame Dimensions:','W: 12 1/2 x H: 33 inch'],['Currency EUR','Total 999.00']])
+    make(d/'requested.pdf',[['Quotation currency: CAD (Canadian dollars).','Delivery destination: Sample office'],['Item #: 6','SAMPLE','Quantity: 2','Frame Dimensions:','W: 12 1/2 x H: 33 inch'],['Item #: 7','SAMPLE SECOND','Quantity: 1','Frame Dimensions:','W: 24 x H: 48 inch'],['Currency EUR','Total 999.00']])
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('WERKAR_CHROMIUM','/tmp/chromium'),args=['--no-sandbox'])
         for lang,title in titles.items():
@@ -66,10 +66,24 @@ try:
                 expect(page.locator('#position-comparison').first).to_contain_text('165.00 USD')
                 unknown={'tr':'Belirsiz','en':'Unknown','de':'Unklar','fr':'Inconnu'}[lang]
                 expect(page.locator('#position-comparison article').nth(1)).to_contain_text(unknown)
+                expect(page.locator('#position-select option')).to_have_count(2)
+                expect(page.locator('#previous-position')).to_be_disabled()
+                assert not page.locator('#evidence-details').evaluate('(x)=>x.open')
+                page.locator('#next-position').click()
+                expect(page.locator('.request-summary')).to_contain_text('SAMPLE SECOND')
+                expect(page.locator('#position-comparison')).not_to_contain_text('82.50 USD')
+                expect(page.locator('#next-position')).to_be_disabled()
+                page.locator('#language').select_option('en' if lang!='en' else 'fr')
+                expect(page.locator('#position-select')).to_have_value('1')
+                page.locator('#language').select_option(lang)
+                page.locator('#previous-position').click()
+                expect(page.locator('#position-comparison')).to_contain_text('82.50 USD')
+                expect(page.locator('#project-totals article')).to_have_count(2)
                 # No ranking: document-specific gross totals retain native currency/scope.
                 expect(page.locator('#commercial')).to_contain_text('EXW')
                 expect(page.locator('#commercial')).to_contain_text('DAP')
                 assert '415.00' not in page.locator('#result').inner_text()
+                page.locator('#evidence-details > summary').click()
                 if lang=='tr':
                     page.locator('#position-comparison').screenshot(path=f'/tmp/werkar-pdf-position-{width}.png')
                     page.locator('#overview').screenshot(path=f'/tmp/werkar-pdf-overview-{width}.png')

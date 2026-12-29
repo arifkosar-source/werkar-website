@@ -28,3 +28,5 @@ Onaylanan yön: özel yönetim panelindeki firmalar ve çoklu kişileri kapsayan
 | 2026-12-23 | Yönetim menüleri ve kayıtlı projeler üst şeritte; tek aktif proje bağlamı korunur. Kişi rehberinde aynı veri üzerinde varsayılan sıkı alfabetik kartlar ve ayrı Excel tipi ayarlanabilir sütunlar. R35 kart taramasıyla birlikte ayrı korumalı test yayını | Approved staging scope; no production or data migration |
 
 | 2026-12-27 | PDF teklif testi: talep pozisyonlarına göre tanım, ölçü, adet, birim fiyat, pozisyon toplamı ve toplam teklif tutarı; aynı tedarikçi ek belgesi ayrı kaynak olarak incelenir | User requested position presentation; grouped attachment is local review proposal only; no unapproved staging/production release |
+
+| 2026-12-29 | PDF teklif incelemesi: kullanıcı geri bildirimiyle pozisyon odaklı, tek talep kalemi ve yan yana tedarikçi karşılıkları; önceki/sonraki ve seçim; ayrıntılar varsayılan kapalı | Test yönü; üretim onayı yok |

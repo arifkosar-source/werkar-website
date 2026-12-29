@@ -122,7 +122,7 @@ try:
                 expect(page.locator('#overview article').first.locator('.warning')).to_contain_text('2/3')
                 expect(page.locator('#commercial tr').nth(1)).to_contain_text('CAD')
                 unknown={'tr':'Belirsiz','en':'Unknown','de':'Unklar','fr':'Inconnu'}[lang]
-                assert page.locator('#overview .value').first.inner_text().endswith(unknown)
+                assert page.locator('#overview .value').first.text_content().endswith(unknown)
                 page.evaluate('globalThis.__WERKAR_TEST_PAGE_FAILURE=false')
                 page.locator('#third-file').set_input_files(d/'summary.pdf')
                 expect(page.locator('#third-open')).to_be_enabled()
@@ -146,7 +146,7 @@ try:
                     expect(page.locator('#rfq-open')).to_be_enabled()
                     page.locator('#compare').click();expect(page.locator('#result')).to_be_visible()
                     unknown={'tr':'Belirsiz','en':'Unknown','de':'Unklar','fr':'Inconnu'}[lang]
-                    val=page.locator('#overview .value').first.inner_text()
+                    val=page.locator('#overview .value').first.text_content()
                     assert val.endswith({'complete-columns.pdf':'2','horizontal-header.pdf':'5'}.get(f,unknown)),(f,val)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 page.locator('#reset').click();expect(page.locator('#result')).to_be_hidden();expect(page.locator('#compare')).to_be_disabled()
