@@ -99,3 +99,4 @@
 }
 @media(max-width:767px) and (min-height:540px){.custom-mode .shell{grid-template-rows:minmax(240px,49%) minmax(0,1fr)}}
 .studio-quote-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.studio-quote-actions button{flex:1 1 150px}#viewStudioQuote{margin-top:10px;width:100%}
+.manufacturer-reference{background:#fff;border:1px solid var(--edge);border-radius:12px;padding:20px;margin:24px 0 0}.manufacturer-reference h2{font-size:1.2rem;margin:0 0 7px}.manufacturer-reference p{font-size:.92rem}.reference-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.reference-links a{border:1px solid var(--edge);padding:11px 15px;border-radius:8px;color:var(--red);font-weight:700;text-decoration:none}
