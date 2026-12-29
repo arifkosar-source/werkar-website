@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="tr"><style>html:not(.wk-reader-allowed) body{visibility:hidden}</style><script src="../../../js/publication-client.js?v=20261230p1"></script><script>window.WKPublication.ready.then(()=>document.documentElement.classList.add("wk-reader-allowed"))</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VarioDor Concept 2024 | WERKAR</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#24292e;color:#fff;font:15px/1.4 system-ui,sans-serif}
@@ -18,6 +19,7 @@ header a{color:#fff;font-size:.85rem} header a:focus-visible{outline:2px solid #
 <input id="num" type="number" min="1" max="180" value="1" inputmode="numeric" aria-label="Sayfa numarası">
 <span id="state" aria-live="polite">1 / 180</span><button type="button" id="next">İleri ›</button></nav>
 <script>
+window.WKPublication.ready.then(()=>{if(!window.WKPublication.visible('variodor'))return;
 const groups=[[1,36,"concept-2024/concept-pages-01.js"],[37,66,"concept-2024/concept-pages-02.js"],[67,89,"concept-2024/concept-pages-03.js"],[90,113,"concept-2024/concept-pages-04.js"],[114,138,"concept-2024/concept-pages-05.js"],[139,162,"concept-2024/concept-pages-06.js"],[163,180,"concept-2024/concept-pages-07.js"]];
 const total=180;
 window.wkConceptParts=Object.create(null);
@@ -68,4 +70,5 @@ el('prev').onclick=()=>show(current-1);el('next').onclick=()=>show(current+1);
 el('num').onchange=e=>show(e.target.value);
 document.addEventListener('keydown',e=>{if(e.target.matches('input,button'))return;if(e.key==='ArrowLeft')show(current-1);if(e.key==='ArrowRight')show(current+1)});
 show(1);
+});
 </script></html>

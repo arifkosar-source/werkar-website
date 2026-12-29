@@ -1,4 +1,4 @@
-(function(){
+(async function(){await window.WKPublication.ready;
   const systems = {
     sp40: {file:'images/technical/saray-sp-40.svg',productFile:'images/products/saray-sp-40-product.jpg',en:'SP 40 Framed Door System',tr:'SP 40 Pervazlı Kapı Sistemi',altEn:'Saray SP 40 aluminum profile cross-section',altTr:'Saray SP 40 alüminyum profil kesiti',productAltEn:'Saray SP 40 aluminum door system product rendering',productAltTr:'Saray SP 40 alüminyum kapı sistemi ürün görseli',categories:['doors']},
     si58: {file:'images/technical/saray-si-58.svg',productFile:'images/products/saray-si-58-product.jpg',en:'SI 58 Insulated Window and Door System',tr:'SI 58 Isı Yalıtımlı Kapı ve Pencere Sistemi',altEn:'Saray SI 58 insulated aluminum window and door profile cross-section',altTr:'Saray SI 58 ısı yalıtımlı alüminyum kapı ve pencere profil kesiti',productAltEn:'Saray SI 58 insulated aluminum window and door system product rendering',productAltTr:'Saray SI 58 ısı yalıtımlı alüminyum kapı ve pencere sistemi ürün görseli',categories:['doors','windows']},
@@ -20,6 +20,7 @@
   };
   const section=document.getElementById('technicalSection'),grid=document.getElementById('technicalGrid'),dialog=document.getElementById('technicalDialog'),dialogTitle=document.getElementById('technicalDialogTitle'),dialogProductImage=document.getElementById('technicalDialogProductImage'),dialogTechnicalImage=document.getElementById('technicalDialogImage'),languageLabelProduct=document.getElementById('technicalDialogProductLabel'),languageLabelTechnical=document.getElementById('technicalDialogTechnicalLabel');
   if(!section||!grid||!dialog||typeof item==='undefined'||typeof lang==='undefined')return;
+  if(!window.WKPublication.visible('saray')){section.hidden=true;grid.replaceChildren();return;}
   function render(){
     const selected=Object.values(systems).filter(system=>system.categories.includes(item));
     section.hidden=selected.length===0;grid.replaceChildren();const language=lang==='tr'?'tr':'en';

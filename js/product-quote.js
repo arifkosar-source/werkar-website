@@ -1,4 +1,4 @@
-(()=>{
+(async()=>{await window.WKPublication.ready;
   const names={
     doors:['Kapı ve giriş sistemleri','Doors and entry systems','Türen und Eingänge','Portes et entrées'],
     windows:['Pencere sistemleri','Windows','Fenster','Fenêtres'],
@@ -21,14 +21,14 @@
   if(params.has('project'))return;
   const languages=['tr','en','de','fr'];
   const models={
-    doors:['PEKSAN PKS 002','Kent Kapı URB DV 1001'],
-    windows:['Highline Classic','Klasline Classic']
+    doors:['PEKSAN PKS 002','Kent Kapı URB DV 1001'].filter(window.WKPublication.isModelVisible),
+    windows:['Highline Classic','Klasline Classic'].filter(window.WKPublication.isModelVisible)
   };
-  const showroom=window.werkarShowroomModels||{};
+  const showroom=Object.fromEntries(Object.entries(window.werkarShowroomModels||{}).map(([key,value])=>[key,Array.isArray(value)?window.WKPublication.allowedRows(value):value]));
   const profileView=product==='doors'&&(params.get('view')==='profiles'||params.get('brand')==='KLEIDCO');
   const visibleRows=product==='doors'?(profileView?showroom.doorProfiles:showroom.doorModels):showroom[product];
   const modelKeys=rows=>(rows||[]).flatMap(row=>row.codedVariants?row.codedVariants.map(v=>row.brand+' '+v.code):[row.name]);
-  for(const key of ['doors','windows'])if(showroom[key]?.length)models[key]=showroom[key].flatMap(row=>row.codedVariants?row.codedVariants.map(v=>row.brand+' '+v.code):[row.name]);
+  for(const key of ['doors','windows'])if(Array.isArray(showroom[key]))models[key]=showroom[key].flatMap(row=>row.codedVariants?row.codedVariants.map(v=>row.brand+' '+v.code):[row.name]);
   // Kleidco 2026 mobile spread numbers. Each overview precedes its specification sheet.
   const ranges={
     'sliding-folding':[['Kleidco PANORAMA',28,28,77],['Kleidco SMART SLIDE',33,80,155]],
@@ -49,6 +49,8 @@
     'aluminium-fences-garden':['../projects/11-aluminyum-cit-ve-bahce-sistemleri/saray-aluminyum-mimari-sistemler-1024x683.jpg','Çit uzunluğu, istenen yükseklik ve bahçe kapısı açıklığını belirtin.','Include fence length, required height and gate opening.','Zaunlänge, gewünschte Höhe und Toröffnung angeben.','Indiquez la longueur de clôture, la hauteur souhaitée et la largeur du portail.']
   };
   for(const [key,[file]] of Object.entries(examples))ranges[key]=[[null,file.startsWith('..')?'images/'+file.slice(3):'images/site/remote-'+file]];
+  for(const key of ['sliding-folding','facades'])if(!window.WKPublication.visible('kleidco'))ranges[key]=[];
+  for(const key of Object.keys(ranges))ranges[key]=ranges[key].filter(row=>!row[0]||window.WKPublication.isModelVisible(row[0])).filter(row=>typeof row[1]!=='string'||window.WKPublication.visiblePath(row[1]));
   const range=Object.hasOwn(ranges,product)?ranges[product]:null;
   for(const [key,rows] of Object.entries(ranges))models[key]=rows.map(row=>row[0]).filter(Boolean);
   // Only catalogue identifiers are retained. Never persist customer form fields.
@@ -383,10 +385,10 @@
   async function showSpecs(lang,i){
     const panel=document.getElementById('specs');
     if(!panel||!models[product])return;
-    if(showroom[product]?.length){
+    if(Array.isArray(showroom[product])){
       if(panel.dataset.lang!==lang){
         categoryCards(panel,lang,i);
-        if(product==='windows'){
+        if(product==='windows'&&window.WKPublication.visible('enderpen')){
           source??=fetch('showroom.html?v=8').then(async response=>{if(!response.ok)throw Error(response.status);return new DOMParser().parseFromString(await response.text(),'text/html')});
           const doc=await source;
           if(document.documentElement.lang!==lang||panel.dataset.lang!==lang)return;
@@ -492,6 +494,6 @@
     }
   }
   window.addEventListener('load',update);
-  document.addEventListener('DOMContentLoaded',()=>queueMicrotask(update));
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>queueMicrotask(update),{once:true});else queueMicrotask(update);
   window.addEventListener('werkar:languagechange',()=>queueMicrotask(update));
 })();

@@ -1,17 +1,17 @@
 // Dedicated category selection, no mixed catalogue product grid on the entry screen.
-(()=>{
+(async()=>{await window.WKPublication.ready;
  const langs=['tr','en','de','fr'], page=location.pathname.split('/').pop()||'index.html';
  const q=new URLSearchParams(location.search);
  const lang=()=>{const k=q.get('lang')||window.werkarRequestedLanguage||document.documentElement.lang;return langs.includes(k)?k:'tr'};
  const txt=(...a)=>a[langs.indexOf(lang())];
- const models=window.werkarShowroomModels||{};
+ const models=Object.fromEntries(Object.entries(window.werkarShowroomModels||{}).map(([key,val])=>[key,Array.isArray(val)?window.WKPublication.allowedRows(val):val]));
  const labels=()=>({doors:txt('Kapılar','Doors','Türen','Portes'),windows:txt('Pencereler','Windows','Fenster','Fenêtres'),'winter-gardens':txt('Kış bahçesi','Winter gardens','Wintergärten','Jardins d’hiver')});
  const link=(key,brand)=>'product-detail.html?'+new URLSearchParams({lang:lang(),product:key,v:'20261226r6',...(brand?{brand}:{})})+'#specs';
  const brands={peksan:['doors','PEKSAN'],'kent-kapi-urban':['doors','Kent Kapı'],variodor:['doors','VarioDor'],'tali-doors':['doors','TALI DOORS'],enderpen:['windows','Enderpen']};
  function build(){
   const main=document.querySelector('main');if(!main)return;
   if(!['showroom.html','catalogues.html'].includes(page))return;
-  const maker=brands[q.get('maker')];
+  const maker=window.WKPublication.knownVisible(q.get('maker'))?brands[q.get('maker')]:undefined;
   const category=q.get('product')||q.get('category');
   if(page==='catalogues.html'&&location.hash==='#products'){
    if(['doors','windows','winter-gardens'].includes(category)){
@@ -49,7 +49,7 @@
   }
 
  }
- document.addEventListener('DOMContentLoaded',build);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build,{once:true});else build();
  if(page==='showroom.html')document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')queueMicrotask(()=>{q.set('lang',document.documentElement.lang);build()})});
  window.addEventListener('werkar:languagechange',build);
 })();

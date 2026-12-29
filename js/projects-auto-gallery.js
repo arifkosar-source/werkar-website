@@ -1,6 +1,6 @@
-(function(){
+(async function(){await window.WKPublication.ready;
   'use strict';
-  const projects=Array.isArray(window.WERKAR_PROJECTS)?window.WERKAR_PROJECTS:[];
+  const projects=(Array.isArray(window.WERKAR_PROJECTS)?window.WERKAR_PROJECTS:[]).filter(r=>window.WKPublication.visiblePath('images/projects/'+r.category+'/'+r.file)&&window.WKPublication.isModelVisible(r.titleEn));
   const filters=document.getElementById('projectFilters');
   const gallery=document.getElementById('projectGallery');
   const labels={

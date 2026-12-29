@@ -1,9 +1,9 @@
-document.addEventListener('DOMContentLoaded',()=>{
- const cards=window.werkarPublicCards;
+document.addEventListener('DOMContentLoaded',async()=>{await window.WKPublication.ready;
+ const cards=(window.werkarPublicCards||[]).filter(r=>window.WKPublication.visible(r[0]));
  if(!cards?.length)return;
  const lang=window.werkarRequestedLanguage||'en';
  const t=(en,tr,de,fr)=>({en,tr,de,fr}[lang]||en);
- const varioModels=window.werkarVarioModels||[];
+ const varioModels=window.WKPublication.visible('variodor')?(window.werkarVarioModels||[]):[];
 
  const seriesLabels={mono:'Mono Lake 2026',premium:'Alize Premium',alize:'Alize',classic:t('Classic','Klasik','Klassik','Classique')};
  const colour={
@@ -88,7 +88,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const list=node('div','',panel);
  const dialog=node('dialog','',document.body);dialog.id='product-view';
  const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s.-]/g,'').replaceAll('ı','i');
- const catalogues=[...grid.querySelectorAll('[data-maker]')];
+ const catalogues=[...grid.querySelectorAll('[data-maker]')].filter(r=>window.WKPublication.knownVisible(r.dataset.maker));
  function show(brand,code,name,file,url){
    dialog.replaceChildren();
    const close=node('button','×',dialog);

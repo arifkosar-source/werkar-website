@@ -1,4 +1,4 @@
-(()=>{
+(async()=>{await window.WKPublication.ready;
   const query=document.querySelector('#system-query');
   const cards=[...document.querySelectorAll('#urunler .category')];
   if(!query||!cards.length)return;
@@ -39,7 +39,8 @@
   };
   const index=cards.map(card=>{
     const key=card.dataset.product||new URL(card.href).searchParams.get('product');
-    const text=normalize([card.querySelector('h2').textContent,card.querySelector('p').textContent,key,aliases[key]].join(' '));
+    const a=Object.hasOwn(modelNames,key)?(modelNames[key]||[]).filter(window.WKPublication.isModelVisible).join(' '):aliases[key];
+    const text=normalize([card.querySelector('h2').textContent,card.querySelector('p').textContent,key,a].join(' '));
     return text+' '+text.replace(/[\s-]/g,'');
   });
   const filters=document.querySelector('.system-filters');
@@ -73,7 +74,7 @@
     cards.forEach((card,i)=>{
       card.hidden=(group!=="all" && groups[i]!==group)||!words.every(word=>index[i].includes(word));
       const {image,key,initial,caption,original,models}=details[i];
-      const candidates=code.length>=3?models.filter(name=>compact(name).includes(code)):[];
+      const candidates=code.length>=3?models.filter(name=>window.WKPublication.isModelVisible(name)&&compact(name).includes(code)):[];
       const hit=candidates.length===1 && candidates[0];
       const src=hit?images[key][models.indexOf(hit)]:initial;
       if(image.getAttribute('src')!==src){

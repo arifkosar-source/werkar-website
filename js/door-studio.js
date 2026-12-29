@@ -1,8 +1,9 @@
 'use strict';
+(async()=>{await window.WKPublication.ready;
 const WerkarPublication=(()=>{
  const names=Object.freeze({'PEKSAN':'Peksan','TALI DOORS':'Tali Doors','KLEIDCO':'Kleidco','VarioDor':'VarioDor','Kent Kapı':'Kent Kapı'});
  const displayName=v=>Object.hasOwn(names,v)?names[v]:v;
- return Object.freeze({visible:brand=>Object.hasOwn(names,brand)&&brand!=='KLEIDCO',displayName,displayProduct:r=>r.name.startsWith(r.brand+' ')?displayName(r.brand)+r.name.slice(r.brand.length):r.name,searchKey:value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i')});
+ return Object.freeze({visible:brand=>Object.hasOwn(names,brand)&&brand!=='KLEIDCO'&&window.WKPublication.visible(brand),displayName,displayProduct:r=>r.name.startsWith(r.brand+' ')?displayName(r.brand)+r.name.slice(r.brand.length):r.name,searchKey:value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i')});
 })();
 
 const BASE=new URL('.',location.href).href;
@@ -327,11 +328,11 @@ $('selectStandard').onclick=()=>{if(varioStandard()&&(!standardWidth||!standardH
 $('customize').onclick=()=>{standardMode=false;step=3;view='three';renderStep();$('modelDialog').scrollTop=0;document.querySelector('.config').scrollTop=0};
 $('viewStudioQuote').onclick=()=>{closeModel();$('quotePanel').open=true;$('quotePanel').scrollIntoView({block:'start',behavior:'smooth'})};
 $('requestStudioQuote').onclick=()=>{
- if(!quoteItems.length)return;
+ if(!quoteItems.length||quoteItems.some(q=>!WerkarPublication.visible(q.brand)))return;
  const value=quoteItems.map((q,i)=>(i+1)+'. '+q.entries.map(([k,v])=>t(k)+': '+v).join('\n')).join('\n\n');
  if(value.length>4500){$('quoteListStatus').textContent=t('transferTooLong');return}
  const ids=[...new Set(quoteItems.map(q=>'doors:'+q.model))];
- try{sessionStorage.setItem('werkar-studio-enquiry-v1',JSON.stringify({time:Date.now(),text:value}));}catch{$('quoteListStatus').textContent=t('transferBlocked');return}
+ try{sessionStorage.setItem('werkar-studio-enquiry-v1',JSON.stringify({time:Date.now(),text:value,brands:[...new Set(quoteItems.map(q=>q.brand))]}));}catch{$('quoteListStatus').textContent=t('transferBlocked');return}
  location.href='contact.html?'+new URLSearchParams({lang:locale,product:'doors',studio:'1',basket:ids.join('|')})+'#quoteForm';
 };
 $('copyQuoteList').onclick=async()=>{const value=quoteItems.map((q,i)=>(i+1)+'. '+q.entries.map(([k,v])=>t(k)+': '+v).join('\n')).join('\n\n')+'\n'+t('summaryNote');try{await navigator.clipboard.writeText(value);$('quoteListStatus').textContent=t('copied')}catch{$('quoteListStatus').textContent=t('copyFailed')}};
@@ -346,3 +347,5 @@ if(Array.isArray(currentRows)){
  const requestedModel=studioParams.get('model');if(requestedModel)search=requestedModel.slice(0,100);
  $('search').value=search;applyStatic();renderModels();renderStep();renderOther();
 }else{$('models').textContent=t('noMatches');$('next').disabled=true}
+
+})();

@@ -1,4 +1,4 @@
-(function(){
+(async function(){await window.WKPublication.ready;
   'use strict';
   const fallbackGroups={
     '01-konut-projeleri':{en:'Residential Projects',tr:'Konut Projeleri',de:'Wohnprojekte'},
@@ -39,7 +39,7 @@
     if(/kupeste|railing|stairs/.test(search))return '08-cam-kupeste-ve-korkuluk';
     return label?categorySlug(label):'other-projects';
   }
-  const rawProjects=Array.isArray(window.WERKAR_PROJECTS)?window.WERKAR_PROJECTS:[];
+  const rawProjects=(Array.isArray(window.WERKAR_PROJECTS)?window.WERKAR_PROJECTS:[]).filter(r=>window.WKPublication.visiblePath('images/projects/'+r.category+'/'+r.file)&&window.WKPublication.isModelVisible(r.titleEn));
   const projects=rawProjects.map(item=>{
     const source=String(item.src||item.path||item.file||'').replace(/\\/g,'/');
     const pathMatch=source.match(/(?:^|\/)images\/projects\/([^/]+)\/(.+)$/i);
