@@ -39,3 +39,5 @@ body > header nav { justify-self:end; min-width:0; flex-wrap:wrap; }
 .private-source .source-title{display:block;color:#72500e}
 .private-source .source-warning{margin:5px 0 9px;font-size:.9rem;line-height:1.5}
 .private-source .source-link{display:inline-flex;align-items:center;min-height:44px;color:#213c59;font-weight:650;text-decoration:underline;overflow-wrap:anywhere}
+
+.source-policy-note{margin:8px 0 14px;color:#465463;font-size:.92rem;line-height:1.5}.price-alert{border-color:#ad6918;background:#fff4df}.price-alert strong{color:#76450c;font-size:.95rem}
