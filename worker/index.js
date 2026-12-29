@@ -1,3 +1,4 @@
+import {publicationApi} from './publication-api.mjs';
 import {webEnquiriesApi} from "./web-enquiries.js";
 import {catalogueApi} from "./catalogue-api.js";
 import {brandingPublicApi, brandingAdminApi, brandedDocumentApi} from "./branding-api.js";
@@ -150,6 +151,7 @@ async function adminApi(request, env, pathname, ctx) {
     if(!user)return json({error:"Unauthorized"},401);
     if(pathname==="/api/admin/web-enquiries")return webEnquiriesApi(request,env,user);
     const resource=pathname.slice("/api/admin/".length).split("/")[0];
+    if(pathname==="/api/admin/supplier-publication")return publicationApi(request,env.DB,user);
     if(pathname==="/api/admin/catalogues")return catalogueApi(request,env.DB,user,json);
     if(resource==="jobs"){
       const response=await jobQueueApi(request,env,user);
@@ -218,9 +220,16 @@ export default {
     const url = new URL(request.url);
     try {
       if (googleAuthPaths.has(url.pathname)) return await googleAuthRoute(request, env);
+      if (url.pathname === "/api/public/supplier-publication") return await publicationApi(request,env.DB,null);
       if (url.pathname === "/api/branding" || url.pathname.startsWith("/api/branding/assets/")) return await brandingPublicApi(request,env);
       if (url.pathname === "/api/inquiries") return await inquiryApi(request, env);
       if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url.pathname, ctx);
+      if(url.pathname==="/supplier-publication.html"){
+        const user=await managementIdentity(request,env);
+        if(!user)return new Response(null,{status:303,headers:{location:"/auth/google/start","cache-control":"no-store"}});
+        if(!user.roles.includes("administrator"))return json({error:"Forbidden"},403);
+        const asset=await env.ASSETS.fetch(request);const headers=new Headers(asset.headers);headers.set("cache-control","private, no-store");return new Response(asset.body,{status:asset.status,headers});
+      }
       if(["/management.html","/management","/management/"].includes(url.pathname)){
         const user=await managementIdentity(request,env);
         if(!user && env.AUTH_PROVIDER==="google" && request.method==="GET"){
