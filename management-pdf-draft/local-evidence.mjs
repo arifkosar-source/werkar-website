@@ -19,9 +19,9 @@ const table=/^(\d{1,3})\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+)\s+(\d+)\s+(.
 export function candidateRows(e,layout,selectedPages){
  if(e?.schema!=='werkar-device-pdf-candidate-v1'||e.verified!==false||!['item-block','inch-table','letter-table','drawing-system'].includes(layout))throw Error('candidate');
  validatePageSelection(selectedPages,e.pageCount);
- const rows=[],issues=[],services=[],map=new Map(),serviceMap=new Map();let header=false,amountHeader=false;
+ const rows=[],issues=[],services=[],map=new Map(),serviceMap=new Map();let header=false,amountHeader=false,uFactorHeader=false;
  const add=(row,dedup=false)=>{if(rows.length>=MAX_ROWS){issues.push('row-limit');return}if(serviceMap.has(row.position)){issues.push('duplicate-position');return}const old=map.get(row.position);
-  if(old){if(dedup&&[old.qty,old.width,old.height,old.unit,old.description,old.product].join('|')===[row.qty,row.width,row.height,row.unit,row.description,row.product].join('|'))return;issues.push('duplicate-position');return}
+  if(old){if(dedup&&[old.qty,old.width,old.height,old.unit,old.description,old.product,JSON.stringify(old.performance??[])].join('|')===[row.qty,row.width,row.height,row.unit,row.description,row.product,JSON.stringify(row.performance??[])].join('|'))return;issues.push('duplicate-position');return}
   map.set(row.position,row);rows.push(row)};
  const geom=(w,h,u)=>({width:w,height:h,unit:u,geometry:[exact(w,u),exact(h,u)].every(Boolean)?exact(w,u)+'|'+exact(h,u):null});
  for(const page of selectedPages){const p=e.pages.find(x=>x.page===page);if(!p?.lines.length){issues.push('no-text');continue}
@@ -39,10 +39,11 @@ export function candidateRows(e,layout,selectedPages){
     if(/^INSTALLATION$/i.test(block[1]||'')&&!frames.length){const position=pos(m[1]),count=qty(q[0][1]),old=serviceMap.get(position);if(map.has(position)||old&&old.qty!==count){issues.push('duplicate-position');continue}if(!old){const service={position,qty:count,page};services.push(service);serviceMap.set(position,service)}continue}
     const dim=frames.length===1?/^W:\s*([\d ./]+)\s*x\s*H:\s*([\d ./]+)\s*(inch|in|mm|cm)$/i.exec(block[frames[0]+1]||''):null;
     if(!dim){issues.push('position-review');continue}const g=geom(dim[1].trim(),dim[2].trim(),dim[3].toLowerCase()==='inch'?'in':dim[3].toLowerCase());
-    if(!g.geometry){issues.push('position-review');continue}add({position:pos(m[1]),description:block[1],product:block.find(x=>x.startsWith('Product description: '))?.slice(21)??null,glass:block.find(x=>x.startsWith('Glazing specification: '))?.slice(23)??null,qty:qty(q[0][1]),page,...g,amount:null},true)
+    if(!g.geometry){issues.push('position-review');continue}add({position:pos(m[1]),description:block[1],product:block.find(x=>x.startsWith('Product description: '))?.slice(21)??null,glass:block.find(x=>x.startsWith('Glazing specification: '))?.slice(23)??null,performance:block.filter(x=>/^(?:NFRC reference:|NAFS reference:|Explicit performance:)/.test(x)).slice(0,20),qty:qty(q[0][1]),page,...g,amount:null},true)
    }
   }else if(layout==='inch-table'){
    if(ls.some(x=>/\bWidth\s+Height\b/i.test(x))&&ls.some(x=>/\bW\/mm\s+H\/mm\b/.test(x)&&/\bQTY\b/.test(x))&&ls.some(x=>/\bIn''\s+In''/.test(x)))header=true;
+   if(header&&ls.some(x=>/\bU-Factor\b/i.test(x)))uFactorHeader=true;
    if(header&&ls.some(x=>/\bAmount\s*$/i.test(x))&&ls.some(x=>/\bPrice\s*$/i.test(x)))amountHeader=true;
    const heads=ls.flatMap((x,i)=>/^[A-Za-z0-9-]{1,20} Series Thermal\b/i.test(x)?[i]:[]);
    for(let i=0;i<ls.length;i++){const x=ls[i],m=table.exec(x);if(m&&header&&qty(m[8])){const g=geom(m[2],m[3],'in');if(!g.geometry){issues.push('position-review');continue}
@@ -50,7 +51,7 @@ export function candidateRows(e,layout,selectedPages){
     const single=block.filter(v=>table.test(v)).length===1,bc=single?block.join(' '):'',product=/Fixed\/Pictur(?:e)?/i.test(bc)?'Fixed/Picture':/Lift & Slide Door|Lift & Slide/i.test(bc)?'Lift & Slide Door':/Crank-out.*Awing|Crank-out.*Awning/i.test(bc)?'Crank-out Awning':/Inswing\(90°\)/i.test(bc)?'Inswing (90°)':null;
     const profile=single&&/\balumini?um\b/i.test(bc)?'aluminum':null;
     const glass=single?block.find(v=>/^\d+mm\+\d+(?:Ar)?\+\d+mm$/i.test(v)):null;
-    const row={position:pos(m[1]),description:product??m[6],originalDescription:single&&product?[block[0],product].filter(Boolean).join(' · '):m[6],product,profile,glass,qty:qty(m[8]),page,...g,amount:m[9]};
+    const row={position:pos(m[1]),description:product??m[6],originalDescription:single&&product?[block[0],product].filter(Boolean).join(' · '):m[6],product,profile,glass,performance:uFactorHeader?['U-Factor: '+m[7]+' (unit unspecified)']:[],qty:qty(m[8]),page,...g,amount:m[9]};
     if(amountHeader&&single&&/^\d{1,3}(?:,\d{3})*(?:\.\d{2})?$|^\d{1,8}(?:\.\d{2})?$/.test(m[9])){
       const n=Number(m[9].replaceAll(',',''));if(Number.isFinite(n)&&n>=0){row.lineTotal=n.toFixed(2);row.priceCurrency='$';const cents=Math.round(n*100);if(cents%row.qty===0){row.unitPrice=(cents/row.qty/100).toFixed(2);row.unitCalculated=true}row.documentAmount=true}
     }
@@ -81,6 +82,8 @@ export function candidateRows(e,layout,selectedPages){
  if(layout!=='item-block')for(const r of rows){
    const p=e.pages.find(x=>x.page===r.page);
    const candidates=(p?.lines??[]).map(x=>/^Position:\s*(\d{1,3})\s*\|\s*Unit price:\s*(CAD|USD|EUR|TRY|CNY|GBP)\s+(\d{1,9}\.\d{2})\s*\|\s*Line total:\s*(CAD|USD|EUR|TRY|CNY|GBP)\s+(\d{1,9}\.\d{2})$/i.exec(x.text.trim())).filter(m=>m&&pos(m[1])===r.position);
+   const explicit=(p?.lines??[]).map(x=>/^Position:\s*(\d{1,3})\s*\|\s*((?:Uw|Uf|Ug|Ud)\s*:\s*\d+(?:[.,]\d+)?\s*W\/m²[·.]?K)$/i.exec(x.text.trim())).filter(m=>m&&pos(m[1])===r.position);
+   if(explicit.length)r.performance=[...(r.performance??[]),...explicit.map(m=>'Explicit performance: '+m[2])];
    const m=candidates[0],cents=x=>BigInt(x.replace('.',''));
    if(candidates.length===1&&m[2].toUpperCase()===m[4].toUpperCase()&&cents(m[3])*BigInt(r.qty)===cents(m[5])&&!issues.length){
     r.unitPrice=m[3];r.lineTotal=m[5];r.priceCurrency=m[2].toUpperCase()
@@ -243,7 +246,7 @@ export function positionRequirements(r,x,request,offer){
  // Different free-text glazing configurations and descriptions are not,
  // without semantic certificate evidence, proof of technical non-equivalence.
  const glass=eq(normText(r?.glass),normText(x?.glass));
- return {description:description==='match'?'match':type==='different'?'different':description==='different'?'review':'unknown',dimensions,quantity,material,glass:glass==='different'?'review':glass}
+ return {description:description==='match'||type==='match'?'match':type==='different'?'different':description==='different'?'review':'unknown',dimensions,quantity,material,glass:glass==='different'?'review':glass}
 }
 export function commercialRequirements(request,offer){
  const fields=['currency','incoterm','destination','glassSupply','factoryGlazing','siteInstallation','freight','insurance','tax','customs','unloading'];
@@ -256,4 +259,25 @@ export function commercialRequirements(request,offer){
   }
   return {field,request:a,offer:b??{value:null,page:null,conflict:false},status};
  })
+}
+
+// Exact declared whole-unit Uw/Ud, compared only when units and scope are
+// unambiguous. Other field/system values are displayed but never substituted.
+export function wholePerformance(row){
+ const values=new Map();for(const s of row?.performance??[]){const m=/^Explicit performance: (Uw|Ud)\s*:\s*(\d+(?:[.,]\d+)?)\s*W\/m²[·.]?K$/i.exec(s);if(m){const k=m[1].toLowerCase(),n=Number(m[2].replace(',','.')),a=values.get(k)??new Set();if(Number.isFinite(n)&&n>0&&n<=30)a.add(n);values.set(k,a)}}
+ return Object.fromEntries([...values].map(([k,s])=>[k,s.size===1?[...s][0]:null]))
+}
+export function performanceCheck(r,x){
+ const a=wholePerformance(r),b=wholePerformance(x),keys=Object.keys(a);if(!keys.length)return 'unknown';
+ const results=keys.map(k=>a[k]==null||b[k]==null?'unknown':b[k]<=a[k]?'match':'different');
+ return results.includes('different')?'different':results.every(s=>s==='match')?'match':'unknown'
+}
+export function eligibilityAssessment({checks,terms,performance,association,requestReady=true,offerReady=true,hasNafsRequirement=false,hasNafsEvidence=false}){
+ const technical=[...Object.values(checks),performance],commercial=terms.map(c=>c.status);
+ const different=technical.includes('different')||commercial.includes('different');
+ if(different)return 'ineligible';
+ // No automatic green on unknown or provisional documents. Where RFQ asks
+ // for NAFS, the PDF reference is not an independently checked certificate.
+ if(!requestReady||!offerReady||association!=='same'||!['currency','incoterm'].every(f=>terms.some(c=>c.field===f&&c.status==='match'))||technical.some(x=>x!=='match')||commercial.some(x=>x!=='match')||(hasNafsRequirement&&!hasNafsEvidence))return 'pending';
+ return 'eligible';
 }

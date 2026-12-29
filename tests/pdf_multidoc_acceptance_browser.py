@@ -62,11 +62,12 @@ try:
                 expect(page.locator('#drawing-open')).to_be_enabled()
                 page.locator('#compare').click();expect(page.locator('#result')).to_be_visible()
                 expect(page.locator('#overview article')).to_have_count(3)
-                expect(page.locator('#position-comparison').first).to_contain_text('82.50 USD')
+                expect(page.locator('#position-comparison [data-price-stage=held]')).to_have_count(2)
+                expect(page.locator('#rows')).to_contain_text('82.50 USD')
                 expect(page.locator('#position-comparison [data-supplier=table]')).to_contain_text('Sample Window Works Ltd.')
                 expect(page.locator('#position-comparison [data-supplier=drawing]')).to_contain_text('Sample Door Works GmbH')
                 expect(page.locator('#position-comparison [data-supplier=table] .check-different')).not_to_have_count(0)
-                expect(page.locator('#position-comparison').first).to_contain_text('165.00 USD')
+                expect(page.locator('#rows')).to_contain_text('165.00 USD')
                 unknown={'tr':'Belirsiz','en':'Unknown','de':'Unklar','fr':'Inconnu'}[lang]
                 expect(page.locator('#position-comparison article').nth(1)).to_contain_text(unknown)
                 expect(page.locator('#position-select option')).to_have_count(2)
@@ -80,7 +81,8 @@ try:
                 expect(page.locator('#position-select')).to_have_value('1')
                 page.locator('#language').select_option(lang)
                 page.locator('#previous-position').click()
-                expect(page.locator('#position-comparison')).to_contain_text('82.50 USD')
+                expect(page.locator('#position-comparison')).not_to_contain_text('82.50 USD')
+                expect(page.locator('#document-totals')).not_to_have_attribute('open','')
                 expect(page.locator('#project-totals article')).to_have_count(2)
                 # No ranking: document-specific gross totals retain native currency/scope.
                 expect(page.locator('#commercial')).to_contain_text('EXW')
@@ -112,12 +114,23 @@ try:
                 # Explicit zero is not blank; contradictory currency cannot be shown as a matched price.
                 make(d/'zero.pdf',[['Width Height','W/mm H/mm QTY',"In'' In''",'6 12.5 33.0 318 838 Configuration 0.45 2 set 0.25 m² 0.50 m² $0.00','Position: 6 | Unit price: USD 0.00 | Line total: USD 0.00','Currency USD','Total 0.00']])
                 page.locator('#table-file').set_input_files(d/'zero.pdf');expect(page.locator('#table-open')).to_be_enabled()
-                page.locator('#compare').click();expect(page.locator('#position-comparison article').first).to_contain_text('0.00 USD')
+                page.locator('#compare').click();expect(page.locator('#rows')).to_contain_text('0.00 USD');expect(page.locator('#position-comparison [data-price-stage=held]')).to_have_count(2)
                 make(d/'contradictory.pdf',[['Width Height','W/mm H/mm QTY',"In'' In''",'6 12.5 33.0 318 838 Configuration 0.45 2 set 0.25 m² 0.50 m² $82.50','Position: 6 | Unit price: USD 82.50 | Line total: USD 165.00','Currency EUR','Total 165.00']])
                 page.locator('#table-file').set_input_files(d/'contradictory.pdf');expect(page.locator('#table-open')).to_be_enabled()
                 page.locator('#compare').click();expect(page.locator('#overview article')).to_have_count(3)
                 expect(page.locator('#position-comparison article').first).to_contain_text(unknown)
                 assert '82.50 USD' not in page.locator('#position-comparison article').first.inner_text()
+                # One explicitly comparable synthetic position can unlock its own price disclosure.
+                # No real supplier names, certified claims or price ranking.
+                make(d/'eligible-rfq.pdf',[['Currency CAD','Delivery term DAP','Frame material: PVC'],['Item #: 6','Sample picture window','Quantity: 2','Frame Dimensions:','W: 12 1/2 x H: 33 inch','Glazing:','5mm+16Ar+5mm','Uw: 1.4 W/m²K']])
+                make(d/'eligible.pdf',[['Supplier: Fixture Company Ltd.','Width Height','W/mm H/mm QTY U-Factor',"In'' In''",'TEST Series Thermal','Fixed/Picture','5mm+16Ar+5mm','6 12.5 33.0 318 838 Configuration 0.45 2 set 0.25 m² 0.50 m² $82.50','Position: 6 | Unit price: CAD 82.50 | Line total: CAD 165.00','Position: 6 | Uw: 1.2 W/m²K','Currency CAD','Delivery term DAP','Frame material: PVC','Total 165.00']])
+                for k,f in [('rfq','eligible-rfq.pdf'),('table','eligible.pdf')]:
+                    page.locator(f'#{k}-file').set_input_files(d/f);expect(page.locator(f'#{k}-open')).to_be_enabled()
+                page.locator('#compare').click()
+                expect(page.locator('#position-comparison [data-supplier=table] [data-eligibility=eligible]')).to_have_count(1)
+                eligible=page.locator('#position-comparison [data-price-stage=eligible]');expect(eligible).to_have_count(1)
+                assert not eligible.evaluate('(x)=>x.open')
+                eligible.locator('summary').click();expect(eligible).to_contain_text('82.50 CAD')
                 page.locator('#reset').click();expect(page.locator('#result')).to_be_hidden();expect(page.locator('#compare')).to_be_disabled()
                 assert page.evaluate('localStorage.length===0 && sessionStorage.length===0')
                 assert not denied,denied

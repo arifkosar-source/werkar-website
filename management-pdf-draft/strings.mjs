@@ -124,3 +124,40 @@ Object.assign(copy,{
 copy.unconfirmedCount=['teyit bekliyor','unconfirmed','ungeprüft','à confirmer'];
 copy.positionComparison=['Pozisyon bazında uygunluk ve fiyat incelemesi','Position requirements and price review','Positionsprüfung: Anforderungen und Preis','Contrôle par position : exigences et prix'];
 for(const k of ['tableExtra','drawingExtra','thirdExtra'])copy[k]=['Aynı firmaya ek PDF','Extra PDF for the same supplier','Zusatz-PDF derselben Firma','PDF complémentaire du même fournisseur'];
+Object.assign(copy,{
+ eligibilityNo:['Uygun değil · şart farkı var','Not suitable · requirement differs','Nicht geeignet · Anforderung abweichend','Non conforme · exigence différente'],
+ eligibilityPending:['Teyit gerekli · fiyat kıyası bekliyor','Confirmation needed · price review on hold','Bestätigung nötig · Preisvergleich ausgesetzt','À confirmer · comparaison des prix suspendue'],
+ eligibilityYes:['Okunan şartlar uygun · uzman onayı gerekli','Read requirements match · specialist approval required','Gelesene Anforderungen erfüllt · Fachfreigabe nötig','Exigences lues concordantes · validation requise'],
+ performanceReference:['Talepteki performans bilgileri','Performance references in request','Leistungsangaben der Anfrage','Performances de référence'],
+ performanceCheck:['2. Performans kontrolü','2. Performance review','2. Leistungsprüfung','2. Contrôle des performances'],
+ performanceMissing:['Bu kaleme ait performans değeri güvenle okunamadı.','Position performance value not reliably read.','Positionsleistung nicht sicher gelesen.','Performance de position non lue de manière fiable.'],
+ nfrcReference:['NFRC alan değeri (referans)','NFRC field value (reference)','NFRC-Feldwert (Referenz)','Valeur NFRC du champ (référence)'],
+ nafsReference:['NAFS referans etiketi / test ölçüsü','NAFS reference label / test size','NAFS-Referenzetikett / Prüfmaß','Étiquette NAFS / dimension testée'],
+ performanceDeclared:['Belgede belirtilen performans','Document-declared performance','Angegebene Dokumentleistung','Performance déclarée'],
+ uFactorUnspecified:['U-Factor · birim/kapsam teyit edilmeli','U-factor · unit/scope unconfirmed','U-Faktor · Einheit/Umfang ungeprüft','Facteur U · unité/périmètre à confirmer'],
+ wholePerformance:['Komple ürün (Uw / Ud)','Whole product (Uw / Ud)','Gesamtprodukt (Uw / Ud)','Produit complet (Uw / Ud)'],
+ wholePerformanceMatch:['Aynı birimde beyan edilen değer hedefi karşılıyor.','Declared value in same unit meets target.','Angegebener Wert in gleicher Einheit erfüllt Ziel.','Valeur déclarée dans la même unité conforme.'],
+ wholePerformanceDifferent:['Beyan edilen değer hedefi karşılamıyor.','Declared value misses target.','Angegebener Wert verfehlt Ziel.','Valeur déclarée hors cible.'],
+ wholePerformanceUnknown:['Aynı kapsam ve birimde doğrulanabilir değer yok.','No verifiable value with same scope and unit.','Kein prüfbarer Wert mit gleichem Umfang und Einheit.','Pas de valeur vérifiable de même unité et périmètre.'],
+ certRequired:['Talepte NAFS / NFRC belgesi isteniyor.','Request requires NAFS / NFRC documentation.','Anfrage verlangt NAFS / NFRC Nachweise.','Documents NAFS / NFRC demandés.'],
+ certUnverified:['Teklif edilen ürünün test belgesi teyit edilmeli.','Test certificate for offered product needs verification.','Prüfnachweis des angebotenen Produkts bestätigen.','Certificat du produit proposé à confirmer.'],
+ priceStep:['3. Uygun kapsamda fiyatı incele','3. Review price on matching scope','3. Preis bei passendem Umfang prüfen','3. Examiner le prix à périmètre conforme'],
+ priceHeld:['3. Fiyat incelemesi beklemede','3. Price review on hold','3. Preisprüfung ausgesetzt','3. Examen du prix suspendu'],
+ priceHeldNote:['Önce teknik ve ticari şartlar doğrulanmalı. Belgedeki fiyat kaynak ayrıntılarında görülebilir; eşdeğer teklif sayılmaz.','Verify technical and commercial requirements first. Source document prices are available in details, not comparable offers.','Zuerst technische und kaufmännische Anforderungen prüfen. Dokumentpreise stehen in Details und gelten nicht als gleichwertig.','Vérifier les exigences techniques et commerciales avant les prix. Les prix sources restent visibles dans les détails, sans équivalence.'],
+ documentTotalsNote:['Bu tutarlar belgelerdeki genel toplamlardır; şartları eşitlenmiş fiyat karşılaştırması değildir.','Document totals only; not a like-for-like price comparison.','Nur Dokument-Gesamtsummen; kein gleichwertiger Preisvergleich.','Totaux des documents, pas une comparaison à périmètre identique.']
+});
+copy.positionComparison=['1. Pozisyon ve teknik şart uygunluğu','1. Position and technical requirements','1. Position und technische Anforderungen','1. Positions et exigences techniques'];
+copy.projectTotals=['Belgedeki genel toplamları göster (kıyas değil)','Show document grand totals (not comparison)','Dokument-Gesamtsummen anzeigen (kein Vergleich)','Afficher les totaux des documents (pas une comparaison)'];
+
+Object.assign(copy,{
+ descriptionType:['Ürün tanımı / türü','Product description / type','Produktbeschreibung / Typ','Description / type du produit'],
+ technicalNo:['Teknik şartlarda fark var','Technical requirement differs','Technische Abweichung','Écart technique'],
+ technicalYes:['Okunan teknik şartlar örtüşüyor','Read technical requirements match','Gelesene technische Anforderungen stimmen überein','Exigences techniques lues concordantes'],
+ technicalPending:['Teknik teyit gerekli','Technical confirmation needed','Technische Bestätigung nötig','Confirmation technique nécessaire'],
+ commercialCheck:['Ticari uygunluk','Commercial requirements','Kaufmännische Anforderungen','Exigences commerciales'],
+ commercialNo:['Ticari şartlarda fark var','Commercial requirements differ','Kaufmännische Abweichung','Écart commercial'],
+ commercialYes:['Okunan ticari şartlar örtüşüyor','Read commercial terms match','Gelesene Geschäftsbedingungen stimmen überein','Conditions commerciales lues concordantes'],
+ commercialPending:['Ticari şartlar teyit edilmeli','Commercial terms need confirmation','Geschäftsbedingungen bestätigen','Conditions commerciales à confirmer']
+});
+
+copy.referenceOnly=['Talep çizimindeki referans değerler, teklif edilen ürünün doğrulanmış test raporu değildir.','Request drawing reference values are not verified test reports for the offered product.','Referenzwerte der Anfrage sind keine verifizierten Prüfberichte des angebotenen Produkts.','Les valeurs de référence de la demande ne sont pas des rapports vérifiés du produit proposé.'];

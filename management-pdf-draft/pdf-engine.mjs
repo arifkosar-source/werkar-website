@@ -45,6 +45,23 @@ function orderedItemBlocks(groups){
   const product=ds>=0&&b[ds+1]&&nearX(q[0],b[ds+1])&&b[ds+1].y<b[ds].y-.5&&b[ds+1].text.length<=180?b[ds+1].text:null;
   const gl=b.findIndex(g=>/^Glazing:$/i.test(g.text)&&nearX(q[0],g));const glass=gl>=0&&b[gl+1]&&nearX(q[0],b[gl+1])&&b[gl+1].text.length<=180?b[gl+1].text:null;
   output.push(...[h,desc,q[0],f,d].map(g=>g.text));if(product)output.push('Product description: '+product);if(glass)output.push('Glazing specification: '+glass);
+  // Preserve performance blocks only inside a validated position and the same
+  // specification column. NFRC field values and NAFS sample labels are NOT
+  // automatically whole-window certification, or the offered item's test size.
+  const nfrc=b.flatMap((g,i)=>/^NFRC Values$/i.test(g.text)&&nearX(q[0],g)?[i]:[]);
+  if(nfrc.length===1){
+   let i=nfrc[0]+1;let count=0;
+   while(i<b.length&&count<10){const a=b[i],z=b[i+1];if(!nearX(q[0],a)||!/^Field #\d{1,2}, U-Value:\s*\d+(?:\.\d+)?, SHGC:\s*\d+(?:\.\d+)?$/i.test(a.text)||a.y>=b[nfrc[0]].y-.5)break;
+    const metric=z&&nearY(a,z)&&z.x>a.x&&/^Metric U-Value:\s*\d+(?:\.\d+)?$/i.test(z.text)?z.text:'';
+    output.push('NFRC reference: '+a.text+(metric?' · '+metric:''));i+=metric?2:1;count++;
+   }
+  }
+  const nafs=b.flatMap((g,i)=>/^NAFS Label$/i.test(g.text)&&nearX(q[0],g)?[i]:[]);
+  if(nafs.length===1){const i=nafs[0],a=b[i+1],z=b[i+2],m=b[i+3];if(a&&z&&m&&[a,z,m].every(g=>nearX(q[0],g))&&a.y<b[i].y&&z.y<a.y&&m.y<z.y&&/^Series:.*Rating:.*Design$/i.test(a.text)&&/^pressure:\s*\d+ Pa, Water penetration:\s*\d+ Pa, Air leakage:.*Type:.*,$/i.test(z.text)&&/^Width:\s*\d+, Height:\s*\d+$/i.test(m.text))output.push('NAFS reference: '+a.text+' '+z.text+' '+m.text)}
+  // Optional explicit whole-unit values in the same position's specification
+  // column are materially different from field-only NFRC data.
+  for(const g of b)if(nearX(q[0],g)&&/^(?:Uw|Ug|Uf|Ud)\s*:\s*\d+(?:[.,]\d+)?\s*W\/m²[·.]?K$/i.test(g.text))output.push('Explicit performance: '+g.text);
+
  }
  return output.map((text,i)=>({line:i+1,text}))
 }

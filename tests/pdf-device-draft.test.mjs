@@ -156,3 +156,22 @@ test('same numbered row is reviewable even when dimensions differ; unknown and d
  const terms=commercialRequirements({currency:{value:'CAD'},incoterm:{value:'DAP'},insurance:{value:'required'},freight:{value:'required'}},{currency:{value:'USD'},incoterm:{value:'EXW'},insurance:{value:'excluded'}});
  assert.deepEqual(terms.map(x=>x.status),['different','different','unknown','different']);
 });
+test('performance eligibility keeps field values, unknown units and unverified NAFS evidence out of price review',async()=>{
+ const {wholePerformance,performanceCheck,eligibilityAssessment}=await import('../management-pdf-draft/local-evidence.mjs');
+ const ref={performance:['NFRC reference: Field #1, U-Value:0.25, SHGC:0.35 · Metric U-Value: 1.42']};
+ const target={performance:['Explicit performance: Uw: 1.4 W/m²K']};
+ const supplier={performance:['U-Factor: 0.31 (unit unspecified)']};
+ assert.deepEqual(wholePerformance(ref),{});
+ assert.equal(performanceCheck(ref,supplier),'unknown');
+ assert.equal(performanceCheck(target,supplier),'unknown');
+ assert.equal(performanceCheck(target,{performance:['Explicit performance: Uf: 1.2 W/m²K']}),'unknown');
+ assert.equal(performanceCheck(target,{performance:['Explicit performance: Uw: 1.2 W/m²K']}),'match');
+ assert.equal(performanceCheck(target,{performance:['Explicit performance: Uw: 1.8 W/m²K']}),'different');
+ assert.equal(performanceCheck(target,{performance:['Explicit performance: Uw: 1.2 W/m²K','Explicit performance: Uw: 1.9 W/m²K']}),'unknown');
+ const base={checks:{description:'match',dimensions:'match',quantity:'match',material:'match',glass:'match'},terms:[{field:'currency',status:'match'},{field:'incoterm',status:'match'}],performance:'match',association:'same'};
+ assert.equal(eligibilityAssessment(base),'eligible');
+ assert.equal(eligibilityAssessment({...base,hasNafsRequirement:true}),'pending');
+ assert.equal(eligibilityAssessment({...base,performance:'unknown'}),'pending');
+ assert.equal(eligibilityAssessment({...base,terms:[{field:'currency',status:'match'},{field:'incoterm',status:'different'}]}),'ineligible');
+ assert.equal(eligibilityAssessment({...base,terms:[{field:'currency',status:'match'}]}),'pending');
+});
