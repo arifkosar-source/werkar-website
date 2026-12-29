@@ -51,9 +51,9 @@ try:
                 page.goto(origin+'/management-pdf-draft/index.html?lang='+lang)
                 expect(page.locator('h1')).to_have_text(title)
                 expect(page.locator('#docs input[type=file]')).to_have_count(7)
-                make(d/'priced.pdf',[['Width Height','W/mm H/mm QTY',"In'' In''",'6 12.5 33.0 318 838 Configuration 0.45 2 set 0.25 m² 0.50 m² $82.50','Position: 6 | Unit price: USD 82.50 | Line total: USD 165.00','Currency USD','Delivery term EXW','Total 165.00']])
+                make(d/'priced.pdf',[['Supplier: Sample Window Works Ltd.','Width Height','W/mm H/mm QTY',"In'' In''",'6 12.5 33.0 318 838 Configuration 0.45 2 set 0.25 m² 0.50 m² $82.50','Position: 6 | Unit price: USD 82.50 | Line total: USD 165.00','Currency USD','Delivery term EXW','Total 165.00']])
                 make(d/'extra.pdf',[['Poz: 006, SAMPLE','Adt: 3','Currency EUR','Total 999.00']])
-                make(d/'supplier2.pdf',[['Currency CAD','Delivery term DAP','Total Qty 2','Total 250.00']])
+                make(d/'supplier2.pdf',[['Seller: Sample Door Works GmbH','Currency CAD','Delivery term DAP','Total Qty 2','Total 250.00']])
                 for k,f in [('rfq','requested.pdf'),('table','priced.pdf'),('tableExtra','extra.pdf')]:
                     page.locator(f'#{k}-file').set_input_files(d/f)
                     expect(page.locator(f'#{k}-open')).to_be_enabled()
@@ -63,6 +63,9 @@ try:
                 page.locator('#compare').click();expect(page.locator('#result')).to_be_visible()
                 expect(page.locator('#overview article')).to_have_count(3)
                 expect(page.locator('#position-comparison').first).to_contain_text('82.50 USD')
+                expect(page.locator('#position-comparison [data-supplier=table]')).to_contain_text('Sample Window Works Ltd.')
+                expect(page.locator('#position-comparison [data-supplier=drawing]')).to_contain_text('Sample Door Works GmbH')
+                expect(page.locator('#position-comparison [data-supplier=table] .check-different')).not_to_have_count(0)
                 expect(page.locator('#position-comparison').first).to_contain_text('165.00 USD')
                 unknown={'tr':'Belirsiz','en':'Unknown','de':'Unklar','fr':'Inconnu'}[lang]
                 expect(page.locator('#position-comparison article').nth(1)).to_contain_text(unknown)

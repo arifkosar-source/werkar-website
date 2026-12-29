@@ -134,3 +134,25 @@ test('affirmative explicit frame materials only; mixed materials never silently 
  assert.equal(frameMaterial(ev([['Aluminium weight is the net profile weight of the systems. Excludes hardware and packing.']])).value,'aluminum');
  assert.equal(lineTotalAudit({quantity:2,rows:[{documentAmount:true,lineTotal:'20.00'},{documentAmount:true,lineTotal:'33.00'}]},{subtotal:{value:'$51.00',page:2}}).difference,'2.00');
 });
+
+test('issuer identity is read from quote header or explicit seller and never inferred from buyer or unrelated bank holder',async()=>{
+ const {supplierIdentity}=await import('../management-pdf-draft/local-evidence.mjs');
+ assert.deepEqual(supplierIdentity(ev([['Synthetic Windows Ltd. Quote 901','Synthetic Windows Ltd. Quote 901','Customer Buyer Inc.','Quote created 2026']])),{value:'Synthetic Windows Ltd.',page:1});
+ assert.deepEqual(supplierIdentity(ev([['Supplier: Example Fabricator GmbH','Quotation','Customer: Buyer Inc.']])),{value:'Example Fabricator GmbH',page:1});
+ assert.equal(supplierIdentity(ev([['Quote','Customer: Buyer Ltd.','Account holder Example Vendor Ltd.']])).value,null);
+ assert.equal(supplierIdentity(ev([['Quote','Delivery term EXW Example Factory','Account holder Example Vendor Ltd.']])).value,'Example Vendor Ltd.');
+ assert.equal(supplierIdentity(ev([['Quote','Supplier: Sample A Ltd.','Seller: Sample B Ltd.']])).value,null);
+});
+test('same numbered row is reviewable even when dimensions differ; unknown and different technical fields remain distinct',async()=>{
+ const {positionEvidence,positionRequirements,commercialRequirements}=await import('../management-pdf-draft/local-evidence.mjs');
+ const r={position:'1',description:'Room',product:'Picture window',geometry:'100/1|200/1',qty:2,glass:'Dual glazing'};
+ const different={position:'1',description:'Room',product:'Sliding door',geometry:'100/1|201/1',qty:1,glass:'Triple glazing'};
+ const request={rows:[r],issues:[],material:{value:'pvc'}},offer={rows:[different],issues:[],material:{value:'aluminum'}};
+ assert.deepEqual(positionEvidence(r,request,offer),{row:different,association:'same'});
+ assert.deepEqual(positionRequirements(r,different,request,offer),{description:'different',dimensions:'different',quantity:'different',material:'different',glass:'review'});
+ const unmeasured={position:'1',description:null,qty:2};
+ assert.equal(positionRequirements(r,unmeasured,request,{}).dimensions,'unknown');
+ assert.equal(positionRequirements(r,unmeasured,request,{}).material,'unknown');
+ const terms=commercialRequirements({currency:{value:'CAD'},incoterm:{value:'DAP'},insurance:{value:'required'},freight:{value:'required'}},{currency:{value:'USD'},incoterm:{value:'EXW'},insurance:{value:'excluded'}});
+ assert.deepEqual(terms.map(x=>x.status),['different','different','unknown','different']);
+});

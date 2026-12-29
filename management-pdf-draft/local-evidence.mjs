@@ -50,7 +50,7 @@ export function candidateRows(e,layout,selectedPages){
     const single=block.filter(v=>table.test(v)).length===1,bc=single?block.join(' '):'',product=/Fixed\/Pictur(?:e)?/i.test(bc)?'Fixed/Picture':/Lift & Slide Door|Lift & Slide/i.test(bc)?'Lift & Slide Door':/Crank-out.*Awing|Crank-out.*Awning/i.test(bc)?'Crank-out Awning':/Inswing\(90°\)/i.test(bc)?'Inswing (90°)':null;
     const profile=single&&/\balumini?um\b/i.test(bc)?'aluminum':null;
     const glass=single?block.find(v=>/^\d+mm\+\d+(?:Ar)?\+\d+mm$/i.test(v)):null;
-    const row={position:pos(m[1]),description:product??m[6],product,profile,glass,qty:qty(m[8]),page,...g,amount:m[9]};
+    const row={position:pos(m[1]),description:product??m[6],originalDescription:single&&product?[block[0],product].filter(Boolean).join(' · '):m[6],product,profile,glass,qty:qty(m[8]),page,...g,amount:m[9]};
     if(amountHeader&&single&&/^\d{1,3}(?:,\d{3})*(?:\.\d{2})?$|^\d{1,8}(?:\.\d{2})?$/.test(m[9])){
       const n=Number(m[9].replaceAll(',',''));if(Number.isFinite(n)&&n>=0){row.lineTotal=n.toFixed(2);row.priceCurrency='$';const cents=Math.round(n*100);if(cents%row.qty===0){row.unitPrice=(cents/row.qty/100).toFixed(2);row.unitCalculated=true}row.documentAmount=true}
     }
@@ -72,7 +72,7 @@ export function candidateRows(e,layout,selectedPages){
    for(let i=0;i<ls.length;i++){const heads=[...ls[i].matchAll(/Poz:\s*(\d{1,3}),/g)];if(!heads.length)continue;
     if(heads.length!==1){issues.push('drawing-review');continue}let end=i+1;while(end<Math.min(i+5,ls.length)&&!(/Poz:\s*\d/.test(ls[end])))end++;
     const values=ls.slice(i+1,end).flatMap(x=>[...x.matchAll(/Adt:\s*(\d{1,3})\b/g)]);if(values.length!==1||!qty(values[0][1])){issues.push('drawing-review');continue}
-    add({position:pos(heads[0][1]),description:null,qty:qty(values[0][1]),page,width:null,height:null,unit:null,geometry:null,amount:null})
+    add({position:pos(heads[0][1]),description:ls[i].replace(/^Poz:\s*\d{1,3},\s*/i,'').trim()||null,qty:qty(values[0][1]),page,width:null,height:null,unit:null,geometry:null,amount:null})
    }
   }
  }
@@ -124,7 +124,10 @@ export function localCommercial(e,pages,readableOnly=false,request=false){
    if(/^Base quotation:\s*DAP,\s*Incoterms 2020\b/i.test(s))add('incoterm','DAP',n);
    if(/^Door-to-door cargo insurance is mandatory\b/i.test(s))add('insurance','required',n);
    if(/^Include and itemize export crating,.*international freight/i.test(s))add('freight','required',n);
+   if(/^Quote export packaging, freight, insurance and installation \(if applicable\) separately\./i.test(s))add('siteInstallation','separately-priced',n);
   }else{
+   if(/\bFor EXW orders:.*Transportation costs shall be settled separately with the customer\b/i.test(s))add('freight','separately-priced',n);
+   if(/^Scope READY-MADE UNITS [—-] GLASS INCLUDED$/i.test(s))add('glassSupply','included',n);
    if(/(?:^|\s)Supply Only\s*$/i.test(s))add('siteInstallation','excluded',n);
    if(/✕\s*Factory glazing\b/i.test(s))add('factoryGlazing','excluded',n);
    if(/✕\s*Installation labor\b/i.test(s))add('siteInstallation','excluded',n);
@@ -174,7 +177,7 @@ export function frameMaterial(e,request=false){
   if(found){const second=new RegExp('\\b(?:and|/|,|&)\\s*'+material+'\\s+'+context+'\\b','i').exec(line);if(second){const k=/alumini?um/i.test(second[1])?'aluminum':/PVC|vinyl/i.test(second[1])?'pvc':/wood|timber/i.test(second[1])?'wood':'fiberglass';if(!hits.has(k))hits.set(k,p.page)}}
  }return hits.size===1?{value:[...hits.keys()][0],page:[...hits.values()][0]}:{value:null,page:null}
 }
-const typeOf=s=>{s=String(s??'');if(/picture|\bfixed\b/i.test(s)&&!/2-1|2-0|mulled|transom/i.test(s))return 'fixed';if(/slide|slider/i.test(s))return 'slide';if(/awning|awing/i.test(s))return 'awning';if(/mulled|transom|2-1|2-0/i.test(s))return 'mulled';if(/casement|inswing|LHH|RHH/i.test(s))return 'casement';return null};
+const typeOf=s=>{s=String(s??'');if(/picture|\bfixed\b/i.test(s)&&!/2-1|2-0|mulled|transom/i.test(s))return 'fixed';if(/slid(?:e|er|ing)/i.test(s))return 'slide';if(/awning|awing/i.test(s))return 'awning';if(/mulled|transom|2-1|2-0/i.test(s))return 'mulled';if(/casement|inswing|LHH|RHH/i.test(s))return 'casement';return null};
 export function matchPosition(r,request,offer){
  if(!r.geometry||request.issues?.includes('duplicate-position')||offer.issues?.includes('duplicate-position'))return null;
  const type=typeOf(r.product??r.description);
@@ -199,4 +202,58 @@ export function lineTotalAudit(rows,commercial){
  const cents=x=>{const m=/^\$?([\d,]+)(?:\.(\d{2}))?$/.exec(x);return m?BigInt(m[1].replaceAll(',',''))*100n+BigInt(m[2]??0):null},subtotal=cents(v.value);
  if(subtotal===null)return null;const total=rows.rows.reduce((n,r)=>n+cents(r.lineTotal),0n);if(total===subtotal)return null;
  return {difference:(Number(total-subtotal)/100).toFixed(2),page:v.page};
+}
+
+// Read an issuer only from explicit seller fields or a legal-name header with
+// quotation marker. Bank account holder requires a separate seller/factory
+// corroboration. Customer, contact, domain and file names are never issuers.
+const normText=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase().replace(/\s+/g,' ');
+export function supplierIdentity(e){
+ const page=e?.pages?.find(p=>p.page===1);if(!page)return {value:null,page:null};
+ const lines=page.lines.map(l=>l.text.trim()).filter(l=>!bad(l));
+ const candidates=new Map();
+ const add=s=>{s=s?.trim().replace(/[,;]$/,'');if(s&&s.length<=160&&!/@|https?:|www\.|\b(?:customer|buyer|consultant|contact|address|iban)\b/i.test(s))candidates.set(normText(s),s)};
+ const legal=/^(.{2,140}?\b(?:co\.?\s*,?\s*ltd\.?|limited|ltd\.?|inc\.?|corp\.?|llc|gmbh|a\.ş\.|a\.s\.))(?=\s+(?:PI\s*No\.?|Quote(?:\s+No\.?)?|Quotation(?:\s+No\.?)?|Offer(?:\s+No\.?)?)\b|$)/iu;
+ for(const l of lines.slice(0,35)){
+  const explicit=/^(?:Supplier(?: name)?|Seller(?: name)?|Vendor(?: name)?|Issued by|Tedarikçi(?: adı)?|Satıcı(?: adı)?|Lieferant|Fournisseur)\s*:\s*(.{2,160})$/iu.exec(l);if(explicit){add(explicit[1]);continue}
+  if(!/^(?:customer|buyer|account holder|ship to|bill to|client|kunde|müşteri)\b/i.test(l)){
+   const m=legal.exec(l);if(m&&!/^\d/.test(m[1])&&lines.some(x=>/\b(?:quotation|quote|offer|proposal|PI No)\b/i.test(x)))add(m[1])
+  }
+  const holder=/^Account holder\s+(.{3,160})$/i.exec(l);
+  if(holder){const token=normText(holder[1]).split(/\s+/)[0];if(token&&lines.some(x=>/^Delivery term\b/i.test(x)&&normText(x).includes(token+' factory')))add(holder[1])}
+ }
+ return candidates.size===1?{value:[...candidates.values()][0],page:1}:{value:null,page:null}
+}
+// Same identifier is evidence to inspect even if geometry, type or quantity
+// differs. Letter-to-number is allowed only with matching explicit location.
+export function positionEvidence(r,request,offer){
+ if(request.issues?.includes('duplicate-position')||offer.issues?.includes('duplicate-position'))return {row:null,association:'unknown'};
+ const same=offer.rows.filter(x=>x.position===r.position||(/^[A-Z]$/.test(x.position)&&String(x.position.charCodeAt(0)-64)===r.position&&x.description&&r.description&&normText(x.description).replace(/\s/g,'')===normText(r.description).replace(/\s/g,'')));
+ if(same.length===1)return {row:same[0],association:'same'};
+ if(same.length!==0)return {row:null,association:'unknown'};
+ const candidate=matchPosition(r,request,offer);return {row:candidate,association:candidate?'alternative':'unknown'}
+}
+export function positionRequirements(r,x,request,offer){
+ const eq=(a,b)=>a==null||b==null||a===''||b===''?'unknown':a===b?'match':'different';
+ const description=!r||!x?'unknown':eq(normText(r.product??r.description),normText(x.product??x.description));
+ const type=eq(typeOf(r?.product??r?.description),typeOf(x?.product??x?.description));
+ const material=eq(request?.material?.value??r?.profile,offer?.material?.value??x?.profile);
+ const dimensions=!r?.geometry||!x?.geometry?'unknown':eq(r.geometry,x.geometry);
+ const quantity=eq(r?.qty,x?.qty);
+ // Different free-text glazing configurations and descriptions are not,
+ // without semantic certificate evidence, proof of technical non-equivalence.
+ const glass=eq(normText(r?.glass),normText(x?.glass));
+ return {description:description==='match'?'match':type==='different'?'different':description==='different'?'review':'unknown',dimensions,quantity,material,glass:glass==='different'?'review':glass}
+}
+export function commercialRequirements(request,offer){
+ const fields=['currency','incoterm','destination','glassSupply','factoryGlazing','siteInstallation','freight','insurance','tax','customs','unloading'];
+ return fields.filter(f=>request?.[f]?.value!=null||request?.[f]?.conflict).map(field=>{
+  const a=request[field],b=offer?.[field];let status='unknown';
+  if(!a.conflict&&!b?.conflict&&b?.value!=null){
+   if(a.value===b.value||a.value==='required'&&b.value==='included')status='match';
+   else if(a.value==='required'&&b.value==='excluded'||['currency','incoterm'].includes(field)||['included','excluded'].includes(a.value)&&['included','excluded'].includes(b.value))status='different';
+   else status='review';
+  }
+  return {field,request:a,offer:b??{value:null,page:null,conflict:false},status};
+ })
 }

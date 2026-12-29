@@ -30,3 +30,5 @@ Onaylanan yön: özel yönetim panelindeki firmalar ve çoklu kişileri kapsayan
 | 2026-12-27 | PDF teklif testi: talep pozisyonlarına göre tanım, ölçü, adet, birim fiyat, pozisyon toplamı ve toplam teklif tutarı; aynı tedarikçi ek belgesi ayrı kaynak olarak incelenir | User requested position presentation; grouped attachment is local review proposal only; no unapproved staging/production release |
 
 | 2026-12-29 | PDF teklif incelemesi: kullanıcı geri bildirimiyle pozisyon odaklı, tek talep kalemi ve yan yana tedarikçi karşılıkları; önceki/sonraki ve seçim; ayrıntılar varsayılan kapalı | Test yönü; üretim onayı yok |
+
+| 2026-12-29 | PDF karşılaştırması önce belge üzerindeki tedarikçi kimliğini, talep pozisyonunu, tanım, ölçü, adet, malzeme, cam ve ticari şartları karşılaştırır; fiyatlar ayrı, kesin uygunluk/onay değildir | Kullanıcı geri bildirimi; korumalı test, üretim onayı yok |

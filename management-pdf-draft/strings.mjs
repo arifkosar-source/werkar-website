@@ -100,3 +100,27 @@ Object.assign(copy,{
  missingOrUnverifiedPrice:['Eksik veya doğrulanamayan kalem fiyatı','Missing or unverified line price','Fehlender oder ungeprüfter Positionspreis','Prix de ligne manquant ou non vérifié'],
  unmatchedSource:['Eşleşmeyen aynı numaralı satırı incele','Review unmatched line with same number','Nicht zugeordnete Zeile gleicher Nummer prüfen','Examiner la ligne non associée de même numéro']
 });
+Object.assign(copy,{
+ table:['Tedarikçi teklif PDF’si','Supplier quotation PDF','Lieferantenangebot PDF','Offre fournisseur PDF'],
+ drawing:['Tedarikçi teklif PDF’si','Supplier quotation PDF','Lieferantenangebot PDF','Offre fournisseur PDF'],
+ third:['Ek tedarikçi teklifi (isteğe bağlı)','Extra supplier quotation (optional)','Weiteres Angebot (optional)','Offre supplémentaire (facultative)'],
+ issuerRead:['Firma adı belgeden okundu','Issuer read from document','Firmenname aus Dokument gelesen','Nom lu dans le document'],
+ issuerUnknown:['Firma adı doğrulanamadı · dosya adı','Issuer not identified · filename','Firma nicht identifiziert · Dateiname','Émetteur non identifié · nom du fichier'],
+ extraDoc:['Ek belge','Additional document','Zusatzdokument','Document complémentaire'],
+ checkMatch:['Örtüşüyor','Matches','Stimmt überein','Correspond'],
+ checkDifferent:['Farklı','Different','Abweichend','Différent'],
+ checkUnknown:['Belirsiz','Unknown','Unklar','Inconnu'],
+ checkReview:['Teyit gerekli','Needs confirmation','Bestätigung nötig','À confirmer'],
+ requirementsDiffer:['Talep ile fark var','Differs from request','Abweichung zur Anfrage','Écart avec la demande'],
+ requirementsPending:['Uygunluk teyit edilmeli','Compliance needs confirmation','Übereinstimmung prüfen','Conformité à confirmer'],
+ requirementsReadMatch:['Okunan şartlar örtüşüyor · teknik onay değil','Read conditions match · not technical approval','Gelesene Bedingungen stimmen überein · keine Freigabe','Conditions lues concordantes · sans validation technique'],
+ termsCheck:['Ticari şartları karşılaştır','Compare commercial terms','Geschäftsbedingungen vergleichen','Comparer les conditions commerciales'],
+ differenceCount:['fark','differences','Abweichungen','écarts'],
+ noRequestedTerms:['Talep şartları okunamadı.','Request conditions not read.','Anfragebedingungen nicht gelesen.','Conditions de demande non lues.'],
+ documentPrice:['Belgedeki fiyat (onaysız)','Document price (unapproved)','Dokumentpreis (ungeprüft)','Prix du document (non validé)'],
+ notComparablePrice:['Belgedeki fiyat · kıyas uygunluğu teyit edilmedi','Document price · comparability unconfirmed','Dokumentpreis · Vergleichbarkeit ungeprüft','Prix du document · comparabilité non confirmée']
+});
+
+copy.unconfirmedCount=['teyit bekliyor','unconfirmed','ungeprüft','à confirmer'];
+copy.positionComparison=['Pozisyon bazında uygunluk ve fiyat incelemesi','Position requirements and price review','Positionsprüfung: Anforderungen und Preis','Contrôle par position : exigences et prix'];
+for(const k of ['tableExtra','drawingExtra','thirdExtra'])copy[k]=['Aynı firmaya ek PDF','Extra PDF for the same supplier','Zusatz-PDF derselben Firma','PDF complémentaire du même fournisseur'];
