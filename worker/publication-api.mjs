@@ -1,4 +1,4 @@
-import {brands,visible,validatedRule,applyRule,validCountry} from './policy.mjs';
+import {brands,visible,validatedRule,configuredRule,applyManagementRule,storedManagementRule,validCountry} from './policy.mjs';
 const headers={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
 const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{...headers,...extra}});
 async function body(request){
@@ -11,7 +11,7 @@ async function load(db){
  if(results.length!==Object.keys(brands).length)throw Error('Missing policy');
  const list=results.map(row=>{
    if(!Object.hasOwn(brands,row.brand_id)||!Number.isSafeInteger(row.revision)||row.revision<0)throw Error('Invalid policy');
-   return {id:row.brand_id,revision:row.revision,rule:validatedRule(row.brand_id,JSON.parse(row.rule_json))};
+   const raw=JSON.parse(row.rule_json);return {id:row.brand_id,revision:row.revision,rule:validatedRule(row.brand_id,raw),raw};
  });
  if(new Set(list.map(x=>x.id)).size!==Object.keys(brands).length)throw Error('Duplicate policy');
  return list;
@@ -22,16 +22,16 @@ export async function publicationApi(request,db,user){
    if(!user||!Array.isArray(user.roles)||!user.roles.includes('administrator')||!user.id)return json({error:'Forbidden'},403);
    const release=await db.prepare('SELECT ready FROM public_supplier_publication_release WHERE id=1').first();
    if(release?.ready!==1)return json({error:'Publication integration not active'},503);
-   if(request.method==='GET')return json({suppliers:(await load(db)).map(r=>({...r,label:brands[r.id].label,publicationLocked:!brands[r.id].published}))});
+   if(request.method==='GET')return json({suppliers:(await load(db)).map(r=>({id:r.id,revision:r.revision,rule:configuredRule(r.id,r.raw),label:brands[r.id].label,publicationLocked:false,contentPublicationLocked:!brands[r.id].published}))});
    if(request.method!=='POST')return json({error:'Method not allowed'},405);
    if(request.headers.get('Origin')!==url.origin||!request.headers.get('content-type')?.startsWith('application/json'))return json({error:'Invalid origin or type'},403);
    let data;try{data=await body(request);}catch{return json({error:'Invalid request'},400)}
    if(!data||Object.keys(data).sort().join(',')!=='countries,id,revision,scope,visible'||!Object.hasOwn(brands,data.id)||!Number.isSafeInteger(data.revision)||data.revision<0)return json({error:'Invalid request'},400);
    const current=(await load(db)).find(x=>x.id===data.id);
    if(current.revision!==data.revision)return json({error:'Publication state changed; reload'},409);
-   let rule;try{rule=applyRule(data.id,current.rule,data)}catch(e){return json({error:e.message},400)}
+   let rule,stored;try{rule=applyManagementRule(data.id,configuredRule(data.id,current.raw),data);stored=storedManagementRule(data.id,rule)}catch(e){return json({error:e.message},400)}
    const actor=String(user.id);if(!actor||actor.length>255)return json({error:'Invalid actor'},403);
-   const changed=await db.prepare("UPDATE public_supplier_visibility SET rule_json=?, revision=revision+1, actor=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE brand_id=? AND revision=? RETURNING revision").bind(JSON.stringify(rule),actor,data.id,data.revision).first();
+   const changed=await db.prepare("UPDATE public_supplier_visibility SET rule_json=?, revision=revision+1, actor=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE brand_id=? AND revision=? RETURNING revision").bind(JSON.stringify(stored),actor,data.id,data.revision).first();
    if(!changed)return json({error:'Publication state changed; reload'},409);
    return json({id:data.id,revision:changed.revision,rule});
  }

@@ -9,3 +9,27 @@ test('admin role, POST origin, revision, audit, public list and independent clie
 test('missing policy fails closed; no default all visible',async()=>{const {sqlite,db}=create();sqlite.exec('delete from public_supplier_visibility where brand_id=\'kent\'');assert.equal((await publicationApi(req(pub,'GET',null,'https://arifkosar-source.github.io'),db,null)).status,503)});
 
 test("deployment gate keeps writes unavailable until catalogue verification",async()=>{const {sqlite,db}=create();sqlite.exec("UPDATE public_supplier_publication_release SET ready=0 WHERE id=1");assert.equal((await publicationApi(req(path),db,admin)).status,503);assert.equal((await publicationApi(req(pub,"GET",null,"https://arifkosar-source.github.io"),db,null)).status,200)});
+
+test('Dortek administrator can configure its switch independently of the rights gate, preserving the old-reader representation',async()=>{
+ const {sqlite,db}=create();
+ let r=await publicationApi(req(path),db,admin);let record=(await r.json()).suppliers.find(x=>x.id==='dortek');
+ assert.equal(record.publicationLocked,false);assert.equal(record.contentPublicationLocked,true);assert.equal(record.rule.defaultVisible,false);
+ r=await publicationApi(req(path,'POST',{id:'dortek',scope:'global',countries:[],visible:true,revision:0}),db,admin);
+ assert.equal(r.status,200);assert.equal((await r.json()).rule.defaultVisible,true);
+ const stored=JSON.parse(sqlite.prepare("SELECT rule_json FROM public_supplier_visibility WHERE brand_id='dortek'").get().rule_json);
+ assert.deepEqual(stored,{defaultVisible:false,exceptions:{},managementRule:{defaultVisible:true,exceptions:{}}});
+ // Legacy Workers ignore the optional administrative intention; defaultVisible and exceptions remain safe.
+ assert.equal(visible('dortek',stored,'TR'),false);
+ r=await publicationApi(req(path),db,admin);record=(await r.json()).suppliers.find(x=>x.id==='dortek');
+ assert.equal(record.rule.defaultVisible,true);assert.equal(record.contentPublicationLocked,true);
+ for(const country of ['TR','CA','US','DE','FR','ZZ']){
+   const out=await publicationApi(req(pub,'GET',null,'https://arifkosar-source.github.io',country),db,null);
+   assert.equal(out.status,200);const j=await out.json();assert.equal(j.visible.length,8);assert.equal(j.visible.includes('dortek'),false);
+ }
+ r=await publicationApi(req(path,'POST',{id:'dortek',scope:'countries',countries:['TR'],visible:false,revision:1}),db,admin);
+ assert.equal(r.status,200);assert.equal((await r.json()).rule.exceptions.TR,false);
+ assert.equal((await publicationApi(req(path,'POST',{id:'dortek',scope:'global',countries:[],visible:false,revision:1}),db,admin)).status,409);
+ r=await publicationApi(req(path,'POST',{id:'dortek',scope:'global',countries:[],visible:false,revision:2}),db,admin);assert.equal(r.status,200);
+ assert.equal(sqlite.prepare("select count(*) n from public_supplier_visibility_audit where brand_id='dortek'").get().n,3);
+ assert.deepEqual((await (await publicationApi(req(pub,'GET',null,'https://arifkosar-source.github.io','CA'),db,null)).json()).visible.sort(),['enderpen','kent','kleidco','kompen','peksan','saray','tali','variodor']);
+});
