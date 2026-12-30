@@ -24,7 +24,7 @@ export async function publicationApi(request,db,user){
    if(!user||!Array.isArray(user.roles)||!user.roles.includes('administrator')||!user.id)return json({error:'Forbidden'},403);
    const release=await db.prepare('SELECT ready FROM public_supplier_publication_release WHERE id=1').first();
    if(release?.ready!==1)return json({error:'Publication integration not active'},503);
-   if(request.method==='GET')return json({suppliers:(await load(db)).map(r=>({id:r.id,revision:r.revision,rule:configuredRule(r.id,r.raw),label:brands[r.id].label,publicationLocked:false,contentPublicationLocked:!brands[r.id].published,sourceEnabled:sourceEnabled(r),priceAcknowledgements:priceAcknowledgements(r)}))});
+   if(request.method==='GET')return json({suppliers:(await load(db)).map(r=>({id:r.id,revision:r.revision,rule:configuredRule(r.id,r.raw),label:brands[r.id].label,publicationLocked:false,contentPublicationLocked:r.id!=='dortek'&&!brands[r.id].published,sourceEnabled:sourceEnabled(r),priceAcknowledgements:priceAcknowledgements(r)}))});
    if(request.method!=='POST')return json({error:'Method not allowed'},405);
    if(request.headers.get('Origin')!==url.origin||!request.headers.get('content-type')?.startsWith('application/json'))return json({error:'Invalid origin or type'},403);
    let data;try{data=await body(request);}catch{return json({error:'Invalid request'},400)}

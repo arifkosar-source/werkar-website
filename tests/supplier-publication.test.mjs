@@ -13,7 +13,7 @@ test("deployment gate keeps writes unavailable until catalogue verification",asy
 test('Dortek administrator can configure its switch independently of the rights gate, preserving the old-reader representation',async()=>{
  const {sqlite,db}=create();
  let r=await publicationApi(req(path),db,admin);let record=(await r.json()).suppliers.find(x=>x.id==='dortek');
- assert.equal(record.publicationLocked,false);assert.equal(record.contentPublicationLocked,true);assert.equal(record.rule.defaultVisible,false);
+ assert.equal(record.publicationLocked,false);assert.equal(record.contentPublicationLocked,false);assert.equal(record.rule.defaultVisible,false);
  r=await publicationApi(req(path,'POST',{id:'dortek',scope:'global',countries:[],visible:true,revision:0}),db,admin);
  assert.equal(r.status,200);assert.equal((await r.json()).rule.defaultVisible,true);
  const stored=JSON.parse(sqlite.prepare("SELECT rule_json FROM public_supplier_visibility WHERE brand_id='dortek'").get().rule_json);
@@ -21,7 +21,7 @@ test('Dortek administrator can configure its switch independently of the rights 
  // Legacy Workers ignore the optional administrative intention; defaultVisible and exceptions remain safe.
  assert.equal(visible('dortek',stored,'TR'),false);
  r=await publicationApi(req(path),db,admin);record=(await r.json()).suppliers.find(x=>x.id==='dortek');
- assert.equal(record.rule.defaultVisible,true);assert.equal(record.contentPublicationLocked,true);
+ assert.equal(record.rule.defaultVisible,true);assert.equal(record.contentPublicationLocked,false);
  for(const country of ['TR','CA','US','DE','FR','ZZ']){
    const out=await publicationApi(req(pub,'GET',null,'https://arifkosar-source.github.io',country),db,null);
    assert.equal(out.status,200);const j=await out.json();assert.equal(j.visible.length,8);assert.equal(j.visible.includes('dortek'),false);
