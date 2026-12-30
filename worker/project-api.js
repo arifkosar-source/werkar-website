@@ -52,9 +52,14 @@ export async function projectApi(request,env,actorId){
  const state=action==='update'?null:action==='activate'?{status:'active',previous:old.status}:action==='deactivate'?{status:'inactive',previous:old.status}:action==='cancel'?{status:'cancelled',previous:old.status}:action==='archive'?{status:'archived',previous:old.status}:{status:next.status,previous:next.status};
  const setSql=updates.length?updates.map(key=>`${key}=?`).join(',')+',':'';
  const setArgs=updates.map(key=>next[key]);
- const stateSql=state?`INSERT INTO project_lifecycle_state(project_id,status,previous_status,changed_at) VALUES(?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(project_id) DO UPDATE SET status=excluded.status,previous_status=excluded.previous_status,changed_at=excluded.changed_at`:null;
- const update=env.DB.prepare(`UPDATE projects SET ${setSql}updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),version=version+1 WHERE id=? AND version=?`).bind(...setArgs,id,project.version);
- const audit=env.DB.prepare(`INSERT INTO project_change_events(id,project_id,actor_id,action,reason,old_values_json,new_values_json) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM projects WHERE id=? AND version=?)`).bind(eventId,id,actorId,eventAction,reason,JSON.stringify(old),JSON.stringify(next),id,project.version+1);
- const batch=state?[update,env.DB.prepare(stateSql).bind(id,state.status,state.previous),audit]:[update,audit];const result=await env.DB.batch(batch);if(!result[0]?.meta?.changes)return reply({error:'Project changed; refresh and try again'},409);
+ // D1 batch is one transaction. Claim this exact revision by inserting a
+ // unique audit event first; every subsequent write requires that event.
+ // A stale revision inserts nothing, so 409 cannot change the project or audit.
+ // If any subsequent statement fails, D1 rolls back the entire batch.
+ const eventGuard='EXISTS(SELECT 1 FROM project_change_events WHERE id=? AND project_id=?)';
+ const audit=env.DB.prepare(`INSERT INTO project_change_events(id,project_id,actor_id,action,reason,old_values_json,new_values_json) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM projects WHERE id=? AND version=?)`).bind(eventId,id,actorId,eventAction,reason,JSON.stringify(old),JSON.stringify(next),id,project.version);
+ const update=env.DB.prepare(`UPDATE projects SET ${setSql}updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),version=version+1 WHERE id=? AND version=? AND ${eventGuard}`).bind(...setArgs,id,project.version,eventId,id);
+ const stateSql=state?`INSERT INTO project_lifecycle_state(project_id,status,previous_status,changed_at) SELECT ?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE ${eventGuard} ON CONFLICT(project_id) DO UPDATE SET status=excluded.status,previous_status=excluded.previous_status,changed_at=excluded.changed_at`:null;
+ const batch=state?[audit,update,env.DB.prepare(stateSql).bind(id,state.status,state.previous,eventId,id)]:[audit,update];const result=await env.DB.batch(batch);if(!result[0]?.meta?.changes)return reply({error:'Project changed; refresh and try again'},409);
  return reply({id,status:next.status,version:project.version+1});
 }
