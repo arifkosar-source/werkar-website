@@ -30,7 +30,7 @@
    if(/^saray[-_]/.test(file))return 'saray';
   }return null;
  }
- let active=new Set(),sourceActive=new Set(),country='ZZ',available=false;
+ let active=new Set(),sourceActive=new Set(),nameOnlyActive=new Set(),country='ZZ',available=false;
  const supported=['tr','en','de','fr'],homeFiles={tr:'1-index.html',en:'index.html',de:'de-index.html',fr:'fr-index.html'};
  const entryFile=location.pathname.split('/').pop()?.replace(/\.html$/,'')||'';
  const explicitLang=new URLSearchParams(location.search).get('lang');
@@ -53,8 +53,8 @@
   if(!r.ok)throw Error('Unavailable');const data=await r.json();
   if(!Array.isArray(data.visible)||data.visible.some(x=>!ids.has(x)||x==='dortek')||typeof data.country!=='string')throw Error('Invalid policy');
   active=new Set(data.visible);
-  sourceActive=new Set(Array.isArray(data.sourceVisible)?data.sourceVisible.filter(x=>active.has(x)&&ids.has(x)&&x!=='dortek'):[]);country=data.country;available=true;
- }catch{active=new Set();sourceActive=new Set();available=false;}};
+  sourceActive=new Set(Array.isArray(data.sourceVisible)?data.sourceVisible.filter(x=>active.has(x)&&ids.has(x)&&x!=='dortek'):[]);nameOnlyActive=new Set(Array.isArray(data.nameOnlyVisible)?data.nameOnlyVisible.filter(x=>x==='dortek'):[]);country=data.country;available=true;
+ }catch{active=new Set();sourceActive=new Set();nameOnlyActive=new Set();available=false;}};
  const style=document.createElement('style');style.textContent='[data-wk-publication-hidden]{display:none!important} html.wk-publication-pending [data-maker]:not([data-maker="archiline"]),html.wk-publication-pending [data-brand]{visibility:hidden!important} html.wk-publication-direct-pending body{visibility:hidden!important}';document.head.append(style);
  document.documentElement.classList.add('wk-publication-pending'); const direct=pathBrand(location.href);
  if(direct)document.documentElement.classList.add('wk-publication-direct-pending');
@@ -80,5 +80,5 @@
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();return available;
  });
- window.WKPublication=Object.freeze({ready,visible,knownVisible,isModelVisible,visiblePath,sourceVisible:b=>sourceActive.has(identify(b)||b),sourceVisiblePath:s=>sourceActive.has(pathBrand(s)),identify,modelBrand,pathBrand,get country(){return country},get available(){return available},allowedRows:rows=>(rows||[]).filter(r=>r?.brand&&visible(r.brand)),allowedBrands:()=>[...active]});
+ window.WKPublication=Object.freeze({ready,visible,knownVisible,isModelVisible,visiblePath,nameOnlyVisible:b=>nameOnlyActive.has(identify(b)||b),sourceVisible:b=>sourceActive.has(identify(b)||b),sourceVisiblePath:s=>sourceActive.has(pathBrand(s)),identify,modelBrand,pathBrand,get country(){return country},get available(){return available},allowedRows:rows=>(rows||[]).filter(r=>r?.brand&&visible(r.brand)),allowedBrands:()=>[...active]});
 })();
