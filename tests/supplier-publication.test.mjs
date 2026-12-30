@@ -55,3 +55,25 @@ test('source link preference toggles independently of firm state and keeps conte
  assert.equal(j.sourceVisible.includes('variodor'),true);assert.equal(j.sourceVisible.includes('dortek'),false);assert.equal(j.visible.includes('dortek'),false);
  assert.equal(sqlite.prepare("select count(*) n from public_supplier_visibility_audit where brand_id='variodor'").get().n,4);
 });
+
+test('Dortek name-only follows market switch automatically; price review is independently audited',async()=>{
+ const {sqlite,db}=create(), get=async(country='TR')=>(await (await publicationApi(req(pub,'GET',null,'https://arifkosar-source.github.io',country),db,null)).json());
+ const post=async(data,user=admin)=>publicationApi(req(path,'POST',data),db,user);
+ assert.deepEqual((await get()).nameOnlyVisible,[]);
+ assert.equal((await post({id:'dortek',scope:'countries',countries:['TR'],visible:true,revision:0})).status,200);
+ assert.deepEqual((await get()).nameOnlyVisible,['dortek']);assert.deepEqual((await get('CA')).nameOnlyVisible,[]);
+ assert.equal((await post({id:'dortek',priceAck:'dortek-online-store',revision:1},null)).status,403);
+ assert.equal((await publicationApi(req(path,'POST',{id:'dortek',priceAck:'dortek-online-store',revision:1},'https://evil.test'),db,admin)).status,403);
+ assert.equal((await post({id:'dortek',priceAck:'not-a-source-id',revision:1})).status,400);
+ assert.equal((await post({id:'kent',priceAck:'dortek-online-store',revision:0})).status,400);
+ const approved=await post({id:'dortek',priceAck:'dortek-online-store',revision:1});assert.equal(approved.status,200);assert.deepEqual((await approved.json()).priceAcknowledgements,['dortek-online-store']);
+ assert.equal((await post({id:'dortek',sourceEnabled:true,revision:1})).status,409);
+ assert.equal((await post({id:'dortek',sourceEnabled:true,revision:2})).status,200);
+ assert.deepEqual((await get()).nameOnlyVisible,['dortek']);assert.equal((await get()).visible.includes('dortek'),false);assert.equal((await get()).sourceVisible.includes('dortek'),false);
+ assert.equal((await post({id:'dortek',scope:'global',countries:[],visible:false,revision:3})).status,200);assert.deepEqual((await get()).nameOnlyVisible,[]);
+ assert.equal((await post({id:'dortek',scope:'global',countries:[],visible:true,revision:4})).status,200);assert.deepEqual((await get('CA')).nameOnlyVisible,['dortek']);
+ const stored=JSON.parse(sqlite.prepare("select rule_json from public_supplier_visibility where brand_id='dortek'").get().rule_json);assert.equal(stored.defaultVisible,false);assert.equal(stored.sourceEnabled,true);assert.deepEqual(stored.priceAcknowledgements,['dortek-online-store']);
+ assert.equal(sqlite.prepare("select count(*) n from public_supplier_visibility_audit where brand_id='dortek'").get().n,5);
+ const priceId='abcdef012345abcdef01';assert.equal((await post({id:'variodor',priceAck:priceId,revision:0})).status,200);
+ const j=await get();assert.equal(j.visible.includes('variodor'),true);assert.equal(j.sourceVisible.includes('variodor'),true);assert.equal(Object.hasOwn(j,'priceAcknowledgements'),false);
+});

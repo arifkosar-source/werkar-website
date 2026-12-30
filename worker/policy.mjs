@@ -31,6 +31,10 @@ export function configuredRule(id,raw){
  const effective=validatedRule(id,raw);
  return brands[id].published?effective:validateConfiguration(id,raw.managementRule??effective);
 }
+export function configuredVisible(id,raw,country){
+ const r=configuredRule(id,raw),c=validCountry(country)?country:'ZZ';
+ return Object.hasOwn(r.exceptions,c)?r.exceptions[c]:r.defaultVisible;
+}
 export function storedManagementRule(id,rule){
  const desired=validateConfiguration(id,rule);
  return brands[id].published?validatedRule(id,desired):{...defaultRule(id),managementRule:desired};
