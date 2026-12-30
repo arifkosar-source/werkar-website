@@ -97,3 +97,10 @@ Bu belge kaynak incelemesi kaydıdır; canlı tarayıcı testlerinin tamamlandı
 ## Cloudflare yayın kontrolü
 
 Yönetim araçları statik paketten çıkarılır. Worker, yönetim dosyalarına doğrudan erişimi engeller. PEKSAN PDF yönlendirmesi ve form bildirim durumu korunur.
+
+## Zorunlu ürün renk / yüzey paneli — 30.12.2026
+- Arif KOŞAR'ın talimatı: mevcut ve gelecekte eklenecek **tüm ürünlerde**, üreticinin belgeli renk/yüzey seçenekleri varsa WERKAR ürün kartı bunları otomatik göstermelidir; rutin renk paneli için ayrıca onay istenmez.
+- Yeni ürün alımında model/seri kimliğiyle renk ve yüzey seçeneklerini eşleştir; seçenek adı/kodu, kaynak kapsamı ve doğrulama durumunu kaydet. Üretici katalog renkleri ile stok/sipariş uygunluğu aynı şey değildir. Modeli doğrulanmamış seçenekler ayrı aile bilgisi olarak gösterilir. Renk verisi yoksa kartta "renk kartelası henüz doğrulanmadı" yazılır, renk uydurulmaz.
+- Yalnızca gerçek, eşleşen ve yayın izni olan varyant görseli varsa katalog fotoğrafını değiştir. Yaklaşık renk çipleri gerçek numune veya ürün fotoğrafı değildir ve açıkça etiketlenir. Fiyatlı/erişilemeyen kaynak bağlantıları müşteri arayüzünde gizli kalır; bu kural firma görünürlüğü, belge yayın izni ve fiyat onayından bağımsızdır.
+- Kapı stüdyosu model kartı ve detayında mevcut `colourVariants`, `referenceColours`, `surfaceVariants`, `codedVariants` ve doğrulanmış Dortek model renkleri otomatik işlenir. ENDERPEN HIGHLINE/KLASLINE seri kartlarında üreticinin 2026 belgeli gövde renkleri ve 19 laminasyon rengi gösterilir; KLEIDCO için üreticinin genel RAL/yüzey işlem seçenekleri proje teyidi olarak sunulur. TALI aile yüzeyleri modele özel uyumluluk iddiası içermez. PEKSAN ve diğer kartlarda doğrulanmamış model renkleri talep/teyit gerektirir.
+- Yeni ürünleri eklerken bu veri alanlarını doldur, dört dilde ve mobil/masaüstü ürün kartında `tests/showroom-colour-panels.py` ile eşleşen örneği test et. Renk seçimi fiyat/sipariş/uyumluluk garantisi değildir. Kaynak fiyat kapısını ve üretici görüntü izinlerini değiştirme.

@@ -70,3 +70,5 @@ body[data-wk-focused-category] #projectGallerySection,body[data-wk-focused-categ
 
 
 #specs .wk-catalog-home-return{display:inline-block;margin:0 0 12px;padding:10px 0;font-weight:700;text-decoration:underline}
+
+.wk-approx-swatch{width:25px;height:25px;flex:none;border:1px solid #8796a5;border-radius:50%;display:block}.wk-colour-palette details summary{font-weight:650;cursor:pointer;padding:7px 0}.wk-colour-palette p{font-size:.82rem;line-height:1.4}

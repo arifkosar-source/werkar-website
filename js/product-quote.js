@@ -374,6 +374,20 @@
           }
           selectSurface(r.surfaceVariants.find(v=>v.type===type?.value)||r.surfaceVariants[0]);
         }
+        // All documented colour options are rendered automatically; no unverified product image substitution.
+        if(r.profileFinishes){
+          const block=node('div','',art);block.className='wk-colour-palette';art.insertBefore(block,src);
+          node('strong',l('Profil renkleri','Profile colours','Profilfarben','Couleurs des profilés'),block);
+          const status=node('p',l('Renk seçin','Choose a colour','Farbe wählen','Choisissez une couleur'),block);status.className='wk-colour-selected';status.setAttribute('role','status');const options=[];
+          function group(parent,values){const buttons=node('div','',parent);buttons.className='wk-colour-buttons';buttons.setAttribute('role','group');for(const v of values){const b=node('button','',buttons);b.type='button';b.dataset.finish=v.id;b.setAttribute('aria-pressed','false');const chip=node('span','',b);chip.className='wk-approx-swatch';chip.style.backgroundColor=v.hex;chip.setAttribute('aria-hidden','true');const label=v.labels[i]+(v.code?' · '+v.code:'');node('span',label,b);options.push(b);b.onclick=()=>{for(const o of options)o.setAttribute('aria-pressed',String(o===b));status.textContent=label}}}
+          node('small',l('Gövde renkleri','Base colours','Grundfarben','Couleurs de base'),block);group(block,r.profileFinishes.base);
+          const more=node('details','',block);node('summary',l('19 laminasyon rengini gör','View 19 laminate colours','19 Dekorfarben ansehen','Voir les 19 décors'),more);group(more,r.profileFinishes.laminate);
+          node('small',l('Temsili renkler; ana görsel değişmez. Seri uyumu ve gerçek numune teyit edilmelidir. Seçim görsel inceleme içindir.','Illustrative colours; the main image stays unchanged. Confirm series compatibility and physical sample. Selection is for viewing.','Ungefähre Farben; Hauptbild unverändert. Modelleignung und Originalmuster bestätigen. Auswahl dient der Ansicht.','Couleurs indicatives ; image inchangée. Compatibilité et échantillon à confirmer. Choix pour visualisation.'),block);
+        }else if(r.projectFinishRange){
+          const block=node('div','',art);block.className='wk-colour-palette';art.insertBefore(block,src);node('strong',l('Renk / yüzey seçenekleri','Colour / finish options','Farb- / Oberflächenoptionen','Options couleur / finition'),block);
+          node('p',l('RAL renkleri, elektrostatik boya ve eloksal · üretici proje bazında teyit eder.','RAL colours, powder coating and anodising · confirm for the project.','RAL-Farben, Pulverbeschichtung und Eloxal · projektbezogen bestätigen.','Couleurs RAL, thermolaquage et anodisation · confirmation par projet.'),block);
+          node('small',l('Seriye özel renk numuneleri henüz doğrulanmadı.','Series-specific swatches not yet verified.','Serienspezifische Muster noch nicht bestätigt.','Échantillons de la série non vérifiés.'),block);
+        }else if(r.material){const block=node('div','',art);block.className='wk-colour-palette';art.insertBefore(block,src);node('strong',l('Renk / yüzey','Colour / finish','Farbe / Oberfläche','Couleur / finition'),block);node('small',l('Bu serinin renk kartelası henüz doğrulanmadı.','The colour chart for this series is not yet verified.','Farbkarte dieser Serie noch nicht bestätigt.','Nuancier de cette série non vérifié.'),block);}
         if(r.manufacturerSource){const manufacturer=node('a',l('Üretici doğrulaması','Manufacturer verification','Herstellerangabe','Source fabricant')+' ↗',art);manufacturer.href=r.manufacturerSource;manufacturer.target='_blank';manufacturer.rel='noopener noreferrer';}
         const add=node('button',l('Teklif listesine ekle','Add to quote list','Zur Angebotsliste hinzufügen','Ajouter à la sélection'),art);
         add.type='button';add.className='showroom-add';art.onwerkarSetAddButton?.(add);add.onclick=()=>{document.getElementById('quote-list')?.onwerkaradd?.(product+':'+selectedCode);add.textContent=l('Listeye eklendi','Added to list','Zur Liste hinzugefügt','Ajouté à la sélection')};
