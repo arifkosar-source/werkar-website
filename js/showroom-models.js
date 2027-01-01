@@ -42,7 +42,7 @@
     file:m.photo?'images/catalogue-products/'+m.photo:null,
     reader:'catalogs/turkey/variodor/'+m.reader,page:m.photoPage||m.variants[0].page,
     glazed:!!m.glazed,optionCount:m.variants.length,
-    ...(m.series==='mono'?{colourVariants:m.variants.map(v=>({key:v.key,page:v.page,file:'images/catalogue-products/variodor-mono-colours/page-'+v.page+'.webp'})),photoColour:m.photoColour}:m.variants.some(v=>v.key!=='edition')?{referenceColours:m.variants.filter(v=>v.key!=='edition').map(v=>({key:v.key,page:v.page}))}:{} )});
+    ...(m.series==='mono'?{colourVariants:m.variants.map(v=>({key:v.key,page:v.page,file:'images/catalogue-products/variodor-mono-colours/page-'+v.page+'.webp'})),photoColour:m.photoColour}:m.variants.some(v=>v.key!=='edition')?{referenceColours:m.variants.filter(v=>v.key!=='edition').map(v=>({key:v.key,page:v.page,...(v.file?{file:v.file}:{})}))}:{} )});
  }
  // Family requests, not individual orderable models or compatible finish combinations.
  doors.push({brand:'TALI DOORS',name:'TALI DOORS Aluminum–wood',kind:'family',series:'Aluminum–wood',source:'https://www.talidoors.com/alu-wood-doors/',thickness:'40 / 45 / 55 / 72 mm'},

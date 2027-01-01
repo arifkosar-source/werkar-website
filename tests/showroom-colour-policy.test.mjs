@@ -12,6 +12,24 @@ test('documented profile colours are carried on each HIGHLINE and KLASLINE model
  for(const row of data.windows.filter(x=>x.brand==='Enderpen')){assert.equal(row.profileFinishes.base.length,4,row.name);assert.equal(row.profileFinishes.laminate.length,19,row.name);assert.equal(new Set(row.profileFinishes.laminate.map(v=>v.code)).size,19)}
  for(const row of [...data.windows,...data.doorProfiles].filter(x=>x.brand==='KLEIDCO'))assert.equal(row.projectFinishRange,true,row.name);
 });
-test('no unverified catalogue photo or priced source is generated for documented name-only variants',()=>{
- for(const r of data.doorModels.filter(r=>r.referenceColours))for(const v of r.referenceColours){assert.ok(v.key);assert.ok(Number.isInteger(v.page));assert.equal(v.file,undefined);assert.equal(v.source,undefined)}
+
+import {createHash} from 'node:crypto';
+const verified=JSON.parse(readFileSync('tests/variodor-concept-variants.json','utf8'));
+test('only source-verified VarioDor concept variant photos can replace a reference swatch',()=>{
+ let n=0;
+ for(const r of data.doorModels.filter(r=>r.referenceColours)){
+  const documented=verified[r.name];assert.ok(documented,r.name);
+  assert.equal(documented.length,r.referenceColours.length,r.name);
+  const distinct=new Set();
+  for(const v of r.referenceColours){
+   const source=documented.find(x=>x.key===v.key);
+   assert.ok(source,r.name+' '+v.key);
+   assert.equal(v.page,source.page);assert.equal(v.file,source.file);assert.equal(v.source,undefined);
+   const bytes=readFileSync(v.file);assert.equal(createHash('sha256').update(bytes).digest('hex'),source.sha256);
+   assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');
+   distinct.add(source.sha256);n++;
+  }
+  assert.equal(distinct.size,r.referenceColours.length,r.name);
+ }
+ assert.equal(n,50);assert.equal(Object.keys(verified).length,14);
 });

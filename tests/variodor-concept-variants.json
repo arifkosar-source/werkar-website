@@ -1,0 +1,330 @@
+{
+  "VarioDor Neo": [
+    {
+      "key": "white",
+      "page": 15,
+      "file": "images/catalogue-products/variodor-09.webp",
+      "sha256": "9d72d48735441894cb23a44784a78a7b48df9ae16ce8ec2a42aeed2b21614a34"
+    },
+    {
+      "key": "belize",
+      "page": 17,
+      "file": "images/catalogue-products/variodor-concept-colours/neo-belize.webp",
+      "sha256": "a787c36c1da0acf161c8fbd1ce75ddf0f9f042cd454c9457cd3c97ac929f6749"
+    },
+    {
+      "key": "soft",
+      "page": 21,
+      "file": "images/catalogue-products/variodor-concept-colours/neo-soft.webp",
+      "sha256": "b24bc5341683afad2e5563ece49a3513de49e8dc66b56ad01f1e5ede74bbb23e"
+    },
+    {
+      "key": "khaki",
+      "page": 23,
+      "file": "images/catalogue-products/variodor-concept-colours/neo-khaki.webp",
+      "sha256": "f4c7247d5d33bc6021a7c77b5ce76caf57a29de0a95ea37ef4673020a93a2893"
+    },
+    {
+      "key": "cosmic",
+      "page": 23,
+      "file": "images/catalogue-products/variodor-concept-colours/neo-cosmic.webp",
+      "sha256": "bc7efcea7e5f81d18b258ec82e8a3e41b7819f62c2ee69e2e5485f930175dcc4"
+    },
+    {
+      "key": "anthracite",
+      "page": 23,
+      "file": "images/catalogue-products/variodor-concept-colours/neo-anthracite.webp",
+      "sha256": "064b9a1bb27ac68b87feb07603d0ed585a6b1f2a93d3079086562fa1bce3efd7"
+    }
+  ],
+  "VarioDor Style": [
+    {
+      "key": "white",
+      "page": 25,
+      "file": "images/catalogue-products/variodor-10.webp",
+      "sha256": "2ad64691ef6062f00d316536ed955bd4a5c49ca7e61e17fedf231b394293e893"
+    },
+    {
+      "key": "belize",
+      "page": 27,
+      "file": "images/catalogue-products/variodor-concept-colours/style-belize.webp",
+      "sha256": "83e148b79afb68cdc616beef4142effc415da711b9dd5b7019f1b0a512e32913"
+    },
+    {
+      "key": "soft",
+      "page": 28,
+      "file": "images/catalogue-products/variodor-concept-colours/style-soft.webp",
+      "sha256": "53b37cd7b40cc3fb4a31515953937eddc99be1827482c9b462076a5e0fa8f0da"
+    },
+    {
+      "key": "khaki",
+      "page": 31,
+      "file": "images/catalogue-products/variodor-concept-colours/style-khaki.webp",
+      "sha256": "f8c1fdc3d6becd82e61ee4eaf9d1ea85feb7ae869cc42d591cf7abd3c018018c"
+    },
+    {
+      "key": "cosmic",
+      "page": 31,
+      "file": "images/catalogue-products/variodor-concept-colours/style-cosmic.webp",
+      "sha256": "33c00c28b09da8a29622f42dc5bef30a98f5061b3eea7e5425759232dd0f1299"
+    },
+    {
+      "key": "anthracite",
+      "page": 31,
+      "file": "images/catalogue-products/variodor-concept-colours/style-anthracite.webp",
+      "sha256": "cde89f7d4b0003eb7d6b390118acce51fa70430b691b54279fdd844d80a5bfe6"
+    }
+  ],
+  "VarioDor Step": [
+    {
+      "key": "white",
+      "page": 39,
+      "file": "images/catalogue-products/variodor-concept-colours/step-white.webp",
+      "sha256": "c2ae3e3318c49586f5aaf67da3aa05f4726192b9e7a4ff7118a3b15ffdd23a5c"
+    },
+    {
+      "key": "belize",
+      "page": 34,
+      "file": "images/catalogue-products/variodor-11.webp",
+      "sha256": "5c20d1652f89c8c59032101ad37c9e50527a453134576628753f4d8ed260af17"
+    },
+    {
+      "key": "soft",
+      "page": 36,
+      "file": "images/catalogue-products/variodor-concept-colours/step-soft.webp",
+      "sha256": "f288bfc7c1607d50789abcc94a22b38701471b765726adf5cb3a600224beba2b"
+    },
+    {
+      "key": "khaki",
+      "page": 41,
+      "file": "images/catalogue-products/variodor-concept-colours/step-khaki.webp",
+      "sha256": "ebfc9c2e74a4b8ae5617166bceefefa874ea6298aa36da79cfaf7342a3138b20"
+    },
+    {
+      "key": "cosmic",
+      "page": 41,
+      "file": "images/catalogue-products/variodor-concept-colours/step-cosmic.webp",
+      "sha256": "6eec878f3e9c0ff581eb146774e179c0fd4f983852399615142f56295e89bc9a"
+    },
+    {
+      "key": "anthracite",
+      "page": 41,
+      "file": "images/catalogue-products/variodor-concept-colours/step-anthracite.webp",
+      "sha256": "19f316e2af8bd5c8775849a1d57aebaedf0ff0b2194778dc98343ff8abb23e7e"
+    }
+  ],
+  "VarioDor Luxury": [
+    {
+      "key": "soft",
+      "page": 45,
+      "file": "images/catalogue-products/variodor-concept-colours/luxury-soft.webp",
+      "sha256": "1ddc99916c9e3a35717c6fd50a1025aee5c4cafa6b89bd9685a47bf9e774f7fa"
+    },
+    {
+      "key": "belize",
+      "page": 43,
+      "file": "images/catalogue-products/variodor-12.webp",
+      "sha256": "f77d681af49d79fc24430802b1c847466492416caaecb71fc608929d42e07aaa"
+    },
+    {
+      "key": "cosmic",
+      "page": 47,
+      "file": "images/catalogue-products/variodor-concept-colours/luxury-cosmic.webp",
+      "sha256": "0383fb7e1194b51dc763a3395969b67c0ecd04384f1fef3aa93150e084d6aae3"
+    },
+    {
+      "key": "khaki",
+      "page": 49,
+      "file": "images/catalogue-products/variodor-concept-colours/luxury-khaki.webp",
+      "sha256": "14f8512919aa0043ad17e8fa2f97dd97866ac85e5fc88838e78ef1760dcb4f1f"
+    },
+    {
+      "key": "white",
+      "page": 49,
+      "file": "images/catalogue-products/variodor-concept-colours/luxury-white.webp",
+      "sha256": "9d70d0c35b491263427eb7f0473ef408a412d026ae970ab17c413d2af6a65356"
+    },
+    {
+      "key": "anthracite",
+      "page": 49,
+      "file": "images/catalogue-products/variodor-concept-colours/luxury-anthracite.webp",
+      "sha256": "2dd454647502d12b87a62cde1a3e53e61ce6de164e2ac01097ff7f09c5891323"
+    }
+  ],
+  "VarioDor Fishbone": [
+    {
+      "key": "white",
+      "page": 56,
+      "file": "images/catalogue-products/variodor-13.webp",
+      "sha256": "bfb15cca8aeb39f417bf970b45a78da37c11ac4750f027f46d4914f7133b3414"
+    },
+    {
+      "key": "belize",
+      "page": 50,
+      "file": "images/catalogue-products/variodor-concept-colours/fishbone-belize.webp",
+      "sha256": "176f661165353a5ccd6545901f1183e65128bf53f24812ea35455eeb7633f796"
+    },
+    {
+      "key": "soft",
+      "page": 52,
+      "file": "images/catalogue-products/variodor-concept-colours/fishbone-soft.webp",
+      "sha256": "cac83b3effa23d800bb8295324ac176d7b9654a6136390060c4abd34eeeac41c"
+    },
+    {
+      "key": "khaki",
+      "page": 59,
+      "file": "images/catalogue-products/variodor-concept-colours/fishbone-khaki.webp",
+      "sha256": "476da83872ac68870fe71669de0e412071efe76cc49b8f22944fa3004e50f66b"
+    },
+    {
+      "key": "cosmic",
+      "page": 59,
+      "file": "images/catalogue-products/variodor-concept-colours/fishbone-cosmic.webp",
+      "sha256": "77899dcf1a48b5d36585cdac78caacfd7a8e46233cdddc5a3cc9d3adb52d4449"
+    },
+    {
+      "key": "anthracite",
+      "page": 59,
+      "file": "images/catalogue-products/variodor-concept-colours/fishbone-anthracite.webp",
+      "sha256": "351f02f9a8851105dec68111e87f02bac0a0dde7a3a60020d2c97d4a70037c12"
+    }
+  ],
+  "VarioDor VDA-05": [
+    {
+      "key": "white",
+      "page": 62,
+      "file": "images/catalogue-products/variodor-14.webp",
+      "sha256": "f4db5aff2f2d0189da75117bfe616b7d20f7ab880b4ae945875841ca534d9f5f"
+    },
+    {
+      "key": "cream",
+      "page": 65,
+      "file": "images/catalogue-products/variodor-concept-colours/vda-05-cream.webp",
+      "sha256": "e4c4d9e017f0c2252dc2049afd64e554d536a1ea4f2a368a54e77e4f1a8c43e2"
+    },
+    {
+      "key": "opera",
+      "page": 68,
+      "file": "images/catalogue-products/variodor-concept-colours/vda-05-opera.webp",
+      "sha256": "42a8b40c6c76cb82fa64854c6dbbf8b7bb0705dfea2893b68e938c63ba0187fc"
+    }
+  ],
+  "VarioDor VDA-06": [
+    {
+      "key": "white",
+      "page": 74,
+      "file": "images/catalogue-products/variodor-15.webp",
+      "sha256": "7ccc866447790fc286f0d287b85bf6f3bb0c77ece4c4d0f82736ab2d968e94f1"
+    },
+    {
+      "key": "redWalnut",
+      "page": 76,
+      "file": "images/catalogue-products/variodor-concept-colours/vda-06-redwalnut.webp",
+      "sha256": "81bed32916177297894f468a956836310f6dc73664d15593e848e88998cf3f0e"
+    }
+  ],
+  "VarioDor VDA-10": [
+    {
+      "key": "white",
+      "page": 81,
+      "file": "images/catalogue-products/variodor-16.webp",
+      "sha256": "2e7f5bbaa051941f399f3d99ed7c100b1e4326806d93eeabca932e015c1c6a8f"
+    },
+    {
+      "key": "cream",
+      "page": 82,
+      "file": "images/catalogue-products/variodor-concept-colours/vda-10-cream.webp",
+      "sha256": "15c97f1137100959cbe9dfea104ae03bef47a1d4199cba1e8a152b6524eacf6a"
+    },
+    {
+      "key": "opera",
+      "page": 84,
+      "file": "images/catalogue-products/variodor-concept-colours/vda-10-opera.webp",
+      "sha256": "9f6b0085715ca3c9658be3d1ea00e328a35d1da845e951067a5d5dd904c8af75"
+    }
+  ],
+  "VarioDor VDA-50": [
+    {
+      "key": "white",
+      "page": 90,
+      "file": "images/catalogue-products/variodor-17.webp",
+      "sha256": "bba52ef7a3bbe2854f85a80851fbf210abf156e72ce11d69b84080b0169bdb84"
+    },
+    {
+      "key": "opera",
+      "page": 92,
+      "file": "images/catalogue-products/variodor-concept-colours/vda-50-opera.webp",
+      "sha256": "dd9a6f2c6d1be50d61f24be3b20d42eea3804409e5e1962685ececdd2d735fc3"
+    },
+    {
+      "key": "redWalnut",
+      "page": 95,
+      "file": "images/catalogue-products/variodor-concept-colours/vda-50-redwalnut.webp",
+      "sha256": "b06ec08a2f219a3b2f5de09f1009b322d04df5eb3f44db0907f877e04d3769a3"
+    }
+  ],
+  "VarioDor VDA-60": [
+    {
+      "key": "white",
+      "page": 98,
+      "file": "images/catalogue-products/variodor-18.webp",
+      "sha256": "8504fdd05ae83340681ea8c7b86a4a565d6278aceaa5d6b9353bf9a6b5bcca3b"
+    },
+    {
+      "key": "cream",
+      "page": 102,
+      "file": "images/catalogue-products/variodor-concept-colours/vda-60-cream.webp",
+      "sha256": "613a16d3d6ec450cda8cc890d2862afb3a948642a4932d08f7e8b065f5a25335"
+    }
+  ],
+  "VarioDor VDA-70": [
+    {
+      "key": "white",
+      "page": 106,
+      "file": "images/catalogue-products/variodor-19.webp",
+      "sha256": "dc674828a539efaa3f0de2f03de6b2a1dd154ba4a6aa0f07291c63dcac14fd13"
+    },
+    {
+      "key": "opera",
+      "page": 108,
+      "file": "images/catalogue-products/variodor-concept-colours/vda-70-opera.webp",
+      "sha256": "efeb3aa1db4602c3536e549ea2b9838382328c7b55b85ace998c7bb1e51f6f57"
+    },
+    {
+      "key": "redWalnut",
+      "page": 111,
+      "file": "images/catalogue-products/variodor-concept-colours/vda-70-redwalnut.webp",
+      "sha256": "ba41b430665198f094981bedcd439005f59392e86419ceca6dadc86287d6f2c4"
+    }
+  ],
+  "VarioDor VDA-80": [
+    {
+      "key": "white",
+      "page": 115,
+      "file": "images/catalogue-products/variodor-20.webp",
+      "sha256": "b42ee583cd3df01ca97da0de99884a6c731bbbeb10f37aa0f48b7a4e1ccccfc2"
+    }
+  ],
+  "VarioDor VDA-100": [
+    {
+      "key": "white",
+      "page": 120,
+      "file": "images/catalogue-products/variodor-21.webp",
+      "sha256": "2e5e045e3e86e9dfba995b69bfca96173f49d340ec734add1def83e329482485"
+    },
+    {
+      "key": "anthracite",
+      "page": 122,
+      "file": "images/catalogue-products/variodor-concept-colours/vda-100-anthracite.webp",
+      "sha256": "14ae22bf4e5a683f4ed6153c34bc34be809141b0d9694ce6acc1930ba01de64d"
+    }
+  ],
+  "VarioDor VDA-F-06": [
+    {
+      "key": "rattan",
+      "page": 127,
+      "file": "images/catalogue-products/variodor-22.webp",
+      "sha256": "d837c9e2736a3e38069bba448c06c61f29cac493f8dced9fe9ddee445e030aa6"
+    }
+  ]
+}

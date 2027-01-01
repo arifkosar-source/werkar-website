@@ -237,27 +237,33 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 14
+    "page": 15,
+    "file": "images/catalogue-products/variodor-09.webp"
    },
    {
     "key": "belize",
-    "page": 16
+    "page": 17,
+    "file": "images/catalogue-products/variodor-concept-colours/neo-belize.webp"
    },
    {
     "key": "soft",
-    "page": 20
+    "page": 21,
+    "file": "images/catalogue-products/variodor-concept-colours/neo-soft.webp"
    },
    {
     "key": "khaki",
-    "page": 23
+    "page": 23,
+    "file": "images/catalogue-products/variodor-concept-colours/neo-khaki.webp"
    },
    {
     "key": "cosmic",
-    "page": 23
+    "page": 23,
+    "file": "images/catalogue-products/variodor-concept-colours/neo-cosmic.webp"
    },
    {
     "key": "anthracite",
-    "page": 23
+    "page": 23,
+    "file": "images/catalogue-products/variodor-concept-colours/neo-anthracite.webp"
    }
   ],
   "photo": "variodor-09.webp",
@@ -270,27 +276,33 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 24
+    "page": 25,
+    "file": "images/catalogue-products/variodor-10.webp"
    },
    {
     "key": "belize",
-    "page": 26
+    "page": 27,
+    "file": "images/catalogue-products/variodor-concept-colours/style-belize.webp"
    },
    {
     "key": "soft",
-    "page": 28
+    "page": 28,
+    "file": "images/catalogue-products/variodor-concept-colours/style-soft.webp"
    },
    {
     "key": "khaki",
-    "page": 31
+    "page": 31,
+    "file": "images/catalogue-products/variodor-concept-colours/style-khaki.webp"
    },
    {
     "key": "cosmic",
-    "page": 31
+    "page": 31,
+    "file": "images/catalogue-products/variodor-concept-colours/style-cosmic.webp"
    },
    {
     "key": "anthracite",
-    "page": 31
+    "page": 31,
+    "file": "images/catalogue-products/variodor-concept-colours/style-anthracite.webp"
    }
   ],
   "photo": "variodor-10.webp",
@@ -303,27 +315,33 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 38
+    "page": 39,
+    "file": "images/catalogue-products/variodor-concept-colours/step-white.webp"
    },
    {
     "key": "belize",
-    "page": 34
+    "page": 34,
+    "file": "images/catalogue-products/variodor-11.webp"
    },
    {
     "key": "soft",
-    "page": 36
+    "page": 36,
+    "file": "images/catalogue-products/variodor-concept-colours/step-soft.webp"
    },
    {
     "key": "khaki",
-    "page": 41
+    "page": 41,
+    "file": "images/catalogue-products/variodor-concept-colours/step-khaki.webp"
    },
    {
     "key": "cosmic",
-    "page": 41
+    "page": 41,
+    "file": "images/catalogue-products/variodor-concept-colours/step-cosmic.webp"
    },
    {
     "key": "anthracite",
-    "page": 41
+    "page": 41,
+    "file": "images/catalogue-products/variodor-concept-colours/step-anthracite.webp"
    }
   ],
   "photo": "variodor-11.webp",
@@ -336,27 +354,33 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "soft",
-    "page": 44
+    "page": 45,
+    "file": "images/catalogue-products/variodor-concept-colours/luxury-soft.webp"
    },
    {
     "key": "belize",
-    "page": 42
+    "page": 43,
+    "file": "images/catalogue-products/variodor-12.webp"
    },
    {
     "key": "cosmic",
-    "page": 46
+    "page": 47,
+    "file": "images/catalogue-products/variodor-concept-colours/luxury-cosmic.webp"
    },
    {
     "key": "khaki",
-    "page": 49
+    "page": 49,
+    "file": "images/catalogue-products/variodor-concept-colours/luxury-khaki.webp"
    },
    {
     "key": "white",
-    "page": 49
+    "page": 49,
+    "file": "images/catalogue-products/variodor-concept-colours/luxury-white.webp"
    },
    {
     "key": "anthracite",
-    "page": 49
+    "page": 49,
+    "file": "images/catalogue-products/variodor-concept-colours/luxury-anthracite.webp"
    }
   ],
   "photo": "variodor-12.webp",
@@ -369,27 +393,33 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 56
+    "page": 56,
+    "file": "images/catalogue-products/variodor-13.webp"
    },
    {
     "key": "belize",
-    "page": 50
+    "page": 50,
+    "file": "images/catalogue-products/variodor-concept-colours/fishbone-belize.webp"
    },
    {
     "key": "soft",
-    "page": 52
+    "page": 52,
+    "file": "images/catalogue-products/variodor-concept-colours/fishbone-soft.webp"
    },
    {
     "key": "khaki",
-    "page": 59
+    "page": 59,
+    "file": "images/catalogue-products/variodor-concept-colours/fishbone-khaki.webp"
    },
    {
     "key": "cosmic",
-    "page": 59
+    "page": 59,
+    "file": "images/catalogue-products/variodor-concept-colours/fishbone-cosmic.webp"
    },
    {
     "key": "anthracite",
-    "page": 59
+    "page": 59,
+    "file": "images/catalogue-products/variodor-concept-colours/fishbone-anthracite.webp"
    }
   ],
   "photo": "variodor-13.webp",
@@ -402,15 +432,18 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 62
+    "page": 62,
+    "file": "images/catalogue-products/variodor-14.webp"
    },
    {
     "key": "cream",
-    "page": 64
+    "page": 65,
+    "file": "images/catalogue-products/variodor-concept-colours/vda-05-cream.webp"
    },
    {
     "key": "opera",
-    "page": 68
+    "page": 68,
+    "file": "images/catalogue-products/variodor-concept-colours/vda-05-opera.webp"
    }
   ],
   "photo": "variodor-14.webp",
@@ -423,11 +456,13 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 74
+    "page": 74,
+    "file": "images/catalogue-products/variodor-15.webp"
    },
    {
     "key": "redWalnut",
-    "page": 76
+    "page": 76,
+    "file": "images/catalogue-products/variodor-concept-colours/vda-06-redwalnut.webp"
    }
   ],
   "photo": "variodor-15.webp",
@@ -440,15 +475,18 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 80
+    "page": 81,
+    "file": "images/catalogue-products/variodor-16.webp"
    },
    {
     "key": "cream",
-    "page": 82
+    "page": 82,
+    "file": "images/catalogue-products/variodor-concept-colours/vda-10-cream.webp"
    },
    {
     "key": "opera",
-    "page": 84
+    "page": 84,
+    "file": "images/catalogue-products/variodor-concept-colours/vda-10-opera.webp"
    }
   ],
   "photo": "variodor-16.webp",
@@ -461,15 +499,18 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 90
+    "page": 90,
+    "file": "images/catalogue-products/variodor-17.webp"
    },
    {
     "key": "opera",
-    "page": 92
+    "page": 92,
+    "file": "images/catalogue-products/variodor-concept-colours/vda-50-opera.webp"
    },
    {
     "key": "redWalnut",
-    "page": 94
+    "page": 95,
+    "file": "images/catalogue-products/variodor-concept-colours/vda-50-redwalnut.webp"
    }
   ],
   "photo": "variodor-17.webp",
@@ -482,11 +523,13 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 98
+    "page": 98,
+    "file": "images/catalogue-products/variodor-18.webp"
    },
    {
     "key": "cream",
-    "page": 102
+    "page": 102,
+    "file": "images/catalogue-products/variodor-concept-colours/vda-60-cream.webp"
    }
   ],
   "photo": "variodor-18.webp",
@@ -499,15 +542,18 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 106
+    "page": 106,
+    "file": "images/catalogue-products/variodor-19.webp"
    },
    {
     "key": "opera",
-    "page": 108
+    "page": 108,
+    "file": "images/catalogue-products/variodor-concept-colours/vda-70-opera.webp"
    },
    {
     "key": "redWalnut",
-    "page": 110
+    "page": 111,
+    "file": "images/catalogue-products/variodor-concept-colours/vda-70-redwalnut.webp"
    }
   ],
   "photo": "variodor-19.webp",
@@ -520,7 +566,8 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 114
+    "page": 115,
+    "file": "images/catalogue-products/variodor-20.webp"
    }
   ],
   "photo": "variodor-20.webp",
@@ -533,11 +580,13 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "white",
-    "page": 120
+    "page": 120,
+    "file": "images/catalogue-products/variodor-21.webp"
    },
    {
     "key": "anthracite",
-    "page": 122
+    "page": 122,
+    "file": "images/catalogue-products/variodor-concept-colours/vda-100-anthracite.webp"
    }
   ],
   "photo": "variodor-21.webp",
@@ -550,7 +599,8 @@ window.werkarVarioModels=[
   "variants": [
    {
     "key": "rattan",
-    "page": 126
+    "page": 127,
+    "file": "images/catalogue-products/variodor-22.webp"
    }
   ],
   "photo": "variodor-22.webp",
